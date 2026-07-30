@@ -1,0 +1,128 @@
+
+
+
+\section{Balanced Case}\label{sec:balanced}
+
+We begin by presenting our algorithm for the case when $\rho$ is close to maximally mixed.  In this case, given $n$ total copies of $\rho$, our algorithm sets $t = 0.01d^2$ and measures $n/t$ copies of $\rho^{\otimes t}$, each using Keyl's POVM.  Recall that Keyl's POVM involves first obtaining a partition $\lambda$ and then obtaining a unitary $U$.  The estimator that we construct after measuring according to Keyl's POVM will be $U \diag(\lambda_1/t, \dots , \lambda_d/t)U^{\dagger}$, which we call Keyl's estimator.  We then average this estimator (with some appropriate linear rescaling) over all $n/t$ batches to construct our final estimate for $\rho$.  In Theorem~\ref{thm:shadow-balanced}, we prove that this estimator successfully solves classical shadows.
+
+
+
+We will rely on a few of the intermediate lemmas from \cite{chen2024optimal}. We begin with a few definitions.  Note that Keyl's POVM is symmetric over the unitary in the following sense. 
+
+
+
+
+
+\begin{definition}
+We say a POVM $\{ M_z \}_{z \in \calZ}$ in $\C^{d^t \times d^t}$ is copy-wise rotationally invariant if it is equivalent to 
+\[
+\{ U^{\otimes t} M_z (U^{\dagger})^{\otimes t} dU\}_{ z \in \calZ}
+\]
+where $U \in \C^{d \times d}$ is a random unitary drawn from the Haar measure. %\sitan{does the distribution over $U$ matter here? i thought we needed that for any $U$, the (infinite) set of POVM elements $\{U^{\otimes t} M_z (U^\dagger)^{\otimes t}\}_z$ is the same as $\{M_z\}_z$}
+\end{definition}
+
+\begin{definition}
+Let $ \{ M_z \}_{z \in \calZ}$ be a POVM in $\C^{d^t \times d^t}$   that is copywise rotationally invariant.  We say a function $f:\{ M_z \}_{z \in \calZ} \rightarrow \C^{d \times d}$ is rotationally compatible with the POVM if  
+\[
+f(U^{\otimes t} M_z (U^{\dagger})^{\otimes t}) = U f(M_z) U^{\dagger}  
+\]   
+for all $z \in \calZ$ and unitary $U$.
+\end{definition}
+
+
+\begin{fact}
+Keyl's POVM is copy-wise rotationally invariant and the estimator $(\lambda, U) \rightarrow U \diag(\lambda_1/t, \dots , \lambda_d/t)U^{\dagger}$ is rotationally compatible with Keyl's POVM.
+\end{fact}
+\begin{proof}
+This follows immediately from Theorem~\ref{thm:schur-weyl}.
+\end{proof}
+
+When the state $\rho$ is close to maximally mixed, we can bound the mean of Keyl's estimator \\ $U \diag(\lambda_1/t, \dots , \lambda_d/t)U^{\dagger}$ as follows.
+
+
+\begin{lemma}\label{lem:estimator-error}\cite{chen2024optimal}
+Let $ \{ M_z \}_{z \in \calZ}$ be a POVM in in $\C^{d^t \times d^t}$   that is copywise rotationally invariant.  Let $f:\{ M_z \}_{z \in \calZ} \rightarrow \C^{d \times d}$ be a rotationally compatible estimator such that $\tr(f(M_z)) = 0$ for all $z\in\mathcal{Z}$.  Let $X = (I_d/d + E)^{\otimes t}$ and let $X' = (I_d/d)^{\otimes t} + \sum_{\mathrm{sym}} E \otimes (I_d/d)^{\otimes t-1}$.  Assume that $\norm{E}_F \leq \left(\frac{0.01}{t} \right)^4$.  Then
+\[
+\norm{\int_{\calZ} f(M_z) \langle X - X', M_z \rangle \,\mathrm{d}z}_{F} \leq \frac{10^5 t^2 \norm{E}_F^2}{d} \sqrt{\int_{\calZ} \frac{\norm{f(M_z)}_F^2 \tr(M_z)}{d^t} \,\mathrm{d}z} \,.
+\]
+\end{lemma}
+
+
+
+\begin{corollary}\label{coro:fake-estimator-mean}\cite{chen2024optimal}
+Let $\{M_{\lambda, U} \}_{\lambda, U}$ be Keyl's POVM where $\lambda$ ranges over partitions of $t$ and $U$ ranges over unitaries in $\C^{d \times d}$.  Let $X' = (I_d/d)^{\otimes t} + \sum_{\mathrm{sym}} E \otimes (I_d/d)^{\otimes t-1}$.  Then
+\[
+\sum_{\lambda\vdash t}\int U \diag(\lambda_1/t, \dots , \lambda_d/t)U^\dagger \cdot \langle M_{\lambda ,U}, X'  \rangle \,\mathrm{d}U = \frac{I_d}{d} + \frac{dE}{t(d^2 - 1)}  \E_{\lambda \sim \mathrm{SW}^t_d}\Bigl[\sum_{j = 1}^d \lambda_j^2 - (t^2/d) \Bigr] \,.
+\]
+\end{corollary}
+
+
+\begin{algorithm}[h!]\caption{Shadows for balanced states}\label{alg:shadow-balanced}
+    \begin{algorithmic}
+        \STATE \textbf{Input:} $m$ copies of $\rho^{\otimes t}$ for some unknown quantum state $\rho \in \C^{d \times d}$
+        \FOR{$j\in[m]$}
+            \STATE Measure $\rho^{\otimes t}$ according to Keyl's POVM
+            \STATE Let $\lambda \vdash t$ be the partition and $U$ be the unitary obtained from the measurement
+            \STATE Set $D_j = U \diag(\lambda_1/t, \dots , \lambda_d/t)U^{\dagger}$
+        \ENDFOR
+        \STATE Compute $\theta = \E_{\lambda \sim \mathrm{SW}^t_d}[\sum_j \lambda_j^2 ] - (t^2/d)  $ \label{step:theta}
+        \STATE Compute $\wh{E} =  \frac{t(d^2 - 1)}{d\theta}\left(\frac{D_1 + \dots + D_m}{m} - \frac{I_d}{d}\right)$
+        \STATE \textbf{Output:} $\wh{E}$
+    \end{algorithmic}
+    \noindent\rule{\textwidth}{0.2pt}
+\end{algorithm}
+
+% \begin{algorithm}[ht!]\label{alg:shadow-balanced}
+% % \caption{Shadows for Balanced States}
+% \textbf{Input:} $m$ copies of $\rho^{\otimes t}$ for some unknown quantum state $\rho \in \C^{d \times d}$
+% \;
+% \For{$j \in [m]$}{
+% Measure $\rho^{\otimes t}$ according to Keyl's POVM  \;
+% Let $\lambda \vdash t$ be the partition and $U$ be the unitary obtained from the measurement\;
+% Set $D_j = U \diag(\lambda_1/t, \dots , \lambda_d/t)U^{\dagger}$ \;
+% }
+% \end{algorithm}
+
+
+\noindent We can now prove the main theorem in the balanced case.  
+\begin{theorem}\label{thm:shadow-balanced}
+Let $\rho = \frac{I_d }{d} + E$ be an unknown quantum state in $\C^{d \times d}$.  Assume that $\norm{E}_F \leq \sqrt{\eps}/d^2$.  Then for any target accuracy $\eps \leq 1/d^{12}$, there is an algorithm that measures $O(1/\eps^2)$ copies of $\rho$ and  returns $\wh{E} \in \C^{d \times d}$ such that for any Hermitian matrix $O \in \C^{d \times d}$,
+\[
+\Pr\left[ \left\lvert\langle O,  E\rangle - \langle O, \wh{E} \rangle  \right\rvert \geq \eps \cdot \frac{\norm{O}_F}{\sqrt{d}} \right] \leq 0.1 \,.
+\]
+\end{theorem}
+\begin{proof}
+We run Algorithm~\ref{alg:shadow-balanced} with $t = 0.01d^2$ and $m = 10^6/(\eps^2 d^2)$ (note that the total number of copies used is then indeed $O(1/\eps^2)$).  The POVM in Algorithm~\ref{alg:shadow-balanced} is clearly copywise rotationally invariant and the estimator is rotationally compatible with it.  Let us use the shorthand $\{ M_z \}_{z \in \calZ}$ to denote this POVM and for $M_z$ corresponding to unitary $U$ and partition $\lambda$, we let $f(M_z) = U\diag(\lambda_1/t, \dots , \lambda_d/t)U^\dagger$.  We have
+\[
+\E\left[ \frac{D_1 + \dots + D_m}{m} \right] = \int_{\calZ} f(M_z) \langle M_z , (I_d/d + E)^{\otimes t} \rangle \,\mathrm{d}z
+\]
+where the expectation is over the randomness of the quantum measurement in Algorithm~\ref{alg:shadow-balanced}.  We can make the estimator $D_j$ have trace $0$ by simply subtracting out $I_d/d$ and adding it back at the end.  Thus, by Lemma~\ref{lem:estimator-error} and Corollary~\ref{coro:fake-estimator-mean}, recalling the definition of $\theta$ in Line~\ref{step:theta} of Algorithm~\ref{alg:shadow-balanced}, we have
+\[
+\begin{split}
+\norm{\E\left[ \frac{D_1 + \dots + D_m}{m} \right] - \frac{I_d}{d} - \frac{d\theta E}{t(d^2 - 1)} }_{F} & \leq \frac{10^5 t^2 \norm{E}_F^2}{d} \sqrt{\int_{\calZ} \frac{\norm{f(M_z)}_F^2 \tr(M_z)}{d^t}\,\mathrm{d}z} \\ & \leq \frac{10^5t^2\norm{E}_F^2}{d} \,.
+\end{split}
+\]
+Thus, if $\wh{E}$ is the output of Algorithm~\ref{alg:shadow-balanced}, then
+\[
+\norm{\E[\wh{E}] - E}_F \leq \frac{10^5t^3 \norm{E}_F^2}{\theta} \,.
+\]
+Next, we compute the variance of the estimator.  Note that WLOG, we can assume the observable $O$ has $\tr(O) = 0$ since our estimator $\wh{E}$ is always traceless.  We have
+\[
+\begin{split}
+\E\left[ \langle O , \wh{E} - \E[\wh{E}] \rangle^2 \right]  & \leq \frac{d^2t^2}{m\theta^2}  \E\left[ \langle O, D_1 - \E[D_1] \rangle^2 \right]  \label{eq:boundvariance} \\
+&\leq  \frac{4d^2t^2}{m\theta^2}\left( \E\left[ \left\langle O, D_1 - \frac{I_d}{d} \right \rangle^2 \right] \right) 
+\\ & \leq \frac{8d^2t^2}{m\theta^2}\left( \E \left[ \E_{U}\left[ \left\langle U^\dagger O U, D_1 - \frac{I_d}{d} \right \rangle^2 \right] \right] \right) 
+\\ & \leq \frac{8d^2t^2}{m\theta^2} \frac{\norm{O}_F^2 \E[\norm{D_1}_F^2]}{d^2}
+\\ & = \frac{8 \norm{O}_F^2}{m\theta^2} \E_{\lambda \sim \mathrm{SW}^t(\rho)}[\sum_{j}\lambda_j^2 ]
+\end{split}
+\]
+where in the above, we used that  $\norm{E}_F \leq 1/(10d)^8$ so 
+\[
+0.9(I_d/d)^{\otimes t} \preceq \rho^{\otimes t} \preceq 1.1(I_d/d)^{\otimes t} 
+\]
+and thus when measuring $\rho^{\otimes t}$ with Keyl's POVM (which is rotationally invariant), the rotation of the outcome is approximately uniform up to a factor of $2$.  Now by Claim~\ref{claim:typical-young-tableaux2}, we can upper bound $\E_{\lambda \sim \mathrm{SW}^t(\rho)}[\sum_{j}\lambda_j^2 ] \leq 2(\norm{\rho}_F^2t^2 + t^{1.5}) \leq 4t^{1.5}$ where recall that we set $t \le 0.01 d^2$.  Also by Claim~\ref{claim:typical-young-tableaux1}, we have $\theta \geq t^{1.5}/4$.  Thus, putting everything together, we conclude
+\[
+\E\left[ \langle O, \wh{E} - E \rangle^2\right] \leq 2 \cdot 10^{10} t^3 \norm{E}_F^4 \norm{O}_F^2 + \frac{(10 \norm{O}_F)^2}{m t^{1.5}} \leq \frac{\eps^2 \norm{O}_F^2}{10^2 d} \,.
+\]
+The desired statement then follows from Chebyshev's inequality.
+\end{proof}

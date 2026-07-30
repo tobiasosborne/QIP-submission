@@ -1,0 +1,182 @@
+\section{Learning \texorpdfstring{$s$}{s}-Pauli Sparsity}
+\label{sec:sparsity}
+
+In this section, we present our algorithm for learning unitaries with sparse Pauli support. 
+At a high level, we reduce the problem to quantum state learning. 
+In particular, we show that obtaining a $\poly(s)$-time \emph{improper} learning algorithm reduces to the following state tomography task: given copies of a state $\ket{\psi}$ supported on $s$ computational basis states, output an approximate classical description of $\ket{\psi}$ in $\poly(s)$ time.
+We then provide an optimal algorithm for this state tomography task.
+
+The resulting algorithm outputs an estimate $\hat{A}$ that is not necessarily unitary. 
+To obtain a proper learner, one must round $\hat{A}$ to a nearby unitary that remains sparse and close to the unknown unitary $U$. 
+It is unclear how to perform this rounding efficiently in general, and we leave this as an interesting open problem. 
+We do, however, identify several natural settings in which efficient rounding is possible; these are discussed at the end of this section.
+All circuit classes considered in this work fall into these settings, and hence all of our resulting learning algorithms run in polynomial time.
+We note that the classical rounding step can be avoided altogether if one only needs to apply a quantum channel that close to the unknown unitary; see \cref{remark:quantum-polar} for details. 
+
+\begin{definition}[Pauli sparsity]
+    A matrix $A$ is $s$-Pauli sparse if $\abs{\supp(A)} \leq s$.
+\end{definition}
+
+The following lemma establishes that we can efficiently learn the support of the unknown sparse unitary.
+
+\begin{lemma}\label{lem:sparse-sample-bound}
+    Given an unknown $s$-Pauli sparse $n$-qubit unitary $U = \sum_{x \in \supp(U)} \alpha_x W_x$, using $2\frac{s+\log(1/\delta)}{\eps^2}$ queries, $O\left(\frac{n}{\eps^2}(s + \log(1/\delta))\right)$ time, and $n$-ancilla qubits, one can learn a set $S \subseteq \supp(U)$ such that \[\sum_{x \not \in S} \abs{\alpha_x}^2 \leq \eps^2.\]
+\end{lemma}
+\begin{proof}
+    We will use Bell sampling on $U$ to learn $\supp(U)$. Let $Y_1, \dots, Y_m$ be (dependent) the Bernoulli random variable that is $1$ if we learn a new element of $\supp(U)$ \emph{or} if we have already learned enough element of $\supp(U)$ to satisfy $\sum_{x \not \in S} \abs{\alpha_x}^2 \leq \eps^2$.
+    Otherwise let $Y_i$ be zero.
+    Observe that if $\sum_{i=1}^m Y_i \geq s$ then we have succeeded, as we have either learned all of $\supp(U)$ or $\sum_{x \not \in S} \abs{\alpha_x}^2 \leq \eps^2$.
+    
+    We can see that $\Pr\left[Y_i = 1\right] \geq \eps^2$, independent of the other random variables.
+    So we can define i.i.d Bernoulli random variables $Z_i$ such that $Y_i = Z_i + E_i$ for $E_i = 1$ iff $\sum_{x \not \in S} \abs{\alpha_x}^2 \leq \eps^2$ \emph{and} $Z_i = 0$, and $E_i = 0$ otherwise.
+    It follows by \cref{lemma:bernoulli_bound_mult} that $\Pr\left[\sum_{i=1}^m Y_i \leq s\right] \leq \Pr\left[\sum_{i=1}^m Z_i \leq s\right] \leq \delta$ if $m = \frac{2}{\eps^2}(s + \log(1/\delta))$.
+\end{proof}
+
+Similar to \cref{subsec:learning-with-the-inverse}, with the inverse one can use \cref{lem:fixed-point-amplification} to get Heisenberg scaling using $O(\frac{s}{\eps}\log(s/\delta))$ query complexity.
+
+Next, we give an optimal state tomography algorithm for states supported on a small number of computational basis states. 
+
+\begin{lemma}[Copy-optimal tomography of sparse quantum states]\label{lem:sparse-tomo-state}
+Let $\ket{\psi}$ be an $n$-qubit quantum state supported on at most $s$ computational basis states.
+Given copies of $\ket{\psi}$, there is an algorithm that outputs a classical description of a state $\ket{\hat{\psi}}$ such that, with probability at least $1-\delta$,
+\begin{itemize}
+    \item $\ket{\hat{\psi}}$ is $\eps$-close to $\ket{\psi}$ in trace distance, for $\eps \in (0,1]$;
+    \item $\ket{\hat{\psi}}$ is supported on a subset of the support of $\ket{\psi}$;
+    \item the algorithm uses at most $O\!\left(\frac{s + \log(1/\delta)}{\eps^2}\right)$ copies of $\ket{\psi}$;
+    \item the algorithm runs in time $O\!\left(ns\,\frac{s + \log(1/\delta)}{\eps^2} + s^3\right)$.
+\end{itemize}
+Moreover, $\Omega(s/\eps^2)$ are necessary for this task.
+\end{lemma}
+\begin{proof}
+    Let $\supp(\psi) \subseteq \F_2^n$ be the computational basis state that $\ket \psi$ is supported on and define $\ket\psi \coloneqq \sum_{x \in \supp(\psi)} \beta_x \ket{x}$.
+    We can start by measuring in the computational basis to learn $\supp(S)$.
+    Using \cref{lem:sparse-sample-bound}, we can learn a subset $S \subseteq \supp(\psi)$  such that $\sum_{x \in S} \beta_x^2 \geq 1-\eps^2/4$ using $\frac{s + \log(1/\delta)}{\eps^2}$ samples to $\ket \psi$ and $O\left(n \frac{s + \log(1/\delta)}{\eps^2}\right)$ time.
+
+    Now let $\ket \phi \coloneqq \frac{1}{\sqrt{\sum_{x \in S} \beta_x^2}}\sum_{x \in S}\beta_x \ket{x}$ be the pure state that results in post-selecting on getting an outcome in $S$ when measuring in the computational basis.
+    Such a post-selection takes $O(sn)$ time per sample to go through a list of size $s$ of $n$-bit strings to check for inclusion.
+    See that this is just a state on an $s$-dimensional space.
+    Using \cref{lem:state-tomo}, we can get an $\eps/2$-distance estimate of $\ket \phi$ using at most $O\left(\frac{s + \log(2/\delta)}{\eps^2}\right)$ samples and $O\left(s\frac{s + \log(1/\delta)}{\eps^2} + s^3\right)$ time with probability at least $1-\delta/2$.
+    By \cref{lemma:bernoulli_bound_mult} and a union bound, we only need \[\frac{2}{1-\eps^2/4}\left(\frac{s + \log(2/\delta)}{\eps^2} + \log(2/\delta)\right) \leq O\left(\frac{s + \log(1/\delta)}{\eps^2}\right)\] post-selections of $\ket \psi$ to get the needed samples of $\ket \phi$.
+
+    Finally, note that the trace distance between $\ket \phi$ and $\ket \psi$ goes as 
+    \begin{align*}
+        \sqrt{1 - \abs{\braket{\phi | \psi}}^2} &\leq \sqrt{1 - \left|\left(\frac{1}{\sqrt{\sum_{x \in S} \beta_x^2}} \sum_{x \in S} \beta_x^* \bra{x}\right)\left(\sum_{y \in \supp(\psi)} \beta_y \ket{y}\right)\right|^2}\\
+        &\leq \sqrt{1- \sqrt{\sum_{x \in S} \abs{\beta_x}^2}}\\
+        &\leq \sqrt{1-\sqrt{1-\eps^2/4}}\\
+        &\leq \eps/2.
+    \end{align*}
+    So by the triangle inequality, a $\eps/2$ estimate of $\ket{\phi}$ results in a $\eps$-error estimate of $\ket \psi$ in trace distance.
+
+    For the lower bound, it is known that $\Omega(d/\eps^2)$ copies are necessary to learn a $d$-dimensional pure state to $\eps$ accuracy in trace distance~\cite{scharnhorst2025optimallowerboundsquantum}.
+    Thus, the lower bound $\Omega(s/\eps^2)$ follows by observing that if an $o(s/\eps^2)$ algorithm exists, it would contradict this lower bound. 
+\end{proof}
+
+We can now present our algorithm for learning unitaries with sparse Pauli support. The algorithm goes by reducing to the task solved in \cref{lem:sparse-tomo-state}.
+
+\begin{theorem}[Tomography of Pauli-sparse unitary channels]
+\label{thm:learning-sparsity}
+    Let $s \in \N$ with $s \leq n$.
+    Let $U \in \C^{2^n \times 2^n}$ be a $s$-Pauli-sparse unitary.
+    There is a tomography algorithm that, given query access to $U \in \C^{2^n \times 2^n}$ and parameters $\delta, \eps > 0$, outputs a classical description of a matrix $V$ satisfying $\distphop(U, V) \leq \eps$ with probability at least $1-\delta$. 
+    Moreover, the algorithm satisfies the following properties:
+\begin{itemize}
+    \item $\supp(V) \subseteq \supp(U)$.
+    \item The algorithm makes at most $O\left(\frac{s}{\eps^2}(s+ \log(1/\delta))\right)$ queries to $U$ and only requires forward access, i.e., it does not require $U^\dagger$ or controlled-$U$).
+    \item The algorithm runs in time $O\left(ns^2 \frac{s+\log(1/\delta)}{\eps^2} + s^3\right)$.
+    \item The algorithm uses $n$ additional qubits of space.
+\end{itemize}
+\end{theorem}
+\begin{proof}
+    Observe that the Choi state of $U$ can be defined as $\ket{\Phi_U} \coloneqq \sum_{x \in \supp(U)} \alpha_x \ket{\Phi_{W_x}}$ when written in the Bell basis.
+    If we can learn the Choi state of $U$ using only the Bell states that $\ket{\Phi_U}$ is composed of to $\frac{\eps}{\sqrt{s}}$ error in trace distance, then we have learned a $2n$-qubit state $\ket{\hat{\psi}} \coloneqq \sum_{x \in \supp(S)} \hat{\alpha_x} \ket{\Phi_{W_x}}$ such that (up to global phase) $\sqrt{\sum_{x \in \supp(U)} \abs{\alpha_x - \hat{\alpha_x}}^2} \leq \frac{\eps}{2\sqrt{s}}$.\footnote{Note that $\ket{\hat{\psi}}$ is not necessarily a valid Choi state, which is why we do not refer to it as something like $\ket{\Phi_{\hat{U}}}$.}
+    By Cauchy-Schwarz, this says that $\sum_{x \in \supp(U)} \abs{\alpha_x - \hat{\alpha_x}} \leq \eps/2$.
+    Therefore, if we can define the matrix $A \coloneqq \sum_{x \in \supp(U)} \hat{\alpha_x} W_x$, then by the triangle inequality it is $\eps/2$-close to $U$ in \nameref{def:phase-op-dist}.
+    It therefore suffices to perform sufficiently accurate state tomography on $\ket{\Phi_U}$.
+
+    Moreover, $\ket{\Phi_U}$ can be viewed as $s$-sparse in the Bell basis.
+    This means that tomography of $\ket{\Phi_U}$ reduces to that of tomography of an $s$-sparse $2n$-qubit quantum state in the \emph{computational basis}.
+    Using \cref{lem:sparse-tomo-state}, we can get such an estimate of $\ket{\Phi_U}$ using $O\left(\frac{s}{\eps^2}(s+ \log(1/\delta))\right)$ samples.
+\end{proof}
+
+One can replace \cref{lem:sparse-tomo-state} with alternative algorithms for sparse state tomography. 
+For example, \cite[Theorem 26]{Apeldoorn2023tomography} yields $\widetilde{O}(s^{1.5}/\eps)$ scaling, at the cost of requiring inverse queries to $U$.
+As another example, suppose one is given a set $S$ such that 
+\[
+\sqrt{\sum_{x \in \supp(U)} \abs{\alpha_x - \hat{\alpha}_x}^2} \;\le\; \frac{\eps}{2\sqrt{s}},
+\]
+as in the proof of \cref{thm:learning-sparsity}. 
+Then we believe that the algorithm of \cite{chen2025inversefreequantumstateestimation} can be used to obtain an $O(s^2/\eps)$-query algorithm using only forward queries.
+
+
+
+As discussed, \cref{thm:learning-sparsity} yields an \emph{improper} learner, as it outputs a matrix that is not necessarily unitary. 
+Information-theoretically, this output suffices to recover a nearby unitary. For example, one could compute the nearest unitary via the polar decomposition, but this requires $\exp(n)$ time. 
+Ideally, one would instead have a rounding procedure that outputs a nearby unitary that remains $s$-sparse and can be computed efficiently. 
+At present, it is unclear how to perform such rounding efficiently (or whether it is possible in general), and we leave this as an open problem. 
+Below, we identify three natural settings in which this rounding can be carried out efficiently while preserving sparsity.
+
+\begin{fact}\label{fact:very-sparse-rounding}
+    Any matrix $A$ that can be expressed as a sum over $s < n$ Weyl operators can be rounded to its closest unitary operator (in any unitarily invariant distance) in time $O(\exp(s))$ while increasing the Pauli sparsity to at most $2^s$.
+\end{fact}
+\begin{proof}
+The Pauli sparsity being $s$ also implies that the Pauli dimension is at most $s$.
+This lets one compute the polar decomposition in time $O(\exp(s))$.\footnote{We note that for Fourier sparsity $s$, the Fourier dimensionality is bounded above by $O(\sqrt{s}\log s)$~\cite{sanyal2019fourier}. It is an open problem if a similar non-trivial bound exists for Pauli sparsity and Pauli dimensionality.}
+\end{proof}
+
+
+\begin{fact}\label{fact:commute-rounding}
+    Let $s \in \mathbb{N}$ and let $A$ be a matrix that can be expressed as a sum over at most $s$ mutually commuting Weyl operators and let $U$ be the closest Hermitian unitary operator to $A$ in operator distance with Pauli sparsity $s$ and $\supp(A) \subseteq \supp(U)$.
+    If $\opnorm{U-A} < 1/2$ then $U$ can be identified from a classical description of $A$ in time $O(ns^2)$.
+\end{fact}
+\begin{proof}
+    Let $A \coloneqq \sum_{x \in \supp(A)} \alpha_x W_x$ represent the sum over mutually commuting Weyl operators.
+    Because operator distance is unitarily invariant, WLOG we can assume that the mutually commuting Weyl operators in $\supp(A)$ lie in $0^n \times \F_2^n$ (i.e., Pauli $\{I, Z\}^{\otimes n}$ operators) such that $\supp(A) \subseteq 0^n \times \F_2^n$.
+    This is because we can find a Clifford circuit that maps $\supp(A)$ to $0^n \times \F_2^n$ in time $O(ns^2)$ using \cref{lem:symplectic-gram-schmidt}, which will be the dominating time complexity.
+    The result is that  $A$ is simply a diagonal matrix and $U$ only has real-valued Weyl coefficients.
+    The resulting closest Hermitian unitary $U$ is then a diagonal matrix with a Boolean function $f : \F_2^n \rightarrow \{\pm 1\}$ along the diagonal.
+
+    To make the Weyl coefficients easily computable, it suffices to the Weyl coefficients $A$ be real numbers, and then further round these real numberrs to multiples of $\frac{1}{4s}$, to generate matrix $A^\prime \in \mathbb{R}^{2^n \times 2^n}$.
+    This only moves the real part of each Weyl coefficient by at most $\frac{1}{2s}$, such that by the triangle inequality the operator distance of this $A^\prime$ to $U$ is at most $\frac{1}{2} + \eps < 1$.
+    By the fact that $\opnorm{U-A}^\prime \leq \eps < 1$, the real part of the Weyl coefficients of $A$ must have the same sign as that of $U$. 
+    It therefore suffices to compute the sign of the real part of the diagonal of $A$ to get $f$.
+    
+    As this function is a weighted sum over $s$ Parity functions, we can use a threshold gate to see if this sum is positive or negative to implement this Boolean function.
+    Since the weights are multiples of $\frac{1}{4s}$ such that the $\ell_1$ norm of these coefficients is bounded by $O(\sqrt{s})$, this reduces to implementing a Majority gate on $O(s^{1.5})$-bits (each bit is the output of a Parity function).
+    As the parity function and majority function on $k$-bits have circuit complexity $O(k)$ and circuit depth $O(\log k)$, the total circuit implementing $U$ is implementable by a $O(\log (sn))$-depth classical (resp. quantum) circuits with circuit complexity $O(s^{1.5} + n)$ and is therefore efficient.
+\end{proof}
+
+\begin{fact}\label{fact:majorana-rounding}
+    Any Hermitian matrix $A$ that can be expressed as a sum over mutually anti-commuting $s$ Weyl operators can be rounded, in time $O(ns^2)$, to it's closest Hermitian unitary operator $U$ (in Frobenius distance) such that $\supp(U) = \supp(A)$.
+\end{fact}
+\begin{proof}
+    Let $S$ be a set of mutually non-commuting Weyl operators such that $\abs{S} = s$ and let $A \coloneqq \sum_{x \in S} \alpha_x W_x$ be a Hermitian matrix, meaning that $\alpha_x$ are real-valued.
+    Then we can see that
+    \begin{align*}
+        A^2 &= \sum_{x, y \in S} \alpha_x \alpha_y W_x W_y\\
+        &= I \cdot (\sum_{x \in S} \alpha_x^2) +\sum_{x < y \in S } (\alpha_x \alpha_y - \alpha_x\alpha_y) W_x W_y\\
+        &= I \cdot (\sum_{x \in S} \alpha_x^2).
+    \end{align*}
+    It follows that $\frac{A}{\sqrt{\sum_{x \in S} \alpha_x^2}}$ must be a Hermitian unitary operator.
+
+    To show that this is the closest Hermitian unitary operator with the same Pauli support, note that the Frobenius distance between Hermitian operator $A$ and Hermitian unitary $U$ with $\supp(A), \supp(U) \subseteq S$ such that $A = \sum_{x \in S} \alpha_x W_x$ and $Y = \sum_{y \in S} \beta_y W_y$ can be defined as
+    \[
+        \norm{U-V}_F^2 = \sum_{x \in S} (\alpha_x - \beta_x)^2 = \sum_{x \in S} \alpha_x^2 + \beta_x^2 - 2\alpha_x \beta_x = \left(\sum_{x \in S} \alpha_x^2 + 1\right) -2 \sum_{x \in S} \alpha_x \beta_x.
+    \]
+    Therefore, if $A$ is fixed as the Hermitian matrix we want to be close to, it follows that we simply want to maximize $\sum_{x \in S} \alpha_x \beta_x$ subject to $\sum_{x \in S} \beta_x^2 = 1$, as $\sum_{x \in S} \alpha_x^2$ is fixed.
+    This is easily done by setting $\beta_x = \frac{\alpha_x}{\sqrt{\sum_{x \in S} \alpha_x^2}}$.
+
+    To actually efficiently synthesize a circuit for this, we can use \cref{lem:symplectic-gram-schmidt} to map the support of $A$ to the \nameref{def:majorana} and therefore synthesize it as a \nameref{def:matchgate}.
+\end{proof}
+
+
+\begin{remark}\label{remark:quantum-polar}
+One can avoid classically rounding to the nearest unitary if it suffices to implement a CPTP \emph{quantum channel} that approximates the unknown unitary. 
+Let $A = \sum_{x \in \supp(A)} \alpha_x W_x$ be the output of our algorithm, which is not necessarily unitary.
+Using \cref{lemma:lcu}, one can efficiently build a block-encoding $U_A$ of $\frac{A}{\sum_{x \in \supp(A)} \abs{\alpha_x}}$ and then apply \cite[Corollary 1, Eq.\ 8]{quek2022fast} to approximately apply the polar decomposition of $A$. 
+(Note that scaling $A$ by a positive constant does not affect the polar decomposition.) 
+This yields an implementation within diamond distance $\eps$ using $O\left(\frac{1}{\kappa}\log(1/\eps)\right)$ queries to $U_A$ and $U_A^\dagger$, where $1/\kappa$ is the smallest singular value of $\frac{A}{\sum_{x \in \supp(A)} \abs{\alpha_x}}$.
+Since $A$ is $\eps$-close to a unitary, we have $1/\kappa \geq \frac{1-\eps}{\sum_{x \in \supp(A)} \abs{\alpha_x}} \geq \frac{1-\eps}{\sqrt{s}}$.
+So for $\eps \leq 1/2$, the query complexity to $U_A$ is $O(\sqrt{s}\log(1/\eps))$.
+
+Finally, this polar decomposition approach can also applies to the framework we present in \cref{sec:qnc-plus-clifford}: if it suffices to implement a quantum channel close to $U^\dagger \otimes U$, the same technique yields an efficient implementation. In particular, applying this technique to \cref{thm:efficient-learning-thm,cor:efficient-learning-thm} yields an algorithm that implements a quantum channel close to $U^\dagger \otimes U$ in diamond distance.
+\end{remark}

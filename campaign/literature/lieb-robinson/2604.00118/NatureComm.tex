@@ -1,0 +1,1073 @@
+\documentclass[12pt, a4paper]{article}
+% Packages
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}  % a clean font (close to default)
+\usepackage{graphicx}
+\usepackage{physics}
+\usepackage{braket}
+\usepackage{amsmath, amssymb}
+\usepackage{geometry}
+\usepackage{setspace}
+%\usepackage{lineno}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{xcolor}
+%\usepackage{ulem}
+\usepackage{mathtools}
+\usepackage{hyperref}
+\usepackage{pdfpages}
+% \usepackage{natbib} %for superscript citations
+
+%%%%%%%%%%%%%%%% New commands %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newsavebox{\mstrut}
+
+\newcommand{\sbra}[1]{%
+    \sbox{\mstrut}{\(#1\)}%
+    %v1
+    % \mathinner{\left\langle\kern-0.7\ht\mstrut\left\langle{#1}\right|\mkern-2mu\right.}%
+    \mathinner{\langle\!\langle{#1}|}
+}
+\newcommand{\sket}[1]{%
+    \sbox{\mstrut}{\(#1\)}%
+    %v1
+    % \mathinner{\left.\mkern-2mu\left|{#1}\right\rangle\kern-0.7\ht\mstrut\right\rangle}%
+    %v2
+     \mathinner{|{#1}\rangle\!\rangle}
+}
+\newcommand{\sbraket}[2]{%
+    \sbox{\mstrut}{\(#1\)}%
+    \sbox{\mstrut}{\(#2\)}%
+    %v1
+   % \mathinner{\left\langle\kern-0.7\ht\mstrut\left\langle{#1}|{#2}\right\rangle\kern-0.7\ht\mstrut\right\rangle}%
+   %v2
+   \mathinner{\langle\!\langle{#1}|{#2}\rangle\!\rangle}
+}  
+\newcommand{\sketbra}[2]{%
+    \sbox{\mstrut}{\(#1\)}%
+    \sbox{\mstrut}{\(#2\)}%
+    %v1
+    %\mathinner{\left.\mkern-2mu\left|{#1}\right\rangle\kern-0.7\ht\mstrut\right\rangle\mkern-4mu\left\langle\kern-0.7\ht\mstrut\left\langle{#2}\right|\mkern-2mu\right.}%
+    %v2
+    \mathinner{|{#1}\rangle\!\rangle\langle\!\langle{#2}|}
+}
+\newcommand{\scom}[1]{%
+    \sbox{\mstrut}{\(#1\)}%
+    \mathinner{\left[\mkern-2mu\left[{#1}\right]\kern-0.1\ht\mstrut\right]}%
+    % 18 mu = 1em: for conversion in the rightside
+}
+\newcommand{\vL}{\bar{\mathcal{L}}}
+\newtheorem{theorem}{Theorem}
+\newcommand{\ha}{\hat{a}}
+\newcommand{\hn}{\hat{n}}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Set page geometry (you may adjust margins)
+\geometry{
+  top=2.5cm,
+  bottom=2.5cm,
+  left=2.5cm,
+  right=2.5cm
+}
+% Line spacing, line numbers
+%\onehalfspacing
+%\linenumbers
+
+% Title, authors, affiliations
+\title{When level repulsion fails: non-normality and chaos in open quantum systems}
+
+\author{
+  Caio B. Naves$^{1}$, Thomas Klein Kvorning$^{2}$, Jonas Larson$^{1, *}$ \\
+  \\
+  {\small $^1$Stockholm University, AlbaNova University Center, 106 91 Stockholm, Sweden} \\
+  {\small $^2$Royal Institute of Technology, AlbaNova University Center, 106 91 Stockholm,
+Sweden} \\
+  {\small $^*$Corresponding author: jolarson@fysik.su.se}
+}
+\date{}  % no date or you may put \today
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+For Hamiltonian systems, level statistics provide a faithful diagnostic of quantum chaos. By analogy, the statistics of the Lindbladian spectrum are often used in open quantum systems, and the Grobe–Haake–Sommers conjecture proposes that systems with chaotic classical counterparts should exhibit level repulsion in the Lindbladian spectrum. Here we point out an important flaw in this analogy: Hamiltonian and Lindbladian spectra behave differently and have distinct physical interpretations, and one should therefore not expect the latter to provide a reliable diagnostic. For Lindbladians, the late-time dynamics are not determined by the bulk of the eigenvalues but only by those eigenvalues—and their corresponding eigenvectors—with small real parts. Combined with the strong non-normality typical of Lindbladians, this allows situations in which the level statistics can be tuned almost arbitrarily without affecting the dynamics on either short or long time scales. We explicitly demonstrate this phenomenon and provide examples in which Ginibre level repulsion arises while the system dynamics at no time show signatures of chaos. We further relate this mechanism to the emergence of a non-Hermitian skin effect in Liouville space, linking boundary-induced eigenvector localization to the observed spectral instability. Our results show that level statistics cannot universally serve as a reliable diagnostic of quantum chaos in open quantum systems and highlight the need for alternative diagnostics that remain robust in strongly non-normal regimes.
+\end{abstract}
+
+\newpage
+
+
+\section*{Introduction}
+Already in the early quantum theory of Bohr, Sommerfeld, and others—predating the modern formulations of Schrödinger and Heisenberg—concerns were raised about the compatibility between classical and quantum descriptions of motion. In his 1917 paper~\cite{einstein1917quantensatz}, Einstein questioned whether quantization could be consistently applied to classically non-integrable systems that do not admit global action–angle variables. Decades later, the field of quantum chaos emerged with the goal of understanding how signatures of classical chaotic dynamics—rooted in nonlinear equations of motion—manifest in an underlying quantum theory that is fundamentally linear~\cite{haake1991quantum,gutzwiller2013chaos}. Berry emphasized that, strictly speaking, ``quantum chaos'' does not exist; rather, one can only study how classical chaos imprints itself on quantum systems, a viewpoint he termed quantum chaology~\cite{berry1989quantum}. Despite the linearity of quantum mechanics, numerous remnants of classical chaos persist, including quantum scars~\cite{heller1984bound}, semiclassical Lyapunov-type growth observed in quantities such as the Loschmidt echo and out-of-time-ordered correlators (OTOCs)~\cite{larkin1969quasiclassical,peres1984stability,jalabert2001environment,maldacena2016bound}, and ergodic eigenstates in quantum systems whose classical counterparts are chaotic~\cite{deutsch1991quantum,srednicki1994chaos}.
+
+Inspired by Wigner’s work on random matrices~\cite{wigner1958distribution,wigner1993characteristic}, it was conjectured that the spectra of quantum Hamiltonians exhibit universal statistical features reflecting the nature of the underlying classical dynamics~\cite{berry1977level,bohigas1984characterization,haake1991quantum}. In systems admitting a well-defined classical limit, this connection is encapsulated in the Berry-Tabor and Bohigas--Giannoni--Schmit conjectures: classically regular dynamics leads to uncorrelated (Poissonian) spectra, whereas classically chaotic dynamics gives rise to strongly correlated eigenvalues with level repulsion described by random matrix theory.
+
+However, many quantum systems of current interest—such as strongly interacting lattice models, spin systems, and open quantum systems—either lack a clear semiclassical limit or are intrinsically quantum in nature. In these settings, spectral statistics such as level repulsion, spectral rigidity, and eigenvector delocalization are employed as intrinsic diagnostics of quantum chaos and complex quantum dynamics~\cite{bhattacharyya2022towards}, which is further characterized using dynamical tools such as out-of-time-ordered correlators (OTOCs)~\cite{peres1984stability,jalabert2001environment,maldacena2016bound}, spectral form factors~\cite{bertini2018exact,xu2021thermofield}, quantum complexity~\cite{brown2018second}, operator growth~\cite{hashimoto2023krylov,erdmenger2023universal}, or entanglement scrambling~\cite{swingle2018unscrambling}. This extends Berry’s notion of quantum chaos beyond the semiclassical correspondence and frames it instead as a structural property of quantum many-body dynamics.
+
+Open and dissipative systems introduce an additional layer of complexity. Dissipation contracts the effective phase-space volume, potentially competing with chaotic spreading. Nevertheless, classical dissipative systems can exhibit transient chaos with positive Lyapunov exponents~\cite{bergamasco2023quantum,garcia2024lyapunov}, as well as long-time chaotic dynamics characterized by strange attractors~\cite{brun1996quantum,guckenheimer2013nonlinear,ferrari2025dissipative,stitely2022lasing,rufo2025quantum}. In quantum systems, the dynamics is generated by a superoperator, typically of Lindblad form. In the absence of symmetries or conserved quantities, the Lindbladian superoperator (also referred to Liouvilian) generically possesses a unique steady state $\hat{\rho}_\mathrm{ss}$ toward which all initial states relax. Consequently, the asymptotic dynamics is trivial in the sense that the system ultimately loses memory of its initial condition, and quantities such as the Loschmidt echo cannot sustain chaotic sensitivity at late times. Nevertheless, prior to reaching the steady state, the evolution may display intricate transient behavior, including significant operator growth, enhanced sensitivity to perturbations, and complex relaxation pathways. Moreover, even as $\hat{\rho}(t)\rightarrow\hat{\rho}_\mathrm{ss}$, single quantum trajectories can exhibit chaotic asymptotic dynamics~\cite{ferrari2025dissipative,mondal2025transient}, and the steady state itself may differ qualitatively between systems believed to be chaotic or regular~\cite{rufo2025quantum,richter2025integrability}.
+
+Motivated by the correspondence between classical chaos and quantum spectral statistics, Grobe, Haake, and Sommers (GHS) conjectured that dissipative quantum systems whose classical counterparts are chaotic should exhibit spectral level repulsion~\cite{grobe1988quantum}. In this context, the relevant spectrum is that of the Lindbladian generator, which is generally distributed across the complex plane, with universal correlations governed by non-Hermitian random matrix theory rather than by Wigner--Dyson ensembles. In recent years, Lindbladian level statistics has become a standard diagnostic tool for distinguishing regular from chaotic behavior in open quantum systems; see, for example,~\cite{akemann2019universal,denisov2019universal,sa2020complex,li2021spectral,lange2021random,rubio2022integrability,sa2023signatures,gupta2024quantum,richter2025integrability,pawar2025comparative}.
+
+However, this viewpoint has recently been scrutinized~\cite{villasenor2024breakdown}. Because generic Lindbladian evolution leads to a unique steady state, level repulsion in the Lindbladian spectrum cannot signal persistent late-time chaos in the same sense as in closed Hamiltonian systems. However, this observation was refined in~\cite{mondal2025transient}, which suggested that Lindbladian level statistics primarily encode transient chaotic behavior. In particular, they reflect the structure of intermediate-time dynamics, where nontrivial amplification, sensitivity to perturbations, and complexity growth may arise before eventual relaxation. The distinction between asymptotic and transient chaotic behavior therefore indicates that Lindbladian spectral correlations should not be interpreted as evidence of sustained chaotic motion.
+
+In this work, we show that, generically, Lindbladian spectral correlations do not signal transient chaotic behavior. As a result, the GHS conjecture does not generally hold, even at intermediate times. The properties of Lindbladian and Hamiltonian spectra are conceptually different: Hamiltonians are normal, so small perturbations induce small spectral changes, whereas Lindbladians are typically non-normal and can exhibit extreme spectral sensitivity~\cite{trefethen2020spectra}. We show that such non-normality can be linked to a Liouvillian skin effect~\cite{haga2021liouvillian,ehrhardt2024exploring}. In particular, in these cases, even numerical round-off errors are sufficient to produce full-blown level repulsion, despite the models displaying completely regular dynamics. We illustrate these findings using two simple examples: a driven quantum harmonic oscillator in contact with a thermal bath and an open tight-binding model. In both cases, the numerically extracted spectral statistics suggest chaos, while the dynamics remain entirely regular on all time scales.
+
+More generally, due to the spectral instability of non-normal matrices, fine spectral properties are not reliable in settings beyond level statistics or chaos measures. Care must therefore be taken whenever conclusions are drawn from the spectrum. This has long been recognized in the literature on non-normal operators and numerical linear algebra, where the pseudospectrum provides a more robust characterization than the traditional spectrum. 
+%
+Applied to open quantum systems, a central takeaway is that level statistics cannot in general serve as a diagnostic of either transient or persistent quantum chaos, highlighting the need for alternative diagnostics.
+
+\newpage
+
+\section{Results}
+\subsection{Lindbladian level-repulsion}
+The Lindblad master equation describes the most general Markovian, completely positive and trace-preserving (CPTP) continuous evolution of open quantum systems~\cite{lindblad1976generators,breuer2002theory}. 
+For a system with density matrix $\hat{\rho}$ and Hamiltonian $\hat{H}$ governing the coherent part of the dynamics, the master equations takes the form
+\begin{equation}
+    \frac{d\hat{\rho}}{dt} = \mathcal{L}\!\left[\hat{\rho}\right] 
+    \equiv -i\left[\hat{H}, \hat{\rho}\right] 
+    + \sum_j\gamma_j\mathcal{D}_{\hat{L}_j}\!\left[\hat\rho\right],
+    \label{eq:lindblad}
+\end{equation}
+with the dissipator
+\begin{equation}
+    \mathcal{D}_{\hat{L}_j}\!\left[\hat\rho\right]= 
+        \hat{L}_j \hat{\rho} \hat{L}_j^\dagger 
+        - \frac{1}{2} \left\{\hat{L}_j^\dagger \hat{L}_j, \hat{\rho}\right\},
+\end{equation}
+where $\hat{L}_j$ are the Lindblad jump operators with rates $\gamma_j \ge 0$. The dissipative term encodes the influence of the environment—such as dissipation, decoherence, and incoherent pumping—and therefore the state $\hat{\rho}$ generally represents a mixed state.
+%\Erase{From Eq.~\eqref{eq:lindblad} we see that the generator $\mathcal{L}$ is a linear map, i.e. a superoperator, acting on the space of operators $\mathcal{L}:\mathcal{B}(\mathcal{H})\to\mathcal{B}(\mathcal{H})$, where $\mathcal{B}(\mathcal{H})$ denotes the vector space of all bounded linear operators on the Hilbert space $\mathcal{H}$. Its spectral properties are therefore defined on the full operator space $\mathcal{B}(\mathcal{H})$. Physical states form a convex subset of this space, namely the set of density matrices
+%\[
+%\mathfrak{D}(\mathcal{H})=\{\rho\in\mathcal{B}(\mathcal{H})\,|\,\rho=\rho^\dagger,\,\rho\succeq 0,\,\mathrm{Tr}\rho=1\}.
+%\]
+%In practice, as we briefly discuss below, the Lindbladian spectrum is typically obtained by working in Liouville space~\cite{gyamfi_fundamentals_2020,SuppMat}, where the superoperator is represented as a matrix acting on a vectorized operator basis.}
+If diagonalizable, $\mathcal{L}$ has a spectrum $\mu_l$ with corresponding eigenvectors $\hat{\rho}_l$, i.e. $\mathcal{L}\left[\hat{\rho}_l\right]=\mu_l\hat{\rho}_l$. The CPTP property implies that only the steady state(s), $\mathcal{L}\left[\hat{\rho}_\mathrm{ss}\right]=0$, represents a physical state, since all other eigenevctors must be traceless~\cite{minganti2019quantum,ehrhardt2024exploring}. 
+
+We first briefly review the situation in closed quantum systems. Level repulsion refers to the statistical property that the probability of two energy levels becoming exactly degenerate is vanishingly small. This behavior is quantified through the level-spacing distribution $\{s_n\}$, defined from an ordered spectrum $\{E_n\}$ with $E_{n+1}>E_n$ (after removing exact degeneracies) as $s_n = E_{n+1}-E_n$. In the following, we consider the unfolded spectrum, where the smooth component of the density of states is removed and the spectrum is rescaled such that the mean spacing is unity, $\langle s \rangle = 1$. We also disregard the edges of the spectrum, retaining only a finite fraction of eigenvalues away from the smallest and largest ones.
+
+For random matrices drawn from the Gaussian ensembles—i.e., with probability density scaling as $e^{-\mathrm{Tr}(H^2/\sigma^2)}$, where $\sigma$ sets an energy scale—the distribution $P(s)$ of unfolded level spacings follows the Wigner–Dyson distributions~\cite{wigner1955characteristic,dyson1962threefold,haake1991quantum,mehta2004random}. These take the form $P(s)\sim s^\beta$ for small spacings $s$, where the exponent $\beta$ depends on the time-reversal symmetry class: broken time-reversal symmetry ($\beta=2$), time-reversal symmetry squaring to $+1$ ($\beta=1$), or time-reversal symmetry squaring to $-1$ ($\beta=4$)~\cite{dyson1962threefold}. In the limit of infinite matrix dimension, the set of matrices whose unfolded bulk level spacings deviate from Wigner–Dyson statistics has measure zero~\cite{erdos2011universality,erdos2012bulk}.
+
+The central idea is that physical Hamiltonians in the thermodynamic limit exhibit the same universal level statistics~\cite{haake1991quantum}, once symmetries are properly accounted for. Thus, in the absence of fine-tuning — by restricting to individual symmetry sectors — Hamiltonians of sufficiently large dimension are expected to display Wigner–Dyson statistics and the associated level repulsion determined by $\beta$. This behavior is commonly associated with quantum chaos in the late-time dynamics. In contrast, systems with a classically integrable limit are expected, according to the Berry–Tabor conjecture~\cite{berry1977level}, to exhibit Poisson-distributed level spacings, $P(s)=e^{-s}$.
+
+
+
+
+
+In the absence of Hermiticity, random matrix theory is generalized to ensembles of complex matrices whose spectra $\{\mu_n\}$ extend over the complex plane. After rescaling $\mu_n\rightarrow\mu_n/\sqrt{N}$, with $N$ the matrix dimension, the eigenvalues concentrate within the unit disk according to the circular law. Level spacings are therefore generalized to distances in the complex plane, defined as $s_n = |\mu_n^{\mathrm{NN}} - \mu_n|$, where the superscript $\mathrm{NN}$ denotes the nearest neighbor. For uncorrelated eigenvalues, the normalized spacings follow a two-dimensional Poisson distribution~\cite{grobe1988quantum},
+\begin{equation}
+    P_{\text{2D-Poi}}(s) = \frac{\pi}{2}\, s\, e^{-(\pi/4) s^2}.
+    \label{eq:2D-poi}
+\end{equation}
+Additional symmetry classes arise from the Ginibre ensembles, which exhibit cubic level repulsion $P(s) \sim s^3$~\cite{ginibre1965statistical}. The corresponding spacing distribution can be written as
+\begin{equation}
+    P_{\text{GinUE}}(s) =
+    \prod_{k=1}^{\infty} \frac{\Gamma(1+k, s^2)}{k!}
+    \sum_{l=1}^{\infty} \frac{2\, s^{2l+1} e^{-s^2}}{\Gamma(1+l, s^2)}.
+    \label{eq:gin_dist}
+\end{equation}
+
+Analogously to the Hermitian case, level repulsion is expected to signal chaotic dynamics, whereas non-chaotic evolution leads to spectra that approximately fill the disk without strong correlations. This framework was further developed in~\cite{sa2020complex}, where the complex spacing ratio
+\begin{equation}\label{csr}
+    z_n = \frac{\mu_n^{\mathrm{NN}} - \mu_n}{\mu_n^{\mathrm{NNN}} - \mu_n},
+\end{equation}
+was introduced, with $\mu_n^{\mathrm{NNN}}$ denoting the next-nearest neighbor. Level repulsion manifests itself in both the radial and angular components of $z_n$, producing the characteristic “bitten-donut’’ distribution $P(z)$. By now, level statistics has become a widely used diagnostic for distinguishing regular from chaotic behavior in dissipative systems; see, for example,~\cite{akemann2019universal,denisov2019universal,sa2020complex,li2021spectral,lange2021random,rubio2022integrability,sa2023signatures,gupta2024quantum,richter2025integrability,pawar2025comparative}.
+
+Let us now turn to two models that illustrate the central argument of this work, namely why Lindblad level-statistics is not a reliable diagnostic for quantum chaos, and consequently also the breakdown of the GHS conjecture. We first consider a driven quantum harmonic oscillator subjected to incoherent loss and gain, i.e. coupled to a thermal bath,
+\begin{equation}\label{dho}
+\hat H = \omega \hat a^\dagger \hat a + \eta (\hat a + \hat a^\dagger),\qquad
+{\mathcal{D}}[\hat\rho] = \gamma_1 \mathcal{D}_{\hat a}[\hat\rho] + \gamma_2 \mathcal{D}_{\hat a^\dagger}[\hat\rho].
+\end{equation}
+This model is quadratic, and therefore any initial Gaussian state remains Gaussian under the dynamics. Expectation values $A(t) = \langle \hat A \rangle$ obey the corresponding classical equations of motion, which can often be obtained in closed analytical form~\cite{SuppMat}.  
+For $\gamma>0$, the Lindbladian spectrum can be obtained using the method of third quantization~\cite{prosen_third_2008}, generalized to bosonic models~\cite{prosen_quantization_2010,kim_third_2023}, yielding
+\begin{equation}
+    \mu_{n,m} = -\frac{\gamma}{2} (n+m) + i\,\omega (n-m),\qquad n,m \in \mathbb{N}_0.
+    \label{eq:hospec}
+\end{equation}
+This expression extends the equidistant harmonic oscillator spectrum into the complex plane. 
+
+As a second example we consider a one-dimensional tight-binding model that includes incoherent tunneling processes,
+\begin{align}\label{1dlat}
+  \hat{H} &= -J\sum_{n} \left(\ketbra{n+1}{n} + \ketbra{n}{n+1}\right), \qquad
+  {\mathcal{D}}[\hat\rho] = \gamma_1 \mathcal{D}_{\hat L}[\hat\rho] + \gamma_2 \mathcal{D}_{\hat L^\dagger}[\hat\rho],
+\end{align}
+where $\hat{L}=\sum_n|n\rangle\langle n+1|$. Because the Hamiltonian and jump operators commute,
+\[
+[\hat{H},\hat{L}] = [\hat{H},\hat{L}^\dagger] = [\hat{L},\hat{L}^\dagger] = 0,
+\]
+and since the model is translationally invariant, it is diagonal in the Fourier basis
+\begin{equation}
+    \ket{\theta} = \sum_n e^{i\theta n} \ket{n}, \qquad \theta \in [-\pi,\pi),
+\end{equation}
+with corresponding Lindbladian eigenvalues~\cite{SuppMat}
+\begin{equation}
+\mu(\theta, \tilde{\theta}) = 
+-(\gamma_1 + \gamma_2)\left[1 - \cos(\theta - \tilde{\theta})\right] 
++ i\left[(\gamma_1 - \gamma_2)\sin(\theta - \tilde{\theta}) - 2J(\cos \theta - \cos \tilde{\theta})\right].
+\label{eq:latspec}
+\end{equation}
+If $L$ denotes the number of lattice sites, the spectrum forms continuous complex bands in the thermodynamic limit $L \to \infty$.  
+For finite $L$ and periodic boundary conditions (PBC), the quasimomenta become discrete, $\theta_j = 2\pi j / L$ with $j = 0, 1, \dots, L-1$.  
+For open boundary conditions (OBC), however, no simple analytic expression exists for the eigenvalues.
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=0.9\textwidth]{main_figures/csr_density_spacing_dist_models_v2.png}
+   \caption{\textbf{Eigenvalue level statistics.} \textbf{a–b,} Density plots of the complex spacing ratio values~(\ref{csr}) for the open driven harmonic oscillator~(\ref{dho}) and the open tight-binding model~(\ref{1dlat}), shown in the left and right panels, respectively. As is standard in Hermitian spectral analyses, we focus on the central part of the spectrum. Both models display the characteristic “bitten-donut’’ shape predicted by random matrix theory for chaotic non-Hermitian spectra. For the open driven oscillator we obtain the averaged values $\langle r\rangle \approx 0.7483$ and $-\langle \cos\theta\rangle \approx 0.3013$, while for the open tight-binding model we find $\langle r\rangle \approx 0.7403$ and $-\langle \cos\theta\rangle \approx 0.2438$. These values are close to the predictions of the Ginibre unitary ensemble, $\langle r\rangle \approx 0.73810$ and $-\langle \cos\theta\rangle \approx 0.24051$. In the Supplementary Material~\cite{SuppMat} we further show that, upon increasing the Hilbert-space dimension, the averages of both quantities converge to these predicted values for both models. \textbf{c–d,} Unfolded spacing-distribution histograms for the same models, compared with the two-dimensional Poisson distribution~(\ref{eq:2D-poi}) (green dashed line) and the Ginibre unitary ensemble prediction~(\ref{eq:gin_dist}) (red dash-dotted line). Both models exhibit clear level repulsion and closely follow the Ginibre statistics. Spectral unfolding was performed following the procedure described in the \textit{Methods} section. In \textbf{a} the parameters used are $\omega = 0$, $\eta = 1/(2\sqrt{2})$, $\gamma_2 = \gamma_1 - 5\times10^{-5} = 0.05$, with $N_{\mathrm{tr}} = 135$, while in \textbf{b} we have used $J = 1$, $\gamma_1 = 2$, $\gamma_2 = 0.1   $, and $L = 135$.}
+    \label{fig:levelstat}
+\end{figure}
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=0.8\textwidth]{main_figures/dynamics_fig.png}
+    \caption{\textbf{Uhlmann fidelity}. Evolution of the Uhlmann fidelity~(\ref{eq:fidelity}) for the oscillator model~(\ref{dho}) in \textbf{a}, and for the tight-binding model~(\ref{1dlat}) in \textbf{b}. The different curves (blue, black, red, and green) correspond to $N_{\mathrm{tr}} = 81,\,61,\,41$, and $21$ in \textbf{a}, and to $L = 81,\,61,\,41$, and $21$ in \textbf{b}. As is evident, the larger the system size considered, the longer the fidelity remains close to unity; only once the state approaches the imposed boundary (set by $N_{\mathrm{tr}}$ and $L$) does the fidelity begin to decrease. By increasing the system size, the evolution can therefore be made consistent with that of the corresponding integrable models for arbitrarily long times. The remaining parameters are the same as in Fig.~\ref{fig:levelstat}, and as initial states we take the vacuum in \textbf{a} and the particle at the center site in \textbf{b}.}
+    \label{fig:chaos_dynamic}
+\end{figure}
+
+By numerically diagonalizing the evolution generator of both models, we analyze their spectral statistics, namely the spacing distribution $P(s)$ and the complex spacing ratio~(\ref{csr}). More precisely, when diagonalizing the oscillator model we introduce a bosonic truncation cutoff $N_\mathrm{tr}$, while for the tight-binding model we consider open boundary conditions (OBC) with a fixed system size $L$. In Fig.~\ref{fig:levelstat} we show that both spectra display clear level repulsion consistent with the cubic Ginibre behavior, and that the complex spacing ratio forms the familiar “bitten-donut’’ pattern widely interpreted as a hallmark of chaotic non-Hermitian dynamics~\cite{sa2020complex}. This is in apparent contradiction with the fact that the open driven harmonic oscillator is integrable and, in the case of the open tight-binding model, that the spectrum deviates significantly from the analytic prediction obtained for periodic boundary conditions.
+
+Focusing on initial and intermediate times, i.e. before the systems reach the steady state, we investigate possible signatures of dynamical chaos using the Uhlmann fidelity~\cite{nielsen2010quantum}
+\begin{equation}
+F(t) = \left(\mathrm{Tr}\Big[\sqrt{\sqrt{\hat{\sigma}(t)}\,\hat{\rho}(t)\,\sqrt{\hat{\sigma}(t)}}\Big]\right)^2.
+\label{eq:fidelity}
+\end{equation}
+For the driven oscillator, we let $\hat{\sigma}(t)$ denote the time-evolved state of the full model, while $\hat{\rho}(t)$ is the numerically obtained state when a bosonic truncation $N_\mathrm{tr}$ is imposed. Both states are initialized in the vacuum. Because the model is quadratic, the exact state $\hat{\sigma}(t)$ can be determined analytically at all times~\cite{SuppMat}. The resulting fidelity is shown in Fig.~\ref{fig:chaos_dynamic}, confirming that for times such that $\langle\hat{n}\rangle \ll N_\mathrm{tr}$ the deviation $1-F(t)$ is exponentially suppressed.
+
+For the open tight-binding model, we compute the fidelity between the OBC evolution $\hat{\rho}(t)$ and the PBC evolution $\hat{\sigma}(t)$, starting from initial states localized at the central lattice site. In both models, the fidelity remains close to unity until the evolving state reaches the artificial boundary—introduced by Hilbert-space truncation in the oscillator model or by OBC in the lattice model. In other words, increasing the system size allows the fidelity to remain arbitrarily close to unity for arbitrarily long times, despite the presence of spectral level repulsion. Because the reference dynamics correspond to integrable models, this demonstrates that the systems~(\ref{dho}) and~(\ref{1dlat}) show no dynamical signatures of chaos at any desirable time scale (see also discussion below), even in the presence of bosonic truncation or OBCs.  
+
+This behavior can be intuitively understood from the locality of the dynamics in state space: short-time evolution is largely insensitive to boundary modifications, provided the initial state is sufficiently far from the edges. Thus, for sufficiently large systems, the dynamics is as if there is no boundary, while the spectrum is highly sensitive to the presence or absence of a boundary. A more detailed discussion of short-time evolution in local Lindbladian systems is provided in the Supplementary Material~\cite{SuppMat}.  
+
+
+
+\subsection{Spectral instability and non-normal operators} 
+Upon comparing the analytical spectra~(\ref{eq:hospec}) and~(\ref{eq:latspec}) with the numerical results in Fig.~\ref{fig:levelstat}, we observe drastic differences: the numerical spectra exhibit pronounced level repulsion. We trace this behavior not to intrinsic chaos, but to the non-normality of the evolution generator, namely the Lindbladian, which induces inherent spectral instability.
+
+A matrix $\hat{M} \in \mathbb{C}^{n \times n}$ is said to be normal if it commutes with its Hermitian conjugate, $\left[\hat{M}, \hat{M}^\dagger\right] = 0$; otherwise, it is non-normal. Every non-normal matrix is necessarily non-Hermitian ($\hat{M} \neq \hat{M}^\dagger$), although the converse is not true. A non-normal matrix is not generally diagonalizable; when diagonalizable, there exists an invertible matrix $\hat{V}$ such that $\hat{M} = \hat{V} \hat{D} \hat{V}^{-1}$. In this case $\hat{V}$ is not unitary, implying that the right and left eigenvectors,
+\[
+\hat{M}\ket{\lambda_k^R} = \lambda_k \ket{\lambda_k^R}, \qquad 
+\hat{M}^\dagger \ket{\lambda_k^L} = \lambda_k^* \ket{\lambda_k^L},
+\]
+form distinct bases. Importantly, the sets of left and right eigenvectors do not form orthogonal bases~\cite{golub2013matrix,moiseyev2011non}, i.e. $\braket{\lambda_j^{L(R)}|\lambda_k^{L(R)}} \neq \delta_{j,k}$, but they can be normalized to satisfy the biorthogonality condition $\braket{\lambda_l^L | \lambda_k^R} = \delta_{lk}$, with completeness relation $\mathbb{I}_{n\times n} = \sum_{k=1}^n \ketbra{\lambda_k^R}{\lambda_k^L}$.
+
+To understand the consequences of non-normality for spectral stability, consider eigenvalue perturbation theory. Let $
+\lambda_n(\varepsilon) = \lambda_n^{(0)} + \varepsilon \lambda_n^{(1)} + \varepsilon^2 \lambda_n^{(2)} + \cdots$
+denote the eigenvalues of the perturbed matrix $\hat{M}(\varepsilon) = \hat{M}^{(0)} + \varepsilon \hat{M}^{(1)}$. Denoting the left and right eigenvectors of $\hat{M}^{(0)}$ by $\ket{\zeta_n^{(0)}}$ and $\ket{\xi_n^{(0)}}$, respectively, the first-order correction reads~\cite{SuppMat}
+\begin{equation}
+    \lambda_n^{(1)} = 
+    \frac{\bra{\zeta_n^{(0)}} \hat{M}^{(1)} \ket{\xi_n^{(0)}}}
+         {\braket{\zeta_n^{(0)} | \xi_n^{(0)}}}.
+\end{equation}
+The norm of this correction is bounded by
+\begin{equation}
+    |\lambda_n^{(1)}| \le \kappa(\lambda_n^{(0)}) \, \|\hat{M}^{(1)}\|_2,
+\end{equation}
+where  $\kappa(\lambda_n^{(0)})$ is the eigenvalue condition number~\cite{stewart1990matrix}
+\begin{equation}\label{eq:petermann_factor}
+     \kappa(\lambda_n^{(0)}) = \frac{\|\ket{\zeta_n^{(0)}}\| \, \|\ket{\xi_n^{(0)}}\|}
+      {|\braket{\zeta_n^{(0)} | \xi_n^{(0)}}|},
+\end{equation}
+and $\|\cdot\|_2$ denotes the spectral (2-)norm\footnote{The condition numbers depend on the choice of operator norm and for open systems the most physically relevant one is the trace norm. However here we do not care about their exact values, we do so only with how they scale with system size. For this purpose, the particular choice of norm is not expected to matter. We therefore use the Hilbert-Schmidt or Frobenius norm induced by the Hilbert-Schmidt inner product in our calculations for the condition numbers, as it is simpler to work with both numerically and analytically.}. For normal matrices, $\braket{\zeta_n^{(0)} | \xi_n^{(0)}} = 1$ and $\kappa(\lambda_n^{(0)}) = 1$, so eigenvalue shifts are bounded by the perturbation norm. For non-normal matrices, $|\braket{\zeta_n^{(0)} | \xi_n^{(0)}}| < 1$, implying $\kappa(\lambda_n^{(0)}) > 1$. Consequently, even small perturbations can induce large eigenvalue shifts, revealing the intrinsic spectral instability of highly non-normal matrices.
+
+Formally, the spectral sensitivity of a non-normal matrix can be quantified via the condition number of its eigenvector matrix $\hat{V}$, which in this work we also call the degree of non-normality:
+\begin{equation}
+    \kappa_{\hat{M}}(\hat{V}) = \|\hat{V}\|_2 \, \|\hat{V}^{-1}\|_2.
+    \label{eq:degofnn}
+\end{equation}
+For unitary $\hat{U}$, $\kappa_{\hat{M}}(\hat{U}) = 1$ as expected for normal matrices. If $\hat{V}$ is non-unitary, $\kappa_{\hat{M}}(\hat{V}) > 1$, and we say that $\hat{M}$ is highly non-normal when $\kappa_{\hat{M}}(\hat{V}) \gg 1$. In the extreme case of a non-diagonalizable $\hat{M}$, $\kappa_{\hat{M}}(\hat{V}) \to \infty$, corresponding to an exceptional point~\cite{heiss2012physics}.
+
+The spectrum $\sigma(\hat{M})$ of an operator $\hat{M}$ is defined as the set of complex numbers $z$ for which the resolvent 
+$\mathcal{R}_{\hat{M}}(z) = (z\hat{\mathbb{I}} - \hat{M})^{-1}$ does not exist. For highly non-normal matrices, the spectrum is instable and this sensitivity is formalized by the $\varepsilon$-pseudospectrum defined as~\cite{trefethen2020spectra}
+\begin{equation}
+    \sigma_\varepsilon(\hat{M}) = \{ z \in \mathbb{C} \;|\; \| (z\hat{\mathbb{I}} - \hat{M})^{-1} \|_2 > \varepsilon^{-1} \},
+    \label{eq:pspectrum}
+\end{equation}
+for any $\varepsilon > 0$. For normal matrices, the $\varepsilon$-pseudospectrum consists of open disks of radius $\varepsilon$ around each eigenvalue. For non-normal matrices, the pseudospectrum can extend far beyond the eigenvalues, where $\kappa_{\hat{M}}(\hat{V})$ sets an upper bound on this extansion~\cite{bauer1960norms,trefethen2020spectra,SuppMat}.
+
+
+% \tkk{I think we should somewhere below at least comment on the fact that we use the Frobenius norm (its implied by the vectorization) which is known to sometimes indicate behaviour which is not physically relevant. Maybe a footnote is enough. We should say something like: 
+% \newline
+% The condition numbers depend on the choice of operator norm, and the most physically relevant one is the trace norm. However, we are not concerned with their exact values, but only with how they scale with system size. For this purpose, the particular choice of norm is not expected to matter. We therefore use the Frobenius norm induced by the Frobenius inner product, as it is simpler to work with both numerically and analytically.
+% }
+
+
+It should be clear that the Lindbladians $\mathcal{L}$, when represented as matrices, are non-Hermitian and may also be highly non-normal. In Fig.~\ref{fig:petermann}\textbf{b},\textbf{d} we show the numerically obtained spectra for both models (the truncated oscillator and the OBC tight-binding model) as points in the complex plane. These should be contrasted with the analytical spectra~(\ref{eq:hospec}) and~(\ref{eq:latspec}). For example, for $\omega=0$ (as in the figure), the oscillator spectrum is purely real, $\mu_n = -n\gamma/2$ with $n \in \mathbb{N}_0$, whereas the tight-binding model with PBCs exhibits a band structure. The numerically obtained spectra therefore differ drastically from the analytical predictions and display features commonly associated with chaotic systems. Importantly, this discrepancy is not resolved by increasing the system size. Instead, the apparent randomization of the spectra originates from uncontrolled round-off errors due to finite numerical precision, which become strongly amplified in the presence of large non-normality. This effect is unavoidable in numerical diagonalization once the non-normality is sufficiently pronounced.
+
+Introducing a truncation $N_\mathrm{tr}$ in the oscillator model effectively imposes a boundary in Fock space, as states with occupation number larger than $N_\mathrm{tr}$ are excluded. Likewise, replacing PBCs with OBCs in the tight-binding model introduces physical boundaries in real space. To investigate the origin of the resulting spectral changes in the driven harmonic oscillator~(\ref{dho}) and the tight-binding model~(\ref{1dlat}), we plot in Fig.~\ref{fig:petermann}\textbf{b},\textbf{d} the eigenvalue condition numbers~(\ref{eq:petermann_factor}) as a colormap over the numerically obtained spectra. In both models, eigenvalues close to the steady state (i.e., near $z=0$) exhibit relatively small condition numbers, whereas bulk eigenvalues display extremely large values.
+
+To further characterize this behavior, we show in Fig.~\ref{fig:petermann}\textbf{a},\textbf{c} the natural logarithm of the eigenvalue condition numbers as a function of system size, both for the steady-state eigenvalue (blue circles) and for a representative bulk eigenvalue (red crosses). While the condition number associated with the steady state remains essentially constant, it grows exponentially with system size for bulk eigenvalues up to $N_\mathrm{tr},\,L \approx 60$, beyond which it saturates. This saturation is a numerical artifact caused by finite floating-point precision; we have numerically verified that by increasing the numerical precision, the exponential growth would persist to larger system sizes. In the Supplementary Material~\cite{SuppMat} we further demonstrate that the overall degree of non-normality of $\vL$ grows exponentially with the truncation size. Importantly, increasing the system size does not improve the ratio between eigenvalues with low and high condition numbers; instead, the imbalance worsens, as the bulk of eigenvalues with large condition numbers becomes increasingly dominant.
+
+
+
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.85\textwidth]{main_figures/petermann_factors_plot.png}
+    \caption{\textbf{Eigenvalue condition number and spectra.} \textbf{a,c} Eigenvalue condition numbers (which squared give what is known as Petermann factors~\cite{petermann2003calculated}) of the steady-state eigenvalue (blue circles) and a representative bulk eigenvalue (red crosses) as a function of the Hilbert-space dimension: truncation $N_\mathrm{tr}$ for the open driven harmonic oscillator (\textbf{a}) and system size $L$ for the open tight-binding model (\textbf{c}). In both cases the condition number of the steady state remains approximately constant, whereas for bulk eigenvalues it grows exponentially with system size. The knee around $N_\mathrm{tr},L\approx60$ originates from finite numerical precision, as the numerics cannot reliably resolve exponentially small denominators. The same scaling is observed for the condition number $\kappa_{\hat{M}}(\hat{V})$~(\ref{eq:degofnn}), which also grows exponentially with system size, indicating that the Lindbladian becomes highly non-normal for sufficiently large systems. \textbf{b,d} Numerically obtained spectra $\mu_n$ together with a colormap indicating the logarithm of the corresponding eigenvalue condition numbers for the open driven oscillator (\textbf{b}) and the open tight-binding model (\textbf{d}), both shown for system sizes $N_\mathrm{tr},L=100$. Bulk eigenvalues exhibit extremely large condition numbers, whereas eigenvalues close to the steady state display much smaller values. The separation between moderate and large condition numbers coincides with the transition from regularly distributed to strongly repelling eigenvalues. Remaining parameters are the same as in Fig.~\ref{fig:levelstat}.}
+
+    \label{fig:petermann}
+\end{figure}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\subsection{Level repulsion as an unreliable chaos diagnostic: implications for the Grobe–Haake–Sommers conjecture}
+
+In the previous section we showed that the spectral statistics of two models with otherwise fully regular dynamics nevertheless exhibit spectral features commonly associated with chaos. To obtain the spectra we rely on numerical diagonalization, which inevitably introduces small round-off errors due to finite numerical precision. In a diagonalization algorithm, these errors can be regarded as approximately random. As a result, if $\mu_n$ are the true eigenvalues of $\mathcal{L}$ and $\tilde{\mu}_n$ the numerically obtained eigenvalues, then $\delta\mu_n = \mu_n - \tilde{\mu}_n$ can become comparable to typical level spacings when $\mathcal{L}$ is highly non-normal. Consequently, even infinitesimal numerical perturbations produce spectra with strongly correlated eigenvalues and full level repulsion. In pseudospectral terms, large eigenvalue condition numbers imply that the $\varepsilon$-pseudospectrum spreads far beyond the true eigenvalues, so that infinitesimal perturbations effectively explore a broad region of the complex plane. The resulting eigenvalues then behave statistically like those of random non-Hermitian matrices, even though the underlying operator is integrable.
+
+This directly implies that level repulsion cannot serve as a measure of chaos, and moreover that the Grobe–Haake–Sommers conjecture breaks down. While the original conjecture assumes an underlying chaotic classical model (where the notion of chaos is more direct), our results do not rely on this assumption and applies to any highly non-normal model. One might argue that the discrepancy arises because the computed spectrum corresponds to a finite truncation rather than the true thermodynamic limit. However, meaningful spectral statistics require large Hilbert spaces to separate bulk and boundary effects. As shown in Fig.~\ref{fig:chaos_dynamic}, increasing the truncation size enhances the degree of non-normality, making the generator exponentially more sensitive to perturbations. 
+
+This situation illustrates a non-commuting limit: taking the thermodynamic limit before diagonalization yields a continuous, regular spectrum without level repulsion, whereas diagonalizing at finite truncation and subsequently letting $N_{\mathrm{tr}} \to \infty$ retains artificial level correlations. In this sense, the apparent ``chaos'' arises from the numerical procedure itself rather than from the underlying dynamics. 
+
+The validity of the Grobe–Haake–Sommers conjecture has also been debated in the context of the open Dicke model~\cite{villasenor2024breakdown,villasenor2025correspondence}. In those studies, regions exhibiting level repulsion were compared with the presence or absence of strange attractors in the corresponding dissipative classical model. It was found that large parameter regimes predicted as chaotic by the conjecture did not display classical strange attractors. Subsequent work~\cite{mondal2025transient} emphasized that dissipative chaos differs fundamentally from Hamiltonian chaos: due to contractive evolution and a dynamically changing accessible phase-space volume, it is meaningful to distinguish between short-, intermediate-, and long-time chaos. The existence of strange attractors reflects the long-time limit, whereas the Grobe–Haake–Sommers conjecture is believed to primarily capture short- and intermediate-time behavior.
+
+The systems studied here behave differently. We start from models that are demonstrably non-chaotic based on their dynamics, yet their spectra exhibit pronounced level repulsion. This mismatch demonstrates that level repulsion as a chaos measure fails in the presence of strong non-normality, where spectral signatures commonly associated with chaos can arise even in the complete absence of dynamical chaos.
+
+One should note that not all Lindbladians are necessarily highly non-normal. Strong non-normality typically emerges when the dynamics contains a non-reciprocal drift that drives probability or population towards a boundary in state space. Our results therefore indicate that random-matrix theory, which underlies the idea of level repulsion as a chaos measure, does not capture such behavior. Indeed, for random complex matrices the average condition number grows only linearly with matrix size~\cite{trefethen2020spectra}. Such mild scaling implies only moderate spectral sensitivity, meaning that level statistics based on random complex matrices remain stable. Intuitively, the emergence of a strong drift requires a minimal amount of structure in the generator; consequently, highly non-normal random matrices are statistically much less likely than weakly non-normal ones. Nevertheless, in physical systems such drifts are common and can often be traced back to concrete mechanisms, such as hopping or pumping.  
+
+The effects of these drifts can be naturally understood in terms of the non-Hermitian skin effect~\cite{okuma2020topological,zhang2022review}. The skin effect is characterized by the accumulation of eigenvectors near a boundary and originates from the non-reciprocity, or equivalently non-normality, of the generator, making it distinct from disorder-induced localization. The emergence of a skin effect in Lindbladians and its sensitivity to boundary conditions was recently analyzed in Ref.~\cite{feng2024boundary}. In strongly non-normal systems, the right eigenvectors $\sket{\rho_n}$ become nearly parallel, implying that the matrix $\mathbf{R}$ formed by these eigenvectors satisfies $\mathbf{R}^\dagger\mathbf{R}\neq\mathbb{I}$ and becomes numerically low rank. In other words, most eigenvectors effectively occupy a small subspace of the full state space, reflecting their accumulation near a `boundary.' In this sense, strong non-normality manifests as a skin effect in state space.
+
+For the truncated driven harmonic oscillator, the Hilbert space is artificially bounded at $N_\mathrm{tr}$. The coherent driving, together with the incoherent particle-gain dissipator $D_{\hat{a}^\dagger}$, induces a drift of population towards this boundary, naturally producing a non-Hermitian skin effect in the Fock basis~\cite{naves2025liouville}. Increasing $N_{\mathrm{tr}}$ does not resolve this issue: most eigenmodes of the untruncated system extend beyond the truncation boundary, forcing the numerical eigenvectors to accumulate near it. As a consequence, only a vanishingly small subset of non-bulk states is faithfully represented, and these do not contribute meaningfully to level-statistics analyses. A similar mechanism occurs in the open tight-binding model with open boundary conditions. Additional details on the skin effect in Liouville space are provided in the Supplementary Material~\cite{SuppMat}.
+
+Let us note that even in Hamiltonian systems, small perturbations can in principle induce level repulsion. Consider an integrable Hamiltonian $\hat{H}_0$ and a perturbed version $\hat{H}_\varepsilon = \hat{H}_0 + \varepsilon \hat{H}_1$, where $\varepsilon$ is small. For moderate system sizes, the effect is negligible since the typical level spacing $s$ exceeds $\varepsilon$. However, in the bulk of very large Hilbert spaces, the density of states becomes large, such that many levels lie within an energy window of size $\sim \varepsilon$. In this regime, even a weak generic perturbation can mix nearby eigenstates and modify local spacings, producing apparent level repulsion. Importantly, this does not imply that the system becomes strongly chaotic in a dynamical sense. Rather, the associated time scales for observing dynamical signatures of chaos, such as complexity growth or Loschmidt echo decay, are set by $1/\varepsilon$ and can therefore be arbitrarily large. 
+
+Moreover, once the spectrum is unfolded, all information about energy scales is removed. As a result, level statistics cannot quantify the strength of chaos and effectively act as a binary diagnostic. Consequently, the presence of level repulsion alone does not provide information about physically relevant time scales or dynamical behavior.
+
+Since inducing such level repulsion does not rely on whether the generator is Hermitian or not, it is instructive to contrast this situation with Lindbladian dynamics. In open quantum systems, one must distinguish between short-, intermediate-, and long-time behavior. Apparent signatures of chaos can arise transiently due to interference between non-orthogonal eigenmodes—a phenomenon often referred to as a transient burst~\cite{trefethen2020spectra,yoshimura2024robustness,mondal2025transient,longhi_quantum_2025,haga_liouvillian_skin_effect}. However, these effects are inherently time-limited: for a gapped Lindbladian away from exceptional points, the system inevitably relaxes to a unique steady state, and any transient signatures disappear.
+
+Nevertheless, strong non-normality can significantly delay relaxation despite a finite Liouvillian gap $\Delta$~\cite{wang2020hierarchy,yoshimura2024robustness,haga2021liouvillian}. More precisely, the relaxation time scales as $\log\!\big(\kappa_\mathcal{L}(\hat{V})\big)/\Delta$~\cite{trefethen2020spectra}, and can therefore grow with system size. Consequently, level repulsion induced by a perturbation of strength $\varepsilon$ may become observable at long times in sufficiently large systems. However, for a given system with large condition number $\kappa_\mathcal{L}(\hat{V})$, one can always find perturbations such that the induced spectral shifts $\delta\mu_n$ (which scale as $\kappa_\mathcal{L}(\hat{V})\,\varepsilon$) are sufficient to generate full level repulsion, while the relaxation time $\log\!\big(\kappa_\mathcal{L}(\hat{V})\big)/\Delta$ remains shorter than $1/\varepsilon$. In other words, the exponential amplification of spectral perturbations with $\kappa_\mathcal{L}(\hat{V})$ outpaces the logarithmic increase of the relaxation time, creating a regime in which the system has already relaxed before any dynamical signatures of chaos could develop. Hence, in such situations, spectral diagnostics indicate chaos, whereas the actual dynamics $\hat{\rho}(t)$ remains entirely regular.
+
+Finally, we note that analyses based on steady-state properties have motivated the notion of steady-state quantum chaos~\cite{richter2025integrability,rufo2025quantum}. For the models considered here, however, the steady states are trivial and display no signatures of chaos, further underscoring the disconnect between spectral properties and dynamical behavior.
+
+We have seen that, generically, level repulsion cannot be taken as a signature of quantum chaos. A natural question is whether the absence of level repulsion, i.e., Poisson statistics, necessarily implies regular dynamics. We again begin with the Hamiltonian case, where it is in principle possible to turn a system displaying Wigner–Dyson statistics into one exhibiting Poisson statistics by adding an arbitrarily small perturbation. To see this, consider a sufficiently large Hamiltonian with spectral decomposition
+\[
+\hat{H}_0=\sum_n E_n |\phi_n\rangle\langle\phi_n|,
+\]
+where the eigenvalues $\{E_n\}$ follow Wigner–Dyson statistics. One can then construct a set of shifts $\{\delta_n\}$ such that the perturbed Hamiltonian
+\[
+\hat{H}_1=\sum_n \delta_n |\phi_n\rangle\langle\phi_n|
+\]
+yields $\hat{H}_0+\hat{H}_1$ with Poisson level statistics. However, this construction requires extreme fine tuning: the perturbation is diagonal in the eigenbasis of $\hat{H}_0$, whose eigenstates are typically highly non-local. As a result, $\hat{H}_1$ is a highly complex, non-local operator. If one restricts to physically reasonable (e.g., local) perturbations, the number of tunable parameters grows only polylogarithmically with Hilbert-space dimension, making such fine tuning generically impossible. This is why Poisson statistics are regarded as a robust signature of integrability in Hamiltonian systems.
+
+Applying the same reasoning to Lindbladian systems requires important modifications. For highly non-normal Liouvillians $\mathcal{L}_0$, the right and left eigenvectors form a strongly non-orthogonal (skin) basis, with eigenmodes that are nearly parallel. Constructing a perturbation of the form
+\[
+\mathcal{L}_1 = \sum_n \delta_n |L_n\rangle\langle R_n|
+\]
+therefore produces an operator that inherits this strong non-normality. As a consequence, the spectrum of $\mathcal{L}_0+\mathcal{L}_1$ is intrinsically unstable: even infinitesimal additional perturbations—such as numerical round-off errors—are exponentially amplified. In practice, this instability drives the spectrum toward random-matrix-like statistics, overwhelming any fine-tuned Poisson structure. 
+
+Thus, unlike in Hamiltonian systems, Poisson statistics are not robust in the presence of strong non-normality. Achieving and maintaining Poissonian level statistics would require not only fine tuning in the eigenbasis, but also control over perturbations at a level that is exponentially precise in system size. Consequently, also the absence of level repulsion cannot be regarded as a reliable indicator of regular dynamics in open quantum systems.
+
+\section{Discussion}
+
+In this work, we have critically re-examined the idea that spectral level repulsion signals chaotic behavior in open quantum systems. This includes the Grobe–Haake–Sommers conjecture, which asserts that if an open quantum system has a classically chaotic counterpart—e.g., featuring strange attractors or positive Lyapunov exponents—then the spectrum of its Lindbladian should exhibit level repulsion consistent with the Ginibre ensemble. We have explicitly demonstrated a limitation of employing level statistics as a chaos diagnostic: even models with fully regular dynamics can display spectra exhibiting Ginibre-like level repulsion. 
+
+We illustrated this using two integrable, Liouville-local models. When boundaries are introduced—via Hilbert-space truncation or by switching from periodic to open boundary conditions—their spectra change dramatically. For short evolution times $\delta t$, an initial state far from any boundary evolves effectively locally, $\hat{V}(\delta t) = \exp(\vL \delta t) \approx 1 + \vL \delta t$, so the boundary plays no role in the dynamics. The observed spectral changes therefore do not originate from dynamical chaos, but instead from structural features of the truncated Lindbladian. As discussed above, even when relaxation can be extremely slow, one can construct situations with full level repulsion and no signatures of dynamical chaos on any time scale.
+
+To identify the mechanism behind this breakdown, we used tools from the theory of non-normal operators. Highly non-normal matrices $\hat{M}$ possess spectra that are extremely sensitive to small perturbations; the amplification of such perturbations is controlled by the condition number $\kappa_{\hat{M}}(\hat{V})$, which can grow exponentially with system size. Introducing boundaries is a common and natural route to generating strong non-normality. In our models, this growth is accompanied by a pronounced non-Hermitian skin effect: eigenvectors become increasingly localized in Liouville space, with the degree of localization correlating with the scaling of $\kappa_{\hat{M}}(\hat{V})$~\cite{SuppMat}. In the Supplementary Material~\cite{SuppMat}, we show that in regimes where $\kappa$ grows exponentially, the localization becomes exponentially sharp, whereas milder scaling leads to correspondingly weaker (e.g., algebraic) localization. This establishes a direct link between boundary-induced non-normality, the skin effect, and the resulting spectral instability.
+
+Chaos diagnostics based on level statistics, such as the Grobe–Haake–Sommers conjecture, rely exclusively on spectral data. However, for strongly non-normal Lindbladians, the spectrum becomes effectively random once the system is sufficiently large or truncated, eliminating its diagnostic value. This suggests that reliable diagnostics of dissipative chaos should instead be based on quantities that remain stable under perturbations. Dynamical probes, such as open-system out-of-time-ordered correlators (OTOCs), may offer one possible route, although care is required to distinguish genuine chaotic signatures from effects induced by dissipation~\cite{syzranov2018out,mondal2025transient}.
+
+While we have focused on how non-normality leads to apparent level repulsion, our results have broader implications. One should be wary of trusting any physical signatures to be reliably encoded in the spectrum of a non-normal operator--for example topological properties~\cite{yao2018edge, okuma2020topological, sirker2026pseudospectralphenomenaoriginnonhermitian}. Furthermore, numerous earlier studies present numerically extracted Lindbladian spectra without assessing their stability or accuracy, see, for example,~\cite{minganti2018spectral,popkov2021full,larson2023exceptional,ma2025liouvillian}. Our analysis shows that whenever truncations induce strong non-normality, spectral calculations cease to be predictive, regardless of numerical precision. This has direct consequences for classical algorithms used to simulate open quantum systems—including Krylov/Arnoldi schemes~\cite{bhattacharya2022operator,caputa2024krylov} and matrix-product-operator time evolution~\cite{cui2015variational,finsterholzl2020using}—which implicitly assume that small numerical errors produce small spectral deviations. In highly non-normal regimes, this assumption fails: truncation errors are exponentially amplified, and apparent spectral gaps and decay rates become artifacts. Similarly, noise models used in quantum information, often represented by effective Lindblad generators or Pauli channels~\cite{schwartzman2025modeling}, can inherit strong non-normality. In such cases, the propagation of small errors is transiently amplified, and quantities inferred from spectral properties, such as logical error rates or thresholds, may be significantly less robust than expected.
+
+The framework presented here also applies more broadly. For example, anomalous relaxation in certain Lindblad systems~\cite{wang2020hierarchy,yoshimura2024robustness} follows naturally from large condition numbers, clarifying its underlying mechanism. Relatedly, transient burst phenomena may be relevant for sensing protocols that exploit short-time stretching in Liouville space. Finally, our results extend to quantum phase-space approaches~\cite{gardiner2004quantum,carmichael2013statistical}, where numerical truncations in, e.g., the $x$ or $p$ variables can introduce strong non-normality and the same type of spectral instabilities discussed here.
+
+\section{Methods}
+To extract universal features of the spectrum of the models~(\ref{dho}) and~(\ref{1dlat}) and make a meaningful comparison with random matrix theory predictions we must eliminate edge contributions and perform an unfolding of the spectrum. In this work the bulk of the spectrum was selected by calculating the local density around each eigenvalue up to the $k$-th nearest-neighbor of $\mu_n$, $\mu_n^{kNN}$
+\begin{equation*}
+    D(\mu_n, k) = \frac{1}{|\mu_n - \mu_n^{kNN}|}\mbox{ ,}
+\end{equation*}
+and keeping only those eigenvalues with the highest density. As an example, for Fig.~\ref{fig:levelstat}\textbf{a},\textbf{b} approximately $40\%$ of the spectrum was kept and $k = 10^4$ neighbors were considered.
+
+After selecting the bulk we calculated the nearest-neighbor level spacings 
+\begin{equation}
+    s_n = |\mu_n - \mu_n^{NN}|,
+\end{equation}
+where $|\cdot|$ is the standard Euclidean norm. To unfold these values,  we employ the unfolding procedure that assumes a smoothened Gaussian average density of states, following~\cite{pawar2025comparative} 
+\begin{equation*}
+    D_{\text{avg}}(\mu_n) = \frac{1}{2\pi\sigma^2}\sum_{m = 1}^{N}e^{-\frac{|\mu_n - \mu_m|}{2\sigma^2}},
+\end{equation*}
+with $N$ being the number of eigenvalues, i.e. $N = \text{dim}(\mathcal{H})^2$, and $\sigma = 4.5\bar{s}$ with $\bar{s}$ being the average spacing. Then, the unfolded spacings are given by $\tilde{s_i} = \sqrt{D_{\text{avg}}(\lambda_i)}s_i$. Finally we rescale the spacings such that they have an average of $ \bar{\tilde{s}} = 1$ as required by RMT.
+
+To find the eigenvalues of all operators considered in this work we have resorted to the in-built methods of QuTiP 5.2.1, a Python library to simulate open quantum systems. To extract all the eigenvalues, it employs a method from another library, Numpy 1.26.4, \textit{numpy.linalg.eig} that in turn uses LAPACK routines.
+
+
+\section*{Acknowledgements}
+T. K. K. acknowledges funding from the Wenner-Gren Foundations.
+
+\bibliographystyle{naturemag}
+%\bibliography{main}
+\begin{thebibliography}{10}
+\expandafter\ifx\csname url\endcsname\relax
+  \def\url#1{\texttt{#1}}\fi
+\expandafter\ifx\csname urlprefix\endcsname\relax\def\urlprefix{URL }\fi
+\providecommand{\bibinfo}[2]{#2}
+\providecommand{\eprint}[2][]{\url{#2}}
+
+\bibitem{einstein1917quantensatz}
+\bibinfo{author}{Einstein, A.}
+\newblock \bibinfo{title}{Zum quantensatz von sommerfeld und epstein}.
+\newblock \emph{\bibinfo{journal}{Verh. d. D. Physik. Ges}}
+  \bibinfo{pages}{82--92} (\bibinfo{year}{1917}).
+
+\bibitem{haake1991quantum}
+\bibinfo{author}{Haake, F.}
+\newblock \bibinfo{title}{Quantum signatures of chaos}.
+\newblock In \emph{\bibinfo{booktitle}{Quantum coherence in mesoscopic
+  systems}}, \bibinfo{pages}{583--595} (\bibinfo{publisher}{Springer},
+  \bibinfo{year}{1991}).
+
+\bibitem{gutzwiller2013chaos}
+\bibinfo{author}{Gutzwiller, M.~C.}
+\newblock \emph{\bibinfo{title}{Chaos in classical and quantum mechanics}},
+  vol.~\bibinfo{volume}{1} (\bibinfo{publisher}{Springer Science \& Business
+  Media}, \bibinfo{year}{2013}).
+
+\bibitem{berry1989quantum}
+\bibinfo{author}{Berry, M.}
+\newblock \bibinfo{title}{Quantum chaology, not quantum chaos}.
+\newblock \emph{\bibinfo{journal}{Physica Scripta}}
+  \textbf{\bibinfo{volume}{40}}, \bibinfo{pages}{335} (\bibinfo{year}{1989}).
+
+\bibitem{heller1984bound}
+\bibinfo{author}{Heller, E.~J.}
+\newblock \bibinfo{title}{Bound-state eigenfunctions of classically chaotic
+  hamiltonian systems: scars of periodic orbits}.
+\newblock \emph{\bibinfo{journal}{Physical Review Letters}}
+  \textbf{\bibinfo{volume}{53}}, \bibinfo{pages}{1515} (\bibinfo{year}{1984}).
+
+\bibitem{larkin1969quasiclassical}
+\bibinfo{author}{Larkin, A.~I.} \& \bibinfo{author}{Ovchinnikov, Y.~N.}
+\newblock \bibinfo{title}{Quasiclassical method in the theory of
+  superconductivity}.
+\newblock \emph{\bibinfo{journal}{Sov Phys JETP}}
+  \textbf{\bibinfo{volume}{28}}, \bibinfo{pages}{1200--1205}
+  (\bibinfo{year}{1969}).
+
+\bibitem{peres1984stability}
+\bibinfo{author}{Peres, A.}
+\newblock \bibinfo{title}{Stability of quantum motion in chaotic and regular
+  systems}.
+\newblock \emph{\bibinfo{journal}{Physical Review A}}
+  \textbf{\bibinfo{volume}{30}}, \bibinfo{pages}{1610} (\bibinfo{year}{1984}).
+
+\bibitem{jalabert2001environment}
+\bibinfo{author}{Jalabert, R.~A.} \& \bibinfo{author}{Pastawski, H.~M.}
+\newblock \bibinfo{title}{Environment-independent decoherence rate in
+  classically chaotic systems}.
+\newblock \emph{\bibinfo{journal}{Physical review letters}}
+  \textbf{\bibinfo{volume}{86}}, \bibinfo{pages}{2490} (\bibinfo{year}{2001}).
+
+\bibitem{maldacena2016bound}
+\bibinfo{author}{Maldacena, J.}, \bibinfo{author}{Shenker, S.~H.} \&
+  \bibinfo{author}{Stanford, D.}
+\newblock \bibinfo{title}{A bound on chaos}.
+\newblock \emph{\bibinfo{journal}{Journal of High Energy Physics}}
+  \textbf{\bibinfo{volume}{2016}}, \bibinfo{pages}{1--17}
+  (\bibinfo{year}{2016}).
+
+\bibitem{deutsch1991quantum}
+\bibinfo{author}{Deutsch, J.~M.}
+\newblock \bibinfo{title}{Quantum statistical mechanics in a closed system}.
+\newblock \emph{\bibinfo{journal}{Physical review a}}
+  \textbf{\bibinfo{volume}{43}}, \bibinfo{pages}{2046} (\bibinfo{year}{1991}).
+
+\bibitem{srednicki1994chaos}
+\bibinfo{author}{Srednicki, M.}
+\newblock \bibinfo{title}{Chaos and quantum thermalization}.
+\newblock \emph{\bibinfo{journal}{Physical review e}}
+  \textbf{\bibinfo{volume}{50}}, \bibinfo{pages}{888} (\bibinfo{year}{1994}).
+
+\bibitem{wigner1958distribution}
+\bibinfo{author}{Wigner, E.~P.}
+\newblock \bibinfo{title}{On the distribution of the roots of certain symmetric
+  matrices}.
+\newblock \emph{\bibinfo{journal}{Annals of Mathematics}}
+  \textbf{\bibinfo{volume}{67}}, \bibinfo{pages}{325--327}
+  (\bibinfo{year}{1958}).
+
+\bibitem{wigner1993characteristic}
+\bibinfo{author}{Wigner, E.~P.}
+\newblock \bibinfo{title}{Characteristic vectors of bordered matrices with
+  infinite dimensions i}.
+\newblock In \emph{\bibinfo{booktitle}{The Collected Works of Eugene Paul
+  Wigner: Part A: The Scientific Papers}}, \bibinfo{pages}{524--540}
+  (\bibinfo{publisher}{Springer}, \bibinfo{year}{1993}).
+
+\bibitem{berry1977level}
+\bibinfo{author}{Berry, M.~V.} \& \bibinfo{author}{Tabor, M.}
+\newblock \bibinfo{title}{Level clustering in the regular spectrum}.
+\newblock \emph{\bibinfo{journal}{Proceedings of the Royal Society of London.
+  A. Mathematical and Physical Sciences}} \textbf{\bibinfo{volume}{356}},
+  \bibinfo{pages}{375--394} (\bibinfo{year}{1977}).
+
+\bibitem{bohigas1984characterization}
+\bibinfo{author}{Bohigas, O.}, \bibinfo{author}{Giannoni, M.-J.} \&
+  \bibinfo{author}{Schmit, C.}
+\newblock \bibinfo{title}{Characterization of chaotic quantum spectra and
+  universality of level fluctuation laws}.
+\newblock \emph{\bibinfo{journal}{Physical review letters}}
+  \textbf{\bibinfo{volume}{52}}, \bibinfo{pages}{1} (\bibinfo{year}{1984}).
+
+\bibitem{bhattacharyya2022towards}
+\bibinfo{author}{Bhattacharyya, A.}, \bibinfo{author}{Chemissany, W.},
+  \bibinfo{author}{Haque, S.~S.} \& \bibinfo{author}{Yan, B.}
+\newblock \bibinfo{title}{Towards the web of quantum chaos diagnostics}.
+\newblock \emph{\bibinfo{journal}{The European Physical Journal C}}
+  \textbf{\bibinfo{volume}{82}}, \bibinfo{pages}{87} (\bibinfo{year}{2022}).
+
+\bibitem{bertini2018exact}
+\bibinfo{author}{Bertini, B.}, \bibinfo{author}{Kos, P.} \&
+  \bibinfo{author}{Prosen, T.}
+\newblock \bibinfo{title}{Exact spectral form factor in a minimal model of
+  many-body quantum chaos}.
+\newblock \emph{\bibinfo{journal}{Physical review letters}}
+  \textbf{\bibinfo{volume}{121}}, \bibinfo{pages}{264101}
+  (\bibinfo{year}{2018}).
+
+\bibitem{xu2021thermofield}
+\bibinfo{author}{Xu, Z.}, \bibinfo{author}{Chenu, A.}, \bibinfo{author}{Prosen,
+  T.} \& \bibinfo{author}{del Campo, A.}
+\newblock \bibinfo{title}{Thermofield dynamics: Quantum chaos versus
+  decoherence}.
+\newblock \emph{\bibinfo{journal}{Physical Review B}}
+  \textbf{\bibinfo{volume}{103}}, \bibinfo{pages}{064309}
+  (\bibinfo{year}{2021}).
+
+\bibitem{brown2018second}
+\bibinfo{author}{Brown, A.~R.} \& \bibinfo{author}{Susskind, L.}
+\newblock \bibinfo{title}{Second law of quantum complexity}.
+\newblock \emph{\bibinfo{journal}{Physical Review D}}
+  \textbf{\bibinfo{volume}{97}}, \bibinfo{pages}{086015}
+  (\bibinfo{year}{2018}).
+
+\bibitem{hashimoto2023krylov}
+\bibinfo{author}{Hashimoto, K.}, \bibinfo{author}{Murata, K.},
+  \bibinfo{author}{Tanahashi, N.} \& \bibinfo{author}{Watanabe, R.}
+\newblock \bibinfo{title}{Krylov complexity and chaos in quantum mechanics}.
+\newblock \emph{\bibinfo{journal}{Journal of High Energy Physics}}
+  \textbf{\bibinfo{volume}{2023}}, \bibinfo{pages}{1--41}
+  (\bibinfo{year}{2023}).
+
+\bibitem{erdmenger2023universal}
+\bibinfo{author}{Erdmenger, J.}, \bibinfo{author}{Jian, S.-K.} \&
+  \bibinfo{author}{Xian, Z.-Y.}
+\newblock \bibinfo{title}{Universal chaotic dynamics from krylov space}.
+\newblock \emph{\bibinfo{journal}{Journal of High Energy Physics}}
+  \textbf{\bibinfo{volume}{2023}}, \bibinfo{pages}{176} (\bibinfo{year}{2023}).
+
+\bibitem{swingle2018unscrambling}
+\bibinfo{author}{Swingle, B.}
+\newblock \bibinfo{title}{Unscrambling the physics of out-of-time-order
+  correlators}.
+\newblock \emph{\bibinfo{journal}{Nature Physics}}
+  \textbf{\bibinfo{volume}{14}}, \bibinfo{pages}{988--990}
+  (\bibinfo{year}{2018}).
+
+\bibitem{bergamasco2023quantum}
+\bibinfo{author}{Bergamasco, P.~D.}, \bibinfo{author}{Carlo, G.~G.} \&
+  \bibinfo{author}{Rivas, A.~M.}
+\newblock \bibinfo{title}{Quantum lyapunov exponent in dissipative systems}.
+\newblock \emph{\bibinfo{journal}{Physical Review E}}
+  \textbf{\bibinfo{volume}{108}}, \bibinfo{pages}{024208}
+  (\bibinfo{year}{2023}).
+
+\bibitem{garcia2024lyapunov}
+\bibinfo{author}{Garc{\'\i}a-Garc{\'\i}a, A.~M.},
+  \bibinfo{author}{Verbaarschot, J.~J.} \& \bibinfo{author}{Zheng, J.-p.}
+\newblock \bibinfo{title}{Lyapunov exponent as a signature of dissipative
+  many-body quantum chaos}.
+\newblock \emph{\bibinfo{journal}{Physical Review D}}
+  \textbf{\bibinfo{volume}{110}}, \bibinfo{pages}{086010}
+  (\bibinfo{year}{2024}).
+
+\bibitem{brun1996quantum}
+\bibinfo{author}{Brun, T.~A.}, \bibinfo{author}{Percival, I.~C.} \&
+  \bibinfo{author}{Schack, R.}
+\newblock \bibinfo{title}{Quantum chaos in open systems: a quantum state
+  diffusion analysis}.
+\newblock \emph{\bibinfo{journal}{Journal of Physics A: Mathematical and
+  General}} \textbf{\bibinfo{volume}{29}}, \bibinfo{pages}{2077--2090}
+  (\bibinfo{year}{1996}).
+
+\bibitem{guckenheimer2013nonlinear}
+\bibinfo{author}{Guckenheimer, J.} \& \bibinfo{author}{Holmes, P.}
+\newblock \emph{\bibinfo{title}{Nonlinear oscillations, dynamical systems, and
+  bifurcations of vector fields}} (\bibinfo{publisher}{Springer Science \&
+  Business Media}, \bibinfo{year}{2013}).
+
+\bibitem{ferrari2025dissipative}
+\bibinfo{author}{Ferrari, F.} \emph{et~al.}
+\newblock \bibinfo{title}{Dissipative quantum chaos unveiled by stochastic
+  quantum trajectories}.
+\newblock \emph{\bibinfo{journal}{Physical Review Research}}
+  \textbf{\bibinfo{volume}{7}}, \bibinfo{pages}{013276} (\bibinfo{year}{2025}).
+
+\bibitem{stitely2022lasing}
+\bibinfo{author}{Stitely, K.~C.}, \bibinfo{author}{Giraldo, A.},
+  \bibinfo{author}{Krauskopf, B.} \& \bibinfo{author}{Parkins, S.}
+\newblock \bibinfo{title}{Lasing and counter-lasing phase transitions in a
+  cavity-qed system}.
+\newblock \emph{\bibinfo{journal}{Physical Review Research}}
+  \textbf{\bibinfo{volume}{4}}, \bibinfo{pages}{023101} (\bibinfo{year}{2022}).
+
+\bibitem{rufo2025quantum}
+\bibinfo{author}{Rufo, G.}, \bibinfo{author}{Rufo, S.},
+  \bibinfo{author}{Ribeiro, P.} \& \bibinfo{author}{Chesi, S.}
+\newblock \bibinfo{title}{Quantum and semi-classical signatures of dissipative
+  chaos in the steady state}.
+\newblock \emph{\bibinfo{journal}{arXiv preprint arXiv:2506.14961}}
+  (\bibinfo{year}{2025}).
+
+\bibitem{mondal2025transient}
+\bibinfo{author}{Mondal, D.}, \bibinfo{author}{Santos, L.~F.} \&
+  \bibinfo{author}{Sinha, S.}
+\newblock \bibinfo{title}{Transient and steady-state chaos in dissipative
+  quantum systems}.
+\newblock \emph{\bibinfo{journal}{arXiv preprint arXiv:2506.05475}}
+  (\bibinfo{year}{2025}).
+
+\bibitem{richter2025integrability}
+\bibinfo{author}{Richter, J.}, \bibinfo{author}{S{\'a}, L.} \&
+  \bibinfo{author}{Haque, M.}
+\newblock \bibinfo{title}{Integrability versus chaos in the steady state of
+  many-body open quantum systems}.
+\newblock \emph{\bibinfo{journal}{Physical Review E}}
+  \textbf{\bibinfo{volume}{111}}, \bibinfo{pages}{064103}
+  (\bibinfo{year}{2025}).
+
+\bibitem{grobe1988quantum}
+\bibinfo{author}{Grobe, R.}, \bibinfo{author}{Haake, F.} \&
+  \bibinfo{author}{Sommers, H.-J.}
+\newblock \bibinfo{title}{Quantum distinction of regular and chaotic
+  dissipative motion}.
+\newblock \emph{\bibinfo{journal}{Physical review letters}}
+  \textbf{\bibinfo{volume}{61}}, \bibinfo{pages}{1899} (\bibinfo{year}{1988}).
+
+\bibitem{akemann2019universal}
+\bibinfo{author}{Akemann, G.}, \bibinfo{author}{Kieburg, M.},
+  \bibinfo{author}{Mielke, A.} \& \bibinfo{author}{Prosen, T.}
+\newblock \bibinfo{title}{Universal signature from integrability to chaos in
+  dissipative open quantum systems}.
+\newblock \emph{\bibinfo{journal}{Physical review letters}}
+  \textbf{\bibinfo{volume}{123}}, \bibinfo{pages}{254101}
+  (\bibinfo{year}{2019}).
+
+\bibitem{denisov2019universal}
+\bibinfo{author}{Denisov, S.}, \bibinfo{author}{Laptyeva, T.},
+  \bibinfo{author}{Tarnowski, W.}, \bibinfo{author}{Chru{\'s}ci{\'n}ski, D.} \&
+  \bibinfo{author}{{\.Z}yczkowski, K.}
+\newblock \bibinfo{title}{Universal spectra of random lindblad operators}.
+\newblock \emph{\bibinfo{journal}{Physical review letters}}
+  \textbf{\bibinfo{volume}{123}}, \bibinfo{pages}{140403}
+  (\bibinfo{year}{2019}).
+
+\bibitem{sa2020complex}
+\bibinfo{author}{S{\'a}, L.}, \bibinfo{author}{Ribeiro, P.} \&
+  \bibinfo{author}{Prosen, T.}
+\newblock \bibinfo{title}{Complex spacing ratios: A signature of dissipative
+  quantum chaos}.
+\newblock \emph{\bibinfo{journal}{Physical Review X}}
+  \textbf{\bibinfo{volume}{10}}, \bibinfo{pages}{021019}
+  (\bibinfo{year}{2020}).
+
+\bibitem{li2021spectral}
+\bibinfo{author}{Li, J.}, \bibinfo{author}{Prosen, T.} \&
+  \bibinfo{author}{Chan, A.}
+\newblock \bibinfo{title}{Spectral statistics of non-hermitian matrices and
+  dissipative quantum chaos}.
+\newblock \emph{\bibinfo{journal}{Physical review letters}}
+  \textbf{\bibinfo{volume}{127}}, \bibinfo{pages}{170602}
+  (\bibinfo{year}{2021}).
+
+\bibitem{lange2021random}
+\bibinfo{author}{Lange, S.} \& \bibinfo{author}{Timm, C.}
+\newblock \bibinfo{title}{Random-matrix theory for the lindblad master
+  equation}.
+\newblock \emph{\bibinfo{journal}{Chaos: An Interdisciplinary Journal of
+  Nonlinear Science}} \textbf{\bibinfo{volume}{31}} (\bibinfo{year}{2021}).
+
+\bibitem{rubio2022integrability}
+\bibinfo{author}{Rubio-Garc{\'\i}a, {\'A}.}, \bibinfo{author}{Molina, R.} \&
+  \bibinfo{author}{Dukelsky, J.}
+\newblock \bibinfo{title}{From integrability to chaos in quantum liouvillians}.
+\newblock \emph{\bibinfo{journal}{SciPost Physics Core}}
+  \textbf{\bibinfo{volume}{5}}, \bibinfo{pages}{026} (\bibinfo{year}{2022}).
+
+\bibitem{sa2023signatures}
+\bibinfo{author}{S{\'a}, L.}
+\newblock \bibinfo{title}{Signatures of dissipative quantum chaos}.
+\newblock \emph{\bibinfo{journal}{arXiv preprint arXiv:2311.01518}}
+  (\bibinfo{year}{2023}).
+
+\bibitem{gupta2024quantum}
+\bibinfo{author}{Gupta, S.}, \bibinfo{author}{Yadalam, H.~K.},
+  \bibinfo{author}{Kulkarni, M.} \& \bibinfo{author}{Aron, C.}
+\newblock \bibinfo{title}{Quantum jumps in driven-dissipative disordered
+  many-body systems}.
+\newblock \emph{\bibinfo{journal}{Physical Review A}}
+  \textbf{\bibinfo{volume}{109}}, \bibinfo{pages}{L050201}
+  (\bibinfo{year}{2024}).
+
+\bibitem{pawar2025comparative}
+\bibinfo{author}{Pawar, P.}, \bibinfo{author}{Bhattacharyya, A.} \&
+  \bibinfo{author}{Venkatesh, B.~P.}
+\newblock \bibinfo{title}{Comparative study of indicators of chaos in the
+  closed and open dicke model}.
+\newblock \emph{\bibinfo{journal}{arXiv preprint arXiv:2505.10327}}
+  (\bibinfo{year}{2025}).
+
+\bibitem{villasenor2024breakdown}
+\bibinfo{author}{Villase{\~n}or, D.}, \bibinfo{author}{Santos, L.~F.} \&
+  \bibinfo{author}{Barberis-Blostein, P.}
+\newblock \bibinfo{title}{Breakdown of the quantum distinction of regular and
+  chaotic classical dynamics in dissipative systems}.
+\newblock \emph{\bibinfo{journal}{Physical Review Letters}}
+  \textbf{\bibinfo{volume}{133}}, \bibinfo{pages}{240404}
+  (\bibinfo{year}{2024}).
+
+\bibitem{trefethen2020spectra}
+\bibinfo{author}{Trefethen, L.~N.} \& \bibinfo{author}{Embree, M.}
+\newblock \bibinfo{title}{Spectra and pseudospectra: the behavior of nonnormal
+  matrices and operators}  (\bibinfo{year}{2020}).
+
+\bibitem{haga2021liouvillian}
+\bibinfo{author}{Haga, T.}, \bibinfo{author}{Nakagawa, M.},
+  \bibinfo{author}{Hamazaki, R.} \& \bibinfo{author}{Ueda, M.}
+\newblock \bibinfo{title}{Liouvillian skin effect: Slowing down of relaxation
+  processes without gap closing}.
+\newblock \emph{\bibinfo{journal}{Physical Review Letters}}
+  \textbf{\bibinfo{volume}{127}}, \bibinfo{pages}{070402}
+  (\bibinfo{year}{2021}).
+
+\bibitem{ehrhardt2024exploring}
+\bibinfo{author}{Ehrhardt, C.} \& \bibinfo{author}{Larson, J.}
+\newblock \bibinfo{title}{Exploring the impact of fluctuation-induced
+  criticality on non-hermitian skin effect and quantum sensors}.
+\newblock \emph{\bibinfo{journal}{Physical Review Research}}
+  \textbf{\bibinfo{volume}{6}}, \bibinfo{pages}{023135} (\bibinfo{year}{2024}).
+
+\bibitem{lindblad1976generators}
+\bibinfo{author}{Lindblad, G.}
+\newblock \bibinfo{title}{On the generators of quantum dynamical semigroups}.
+\newblock \emph{\bibinfo{journal}{Communications in mathematical physics}}
+  \textbf{\bibinfo{volume}{48}}, \bibinfo{pages}{119--130}
+  (\bibinfo{year}{1976}).
+
+\bibitem{breuer2002theory}
+\bibinfo{author}{Breuer, H.-P.} \& \bibinfo{author}{Petruccione, F.}
+\newblock \emph{\bibinfo{title}{The theory of open quantum systems}}
+  (\bibinfo{publisher}{Oxford University Press, USA}, \bibinfo{year}{2002}).
+
+\bibitem{minganti2019quantum}
+\bibinfo{author}{Minganti, F.}, \bibinfo{author}{Miranowicz, A.},
+  \bibinfo{author}{Chhajlany, R.~W.} \& \bibinfo{author}{Nori, F.}
+\newblock \bibinfo{title}{Quantum exceptional points of non-hermitian
+  hamiltonians and liouvillians: The effects of quantum jumps}.
+\newblock \emph{\bibinfo{journal}{Physical Review A}}
+  \textbf{\bibinfo{volume}{100}}, \bibinfo{pages}{062131}
+  (\bibinfo{year}{2019}).
+
+\bibitem{wigner1955characteristic}
+\bibinfo{author}{Wigner, E.~P.}
+\newblock \bibinfo{title}{Characteristic vectors of bordered matrices with
+  infinite dimensions}.
+\newblock \emph{\bibinfo{journal}{Annals of Mathematics}}
+  \textbf{\bibinfo{volume}{62}}, \bibinfo{pages}{548--564}
+  (\bibinfo{year}{1955}).
+
+\bibitem{dyson1962threefold}
+\bibinfo{author}{Dyson, F.~J.}
+\newblock \bibinfo{title}{The threefold way. algebraic structure of symmetry
+  groups and ensembles in quantum mechanics}.
+\newblock \emph{\bibinfo{journal}{Journal of Mathematical Physics}}
+  \textbf{\bibinfo{volume}{3}}, \bibinfo{pages}{1199--1215}
+  (\bibinfo{year}{1962}).
+
+\bibitem{mehta2004random}
+\bibinfo{author}{Mehta, M.~L.}
+\newblock \emph{\bibinfo{title}{Random Matrices}}
+  (\bibinfo{publisher}{Elsevier}, \bibinfo{year}{2004}), \bibinfo{edition}{3}
+  edn.
+
+\bibitem{erdos2011universality}
+\bibinfo{author}{Erd{\H{o}}s, L.}, \bibinfo{author}{Schlein, B.} \&
+  \bibinfo{author}{Yau, H.-T.}
+\newblock \bibinfo{title}{Universality of random matrices and local relaxation
+  flow}.
+\newblock \emph{\bibinfo{journal}{Inventiones Mathematicae}}
+  \textbf{\bibinfo{volume}{185}}, \bibinfo{pages}{75--119}
+  (\bibinfo{year}{2011}).
+
+\bibitem{erdos2012bulk}
+\bibinfo{author}{Erd{\H{o}}s, L.}, \bibinfo{author}{Yau, H.-T.} \&
+  \bibinfo{author}{Yin, J.}
+\newblock \bibinfo{title}{Bulk universality for generalized wigner matrices}.
+\newblock \emph{\bibinfo{journal}{Probability Theory and Related Fields}}
+  \textbf{\bibinfo{volume}{154}}, \bibinfo{pages}{341--407}
+  (\bibinfo{year}{2012}).
+
+\bibitem{ginibre1965statistical}
+\bibinfo{author}{Ginibre, J.}
+\newblock \bibinfo{title}{Statistical ensembles of complex, quaternion, and
+  real matrices}.
+\newblock \emph{\bibinfo{journal}{Journal of Mathematical Physics}}
+  \textbf{\bibinfo{volume}{6}}, \bibinfo{pages}{440--449}
+  (\bibinfo{year}{1965}).
+
+\bibitem{SuppMat}
+\bibinfo{note}{See Supplemental Material for additional details.}
+
+\bibitem{prosen_third_2008}
+\bibinfo{author}{Prosen, T.}
+\newblock \bibinfo{title}{Third quantization: a general method to solve master
+  equations for quadratic open {Fermi} systems}.
+\newblock \emph{\bibinfo{journal}{New J. Phys.}} \textbf{\bibinfo{volume}{10}},
+  \bibinfo{pages}{043026} (\bibinfo{year}{2008}).
+
+\bibitem{prosen_quantization_2010}
+\bibinfo{author}{Prosen, T.} \& \bibinfo{author}{Seligman, T.~H.}
+\newblock \bibinfo{title}{Quantization over boson operator spaces}.
+\newblock \emph{\bibinfo{journal}{J. Phys. A: Math. Theor.}}
+  \textbf{\bibinfo{volume}{43}}, \bibinfo{pages}{392004}
+  (\bibinfo{year}{2010}).
+
+\bibitem{kim_third_2023}
+\bibinfo{author}{Kim, S.} \& \bibinfo{author}{Hassler, F.}
+\newblock \bibinfo{title}{Third quantization for bosons: symplectic
+  diagonalization, non-{Hermitian} {Hamiltonian}, and symmetries}.
+\newblock \emph{\bibinfo{journal}{J. Phys. A: Math. Theor.}}
+  \textbf{\bibinfo{volume}{56}}, \bibinfo{pages}{385303}
+  (\bibinfo{year}{2023}).
+\newblock \bibinfo{note}{Publisher: IOP Publishing}.
+
+\bibitem{nielsen2010quantum}
+\bibinfo{author}{Nielsen, M.~A.} \& \bibinfo{author}{Chuang, I.~L.}
+\newblock \emph{\bibinfo{title}{Quantum computation and quantum information}}
+  (\bibinfo{publisher}{Cambridge university press}, \bibinfo{year}{2010}).
+
+\bibitem{golub2013matrix}
+\bibinfo{author}{Golub, G.~H.} \& \bibinfo{author}{Van~Loan, C.~F.}
+\newblock \emph{\bibinfo{title}{Matrix computations}} (\bibinfo{publisher}{JHU
+  press}, \bibinfo{year}{2013}).
+
+\bibitem{moiseyev2011non}
+\bibinfo{author}{Moiseyev, N.}
+\newblock \emph{\bibinfo{title}{Non-Hermitian quantum mechanics}}
+  (\bibinfo{publisher}{Cambridge University Press}, \bibinfo{year}{2011}).
+
+\bibitem{stewart1990matrix}
+\bibinfo{author}{Stewart, G.~W.}
+\newblock \emph{\bibinfo{title}{Matrix Perturbation Theory}}
+  (\bibinfo{publisher}{Academic Press, Boston}, \bibinfo{year}{1990}).
+
+\bibitem{heiss2012physics}
+\bibinfo{author}{Heiss, W.~D.}
+\newblock \bibinfo{title}{The physics of exceptional points}.
+\newblock \emph{\bibinfo{journal}{Journal of Physics A: Mathematical and
+  Theoretical}} \textbf{\bibinfo{volume}{45}}, \bibinfo{pages}{444016}
+  (\bibinfo{year}{2012}).
+
+\bibitem{bauer1960norms}
+\bibinfo{author}{Bauer, F.~L.} \& \bibinfo{author}{Fike, C.~T.}
+\newblock \bibinfo{title}{Norms and exclusion theorems}.
+\newblock \emph{\bibinfo{journal}{Numerische mathematik}}
+  \textbf{\bibinfo{volume}{2}}, \bibinfo{pages}{137--141}
+  (\bibinfo{year}{1960}).
+
+\bibitem{petermann2003calculated}
+\bibinfo{author}{Petermann, K.}
+\newblock \bibinfo{title}{Calculated spontaneous emission factor for
+  double-heterostructure injection lasers with gain-induced waveguiding}.
+\newblock \emph{\bibinfo{journal}{IEEE Journal of Quantum Electronics}}
+  \textbf{\bibinfo{volume}{15}}, \bibinfo{pages}{566--570}
+  (\bibinfo{year}{2003}).
+
+\bibitem{villasenor2025correspondence}
+\bibinfo{author}{Villase{\~n}or, D.}, \bibinfo{author}{Yan, H.},
+  \bibinfo{author}{Orel, M.} \& \bibinfo{author}{Robnik, M.}
+\newblock \bibinfo{title}{Correspondence principle, dissipation, and ginibre
+  ensemble}.
+\newblock \emph{\bibinfo{journal}{Physical Review E}}
+  \textbf{\bibinfo{volume}{112}}, \bibinfo{pages}{L042204}
+  (\bibinfo{year}{2025}).
+
+\bibitem{okuma2020topological}
+\bibinfo{author}{Okuma, N.}, \bibinfo{author}{Kawabata, K.},
+  \bibinfo{author}{Shiozaki, K.} \& \bibinfo{author}{Sato, M.}
+\newblock \bibinfo{title}{Topological origin of non-hermitian skin effects}.
+\newblock \emph{\bibinfo{journal}{Physical review letters}}
+  \textbf{\bibinfo{volume}{124}}, \bibinfo{pages}{086801}
+  (\bibinfo{year}{2020}).
+
+\bibitem{zhang2022review}
+\bibinfo{author}{Zhang, X.}, \bibinfo{author}{Zhang, T.}, \bibinfo{author}{Lu,
+  M.-H.} \& \bibinfo{author}{Chen, Y.-F.}
+\newblock \bibinfo{title}{A review on non-hermitian skin effect}.
+\newblock \emph{\bibinfo{journal}{Advances in Physics: X}}
+  \textbf{\bibinfo{volume}{7}}, \bibinfo{pages}{2109431}
+  (\bibinfo{year}{2022}).
+
+\bibitem{feng2024boundary}
+\bibinfo{author}{Feng, X.} \& \bibinfo{author}{Chen, S.}
+\newblock \bibinfo{title}{Boundary-sensitive lindbladians and relaxation
+  dynamics}.
+\newblock \emph{\bibinfo{journal}{Physical Review B}}
+  \textbf{\bibinfo{volume}{109}}, \bibinfo{pages}{014313}
+  (\bibinfo{year}{2024}).
+
+\bibitem{naves2025liouville}
+\bibinfo{author}{Naves, C.~B.} \& \bibinfo{author}{Larson, J.}
+\newblock \bibinfo{title}{Liouville fock state lattices and potential
+  simulators}.
+\newblock \emph{\bibinfo{journal}{arXiv preprint arXiv:2503.22047}}
+  (\bibinfo{year}{2025}).
+
+\bibitem{yoshimura2024robustness}
+\bibinfo{author}{Yoshimura, T.} \& \bibinfo{author}{S{\'a}, L.}
+\newblock \bibinfo{title}{Robustness of quantum chaos and anomalous relaxation
+  in open quantum circuits}.
+\newblock \emph{\bibinfo{journal}{Nature Communications}}
+  \textbf{\bibinfo{volume}{15}}, \bibinfo{pages}{9808} (\bibinfo{year}{2024}).
+
+\bibitem{longhi_quantum_2025}
+\bibinfo{author}{Longhi, S.}
+\newblock \bibinfo{title}{Quantum mpemba effect from non-normal dynamics}
+  \textbf{\bibinfo{volume}{27}}, \bibinfo{pages}{581}.
+\newblock \urlprefix\url{https://www.mdpi.com/1099-4300/27/6/581}.
+
+\bibitem{haga_liouvillian_skin_effect}
+\bibinfo{author}{Haga, T.}, \bibinfo{author}{Nakagawa, M.},
+  \bibinfo{author}{Hamazaki, R.} \& \bibinfo{author}{Ueda, M.}
+\newblock \bibinfo{title}{Liouvillian skin effect: Slowing down of relaxation
+  processes without gap closing}.
+\newblock \emph{\bibinfo{journal}{Phys. Rev. Lett.}}
+  \textbf{\bibinfo{volume}{127}}, \bibinfo{pages}{070402}
+  (\bibinfo{year}{2021}).
+\newblock
+  \urlprefix\url{https://link.aps.org/doi/10.1103/PhysRevLett.127.070402}.
+
+\bibitem{wang2020hierarchy}
+\bibinfo{author}{Wang, K.}, \bibinfo{author}{Piazza, F.} \&
+  \bibinfo{author}{Luitz, D.~J.}
+\newblock \bibinfo{title}{Hierarchy of relaxation timescales in local random
+  liouvillians}.
+\newblock \emph{\bibinfo{journal}{Physical Review Letters}}
+  \textbf{\bibinfo{volume}{124}}, \bibinfo{pages}{100604}
+  (\bibinfo{year}{2020}).
+
+\bibitem{syzranov2018out}
+\bibinfo{author}{Syzranov, S.}, \bibinfo{author}{Gorshkov, A.} \&
+  \bibinfo{author}{Galitski, V.}
+\newblock \bibinfo{title}{Out-of-time-order correlators in finite open
+  systems}.
+\newblock \emph{\bibinfo{journal}{Physical Review B}}
+  \textbf{\bibinfo{volume}{97}}, \bibinfo{pages}{161114}
+  (\bibinfo{year}{2018}).
+
+\bibitem{yao2018edge}
+\bibinfo{author}{Yao, S.} \& \bibinfo{author}{Wang, Z.}
+\newblock \bibinfo{title}{Edge states and topological invariants of
+  non-hermitian systems}.
+\newblock \emph{\bibinfo{journal}{Physical review letters}}
+  \textbf{\bibinfo{volume}{121}}, \bibinfo{pages}{086803}
+  (\bibinfo{year}{2018}).
+
+\bibitem{sirker2026pseudospectralphenomenaoriginnonhermitian}
+\bibinfo{author}{Sirker, J.}
+\newblock \bibinfo{title}{Pseudospectral phenomena and the origin of the
+  non-hermitian skin effect} (\bibinfo{year}{2026}).
+\newblock \urlprefix\url{https://arxiv.org/abs/2603.22643}.
+\newblock \eprint{2603.22643}.
+
+\bibitem{minganti2018spectral}
+\bibinfo{author}{Minganti, F.}, \bibinfo{author}{Biella, A.},
+  \bibinfo{author}{Bartolo, N.} \& \bibinfo{author}{Ciuti, C.}
+\newblock \bibinfo{title}{Spectral theory of liouvillians for dissipative phase
+  transitions}.
+\newblock \emph{\bibinfo{journal}{Physical Review A}}
+  \textbf{\bibinfo{volume}{98}}, \bibinfo{pages}{042118}
+  (\bibinfo{year}{2018}).
+
+\bibitem{popkov2021full}
+\bibinfo{author}{Popkov, V.} \& \bibinfo{author}{Presilla, C.}
+\newblock \bibinfo{title}{Full spectrum of the liouvillian of open dissipative
+  quantum systems in the zeno limit}.
+\newblock \emph{\bibinfo{journal}{Physical review letters}}
+  \textbf{\bibinfo{volume}{126}}, \bibinfo{pages}{190402}
+  (\bibinfo{year}{2021}).
+
+\bibitem{larson2023exceptional}
+\bibinfo{author}{Larson, J.} \& \bibinfo{author}{Qvarfort, S.}
+\newblock \bibinfo{title}{Exceptional points and exponential sensitivity for
+  periodically driven lindblad equations}.
+\newblock \emph{\bibinfo{journal}{Open Systems \& Information Dynamics}}
+  \textbf{\bibinfo{volume}{30}}, \bibinfo{pages}{2350008}
+  (\bibinfo{year}{2023}).
+
+\bibitem{ma2025liouvillian}
+\bibinfo{author}{Ma, J.-L.}, \bibinfo{author}{Guo, Z.}, \bibinfo{author}{Gao,
+  Y.}, \bibinfo{author}{Papi{\'c}, Z.} \& \bibinfo{author}{Ying, L.}
+\newblock \bibinfo{title}{Liouvillian spectral transition in noisy quantum
+  many-body scars}.
+\newblock \emph{\bibinfo{journal}{Physical Review Letters}}
+  \textbf{\bibinfo{volume}{135}}, \bibinfo{pages}{180401}
+  (\bibinfo{year}{2025}).
+
+\bibitem{bhattacharya2022operator}
+\bibinfo{author}{Bhattacharya, A.}, \bibinfo{author}{Nandy, P.},
+  \bibinfo{author}{Nath, P.~P.} \& \bibinfo{author}{Sahu, H.}
+\newblock \bibinfo{title}{Operator growth and krylov construction in
+  dissipative open quantum systems}.
+\newblock \emph{\bibinfo{journal}{Journal of High Energy Physics}}
+  \textbf{\bibinfo{volume}{2022}}, \bibinfo{pages}{1--31}
+  (\bibinfo{year}{2022}).
+
+\bibitem{caputa2024krylov}
+\bibinfo{author}{Caputa, P.}, \bibinfo{author}{Jeong, H.-S.},
+  \bibinfo{author}{Liu, S.}, \bibinfo{author}{Pedraza, J.~F.} \&
+  \bibinfo{author}{Qu, L.-C.}
+\newblock \bibinfo{title}{Krylov complexity of density matrix operators}.
+\newblock \emph{\bibinfo{journal}{Journal of High Energy Physics}}
+  \textbf{\bibinfo{volume}{2024}}, \bibinfo{pages}{1--45}
+  (\bibinfo{year}{2024}).
+
+\bibitem{cui2015variational}
+\bibinfo{author}{Cui, J.}, \bibinfo{author}{Cirac, J.~I.} \&
+  \bibinfo{author}{Ba{\~n}uls, M.~C.}
+\newblock \bibinfo{title}{Variational matrix product operators for the steady
+  state of dissipative quantum systems}.
+\newblock \emph{\bibinfo{journal}{Physical review letters}}
+  \textbf{\bibinfo{volume}{114}}, \bibinfo{pages}{220601}
+  (\bibinfo{year}{2015}).
+
+\bibitem{finsterholzl2020using}
+\bibinfo{author}{Finsterh{\"o}lzl, R.}, \bibinfo{author}{Katzer, M.},
+  \bibinfo{author}{Knorr, A.} \& \bibinfo{author}{Carmele, A.}
+\newblock \bibinfo{title}{Using matrix-product states for open quantum
+  many-body systems: Efficient algorithms for markovian and non-markovian
+  time-evolution}.
+\newblock \emph{\bibinfo{journal}{Entropy}} \textbf{\bibinfo{volume}{22}},
+  \bibinfo{pages}{984} (\bibinfo{year}{2020}).
+
+\bibitem{schwartzman2025modeling}
+\bibinfo{author}{Schwartzman-Nowik, Z.}, \bibinfo{author}{Shirizly, L.} \&
+  \bibinfo{author}{Landa, H.}
+\newblock \bibinfo{title}{Modeling error correction with lindblad dynamics and
+  approximate channels}.
+\newblock \emph{\bibinfo{journal}{Physical Review A}}
+  \textbf{\bibinfo{volume}{111}}, \bibinfo{pages}{022613}
+  (\bibinfo{year}{2025}).
+
+\bibitem{gardiner2004quantum}
+\bibinfo{author}{Gardiner, C.} \& \bibinfo{author}{Zoller, P.}
+\newblock \emph{\bibinfo{title}{Quantum noise: a handbook of Markovian and
+  non-Markovian quantum stochastic methods with applications to quantum
+  optics}} (\bibinfo{publisher}{Springer Science \& Business Media},
+  \bibinfo{year}{2004}).
+
+\bibitem{carmichael2013statistical}
+\bibinfo{author}{Carmichael, H.~J.}
+\newblock \emph{\bibinfo{title}{Statistical methods in quantum optics 1: master
+  equations and Fokker-Planck equations}} (\bibinfo{publisher}{Springer Science
+  \& Business Media}, \bibinfo{year}{2013}).
+
+\end{thebibliography}
+\clearpage
+\includepdf[pages=-]{Supplementary_material.pdf}
+\end{document}

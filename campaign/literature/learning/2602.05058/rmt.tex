@@ -1,0 +1,75 @@
+\section{Alternate error analysis for $\U(n)$ tomography}\label{sec:rmt}
+
+\begin{proof}[Proof (of \cref{prop:phaseless_alg})]
+    \cite{haah2023query} begin by writing the output of each state tomography as
+    \begin{equation}
+        \ket{\widehat{\bm{u}}_j} = e^{i\bm{\alpha}_j} \sqrt{1 - \bm{\varepsilon}_j} \ket{u} + \sqrt{\bm{\varepsilon}_j} \ket{\bm{w}}
+    \end{equation}
+    where $\bm{\varepsilon}_j \leq \varepsilon^2$ with probability at least $1 - \frac{\delta}{2n}$ and $\ket{\bm{w}}$ is Haar-random on the subspace orthogonal to $\ket{u_j}$. By \cref{thm:slater_tomo_eq1}, we can guarantee this with $N = \l\lceil \frac{384(11n + 5\log(4n/\delta)}{\varepsilon^2} \r\rceil$ copies of $\pas(U) \ket{1_j}$. They then re-express this as
+    \begin{equation}
+        \widehat{\bm{U}} - U \bm{A} = U \bm{A} \bm{\Delta} + \bm{W} \bm{E},
+    \end{equation}
+    where $\bm{W}$ is the random matrix with $\ket{\bm{w}_j}$ as its columns, and we have defined $\bm{A} \coloneqq \diag(e^{i\bm{\alpha}_1}, \ldots, e^{i\bm{\alpha}_n})$, $\bm{\Delta} \coloneqq \diag(\sqrt{1 - \bm{\varepsilon}_1}, \ldots, \sqrt{1 - \bm{\varepsilon}_n}) - \I$, and $\bm{E} \coloneqq \diag(\sqrt{\bm{\varepsilon}_1}, \ldots, \sqrt{\bm{\varepsilon}_n})$. By a union bound, both $\|\bm{\Delta}\|$ and $\|\bm{E}\|$ are at most $\varepsilon$ except with probability $\delta/2$. This implies that
+    \begin{equation}\label{eq:bound_with_W}
+        \min_{\Theta \in \diag(\R^n)} \|\widehat{\bm{U}} - U e^{i\Theta}\| \leq (1 + \|\bm{W}\|) \varepsilon \quad \text{with probability at least } 1 - \frac{\delta}{2}.
+    \end{equation}
+    Using techniques from random matrix theory, \cite{haah2023query} argue that the norm of $\bm{W}$ is bounded by some unspecified constant with high constant probability, say $\geq 0.98$. To boost this probability also to $\geq 1 - \frac{\delta}{2}$ they use a standard median-of-means trick, repeating the column tomography process $\O(\log(1/\delta))$ times.
+    
+    We provide an alternative proof of the statement here which gets the $\delta$ failure probability directly. Observe that the columns of $\bm{W}$ are:
+    \begin{enumerate}
+        \item Independent,
+        
+        \item Subgaussian with Orlicz $\psi_2$-norm $\| \ket{\bm{w}_j} \|_{\psi_2} \leq \frac{1}{\sqrt{n-1}}$, and \label{item:psi2_norm}
+
+        \item Isotropic on average:~$\E[\bm{W} \bm{W}^\dagger] = \I$.
+    \end{enumerate}
+    The first point is by construction. The second is because each $\ket{\bm{w}_j}$ is uniform on the sphere orthogonal to $\ket{u_j}$, hence subgaussian;~we show at the end how to derive the constant in the $\psi_2$-norm. The third follows from the fact that $\E\op{\bm{w}_j}{\bm{w}_j}$ is equal to the normalized projector onto the subspace orthogonal to $\ket{u_j}$:
+    \begin{equation}
+    \begin{split}
+        \E[\bm{W} \bm{W}^\dagger] = \E \sum_{j=1}^n \op{\bm{w}_j}{\bm{w}_j} = \sum_{j=1}^n \frac{\I - \op{u_j}{u_j}}{n - 1} = \I.
+    \end{split}
+    \end{equation}
+    
+    Now we use random matrix theory to bound the norm of $\bm{W}$. The columns of $\bm{W}$ are not exactly isotropic, but only isotropic on averge, so we need to use a non-isotropic concentration bound appearing in \cite[Theorem 5.39, Remark 5.40]{vershynin2012introduction}:~for every $t \geq 0$,
+    \begin{equation}\label{eq:non-isotropic_bound}
+        \Pr\l( \l\| \frac{1}{n} \bm{W} \bm{W}^\dagger - \frac{1}{n} \I \r\| \leq \max\{\gamma, \gamma^2\} \r) \geq 1 - 2\exp\l( -\frac{c_1 t^2}{K^4} \r) \quad \text{where } \gamma = K^2 \sqrt{\frac{\log 9}{c_1}} + \frac{t}{\sqrt{n}},
+    \end{equation}
+    $K = \max_{j \in [n]} \| \ket{\bm{w}_j} \|_{\psi_2}$, and one can choose $c_1 = \frac{1}{128e^2}$. This implies that with the same probability,
+    \begin{equation}
+        \|\bm{W}\| \leq \sqrt{1 + n \max\{\gamma, \gamma^2\}} \leq 1 + \frac{1}{2} n \gamma,
+    \end{equation}
+    assuming that $n$ is sufficiently large enough so that $\gamma \leq 1$. Then, it suffices to set $t = K^2 \sqrt{\frac{\log(4/\delta)}{c_1}}$ to get
+    \begin{equation}
+        \|\bm{W}\| \leq 1 + \frac{1}{2} n K^2 \l( \sqrt{\frac{\log 9}{c_1}} + \sqrt{\frac{\log(4/\delta)}{c_1 n}} \r)
+    \end{equation}
+    except with probability $\delta/2$. Assuming that the final failure probability $\delta$ (by a union bound with the event in \cref{eq:bound_with_W}) is no less than $e^{-5n}$,\footnote{The constant $5$ is arbitrary.} we can conclude that
+    \begin{equation}
+        \min_{\Theta \in \diag(\R^n)} \|\widehat{\bm{U}} - U e^{i\Theta}\| \leq 120 \varepsilon \quad \text{with probability at least } 1 - \delta.
+    \end{equation}
+    Rescaling $\varepsilon$ implies that the constant $C$ in \cref{line:phaseless_N} of \cref{alg:phaseless_tomo} is no larger than $5.6 \times 10^6$.
+    
+    It remains to establish the constant in \cref{item:psi2_norm}. It is a standard fact that Haar-random unit vectors $\ket{\bm{w}}$ in $\C^d$ are subgaussian with $\|\ket{\bm{w}}\|_{\psi_2} \lesssim \frac{1}{\sqrt{d}}$~\cite[Theorem 3.4.5]{vershynin2026high};~we make this constant explicit. First, the subgaussian (or Orlicz $\psi_2$-)norm of a random scalar variable $\bm{X}$ is defined as
+    \begin{equation}
+        \|\bm{X}\|_{\psi_2} \coloneqq \inf\{ b > 0 : \E e^{\bm{X}^2 / b^2} \leq 2 \}.
+    \end{equation}
+    The generalization to random vectors is then $\|\ket{\bm{w}}\|_{\psi_2} \coloneqq \sup_{\ket{v}} \| \ip{v}{\bm{w}} \|_{\psi_2}$. Denoting $\bm{X} = |\ip{v}{\bm{w}}|$, we expand the exponential:
+    \begin{equation}
+        \E e^{\bm{X}^2 / b^2} = 1 + \sum_{p=1}^\infty \frac{1}{p!} \frac{\E[\bm{X}^{2p}]}{b^{2p}}.
+    \end{equation}
+    The moments of $|\ip{v}{\bm{w}}|^{2p}$ are well-known;~for example, using \cite[Theorem 22]{mele2024introduction} gets
+    \begin{equation}
+        \E[|\ip{v}{\bm{w}}|^{2p}] = \frac{1}{\binom{p + d - 1}{p}}.
+    \end{equation}
+    Using a computer algebra system, we find that
+    \begin{equation}
+        \sum_{p=1}^\infty \frac{1}{p! \binom{p + d - 1}{p} b^{2p}} = e^{b^2/2} b^{2(d-1)} ((d-1)! - \Gamma(d, b^{-2})),
+    \end{equation}
+    where $\Gamma(s, x) = \int_x^\infty t^{s-1} e^{-t} \, dt$ is the incomplete Gamma function;~all we use is that $\Gamma(s, x) \geq 0$ for real arguments. Write $b = \sqrt{\frac{c}{d}}$ for some constant $c > 0$ to be determined. Using Stirling's approximation,
+    \begin{equation}
+    \begin{split}
+        \sum_{p=1}^\infty \frac{1}{p! \binom{p + d - 1}{p} b^{2p}} &\leq \exp\l( \frac{c}{2d} \r) \l( \frac{c}{d} \r{)^{d-1}} \sqrt{2\pi(d-1)} \l( \frac{d-1}{e} \r{)^{d-1}} \exp\l( \frac{1}{12(d-1)} \r)\\
+        &\leq \exp\l( \frac{6c + 1}{12(d-1)} \r) \l( \frac{e}{c} \r{)^{-(d-1)}} \sqrt{2\pi(d-1)}.
+    \end{split}
+    \end{equation}
+    We can choose $c = 1$ for simplicity;~for all $d \geq 2$ this bound is at most $\sqrt{2}e^{-41/24} < 0.26$. Hence $\E e^{\bm{X}^2 / b^2} < 1.26 < 2$ for $b = \sqrt{\frac{1}{d}}$, making this is a valid bound on the subgaussian norm. We apply this to $\ket{\bm{w}_j}$ with $d = n - 1$.
+\end{proof}

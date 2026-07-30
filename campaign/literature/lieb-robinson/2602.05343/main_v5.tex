@@ -1,0 +1,808 @@
+\documentclass[aps,prl,superscriptaddress,longbibliography,showpacs,twocolumn]{revtex4-2}
+
+\usepackage{pdfpages}
+
+
+\makeatletter
+\AtBeginDocument{\let\LS@rot\@undefined}
+\makeatother
+
+\usepackage{soul}
+\setstcolor{red}
+\usepackage{comment}
+\newcommand{\red}{\textcolor{red}}
+\newcommand{\green}{\textcolor{green}}
+\newcommand{\blue}{\textcolor{blue}}
+\newcommand{\orange}{\textcolor{orange}}
+\newcommand{\purple}{\textcolor{purple}}
+\newcommand{\mm}[1]{\textcolor{red}{\emph{MM: #1}}}
+\newcommand{\lk}[1]{\textcolor{blue}{\emph{LK: #1}}}
+\newcommand{\cy}[1]{\textcolor{cyan}{\emph{CY: #1}}}
+\newcommand{\tr}{\mathrm{tr}}
+\newcommand{\rmi}{\mathrm{i}}
+\newcommand{\ad}{\mathrm{ad}}
+
+\usepackage{lipsum}
+\usepackage{caption}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+
+\DeclareCaptionJustification{justified}{\leftskip=0pt \rightskip=0pt \parfillskip=0pt plus 1fil}
+
+\captionsetup{justification=justified}
+\usepackage{graphicx}% Include figure files
+\usepackage{dcolumn}% Align table columns on decimal point
+\usepackage{bm}% bold math
+\usepackage{caption}
+\setlength{\textfloatsep}{15pt plus 2pt minus 2pt}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{braket}
+\usepackage{empheq}
+\usepackage{subfig}
+\usepackage{tikz}
+\usepackage{url}
+\usepackage{hyperref}
+\usepackage{quantikz}
+\usepackage{xcolor}
+\usepackage{float}
+\DeclareMathOperator{\Tr}{Tr}
+\DeclareMathOperator{\poly}{poly}
+\DeclareMathOperator{\polylog}{polylog}
+
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}% http://ctan.org/pkg/algorithmicx
+\renewcommand{\algorithmicrequire}{\textbf{Input:}}
+\renewcommand{\algorithmicensure}{\textbf{Output:}}
+\newcommand\norm[1]{\left\lVert#1\right\rVert}
+\newcommand\dnorm[1]{\left\lVert#1\right\rVert_{\diamond}}
+\newcommand\pnorm[1]{\left\lVert#1\right\rVert_{pauli}}
+
+\hypersetup{
+    breaklinks=true,
+    colorlinks=true,       % false: boxed links; true: colored links
+    linkcolor=purple,          % color of internal links
+    citecolor=purple,        % color of links to bibliography
+    filecolor=magenta,      % color of file links
+    urlcolor=purple,           % color of external links
+    runcolor=purple
+}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem*{theorem*}{Theorem}
+\newtheorem{corollary}{Corollary}%[theorem]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{definition}{Definition}
+\newtheorem{condition}{Condition}
+\newtheorem{remark}{Remark}
+\newtheorem{example}{Example}
+
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd{\@citex}{\unskip, et al.}{\unskip et al.}{}{}
+\makeatother
+\begin{document}
+\title{High-order dynamical decoupling in the weak-coupling regime}
+\author{Leeseok Kim}
+\affiliation{Center for Quantum Information and Control and Department of Electrical and Computer Engineering, University of New Mexico, NM 87131, USA}
+
+\author{Milad Marvian}
+\affiliation{Center for Quantum Information and Control and Department of Electrical and Computer Engineering, University of New Mexico, NM 87131, USA}
+
+
+\begin{abstract}
+We introduce a high-order dynamical decoupling (DD) scheme for arbitrary system-bath interactions in the weak-coupling regime. Given any decoupling group $\mathcal G$ that averages the interaction to zero, our construction yields pulse sequences whose length scales as $\mathcal{O}(|\mathcal G| K)$, while canceling all error terms linear in the system-bath coupling strength up to order $K$ in the total evolution time. {As a corollary, for an $n$-qubit system with $k$-local system-bath interactions, we obtain an $\mathcal{O}(n^{k-1}K)$-pulse sequence, a significant improvement over existing schemes with $\mathcal{O}(\exp(n))$ pulses (for $k=\mathcal{O}(1)$).} The construction is obtained via a mapping to the continuous necklace-splitting problem, which asks how to cut a multi-colored interval into pieces that give each party the same share of every color. We provide explicit pulse sequences for suppressing general single-qubit decoherence, prove that the pulse count is asymptotically optimal, and verify the predicted error scaling in numerical simulations. For the same number of pulses, we observe that our sequences outperform the state-of-the-art Quadratic DD in the weak-coupling regime. {We also note that the same construction extends to suppress slow, time-dependent Hamiltonian noise.}
+\end{abstract}
+
+\maketitle
+Dynamical decoupling (DD) \cite{viola1999dynamical} is a powerful technique for mitigating decoherence caused by unavoidable system-bath interactions. The central idea is to apply a sequence of fast control pulses to the system, effectively averaging out the coupling between the system and its environment. Due to its effectiveness and relatively low overhead, DD has been extensively explored both theoretically \cite{hahn1950spin,meiboom1958modified,maudsley1986modified,viola2003robust,viola2005random,khodjasteh2005fault,khodjasteh2007performance,uhrig2007keeping,yang2008universality,uhrig2009concatenated,west2010high,west2010near,uhrig2010rigorous,xia2011rigorous,ng2011combining,wang2011protection,jiang2011universal,quiroz2013optimized,bookatz2016improved,genov2017arbitrarily,yi2026faster} and experimentally \cite{witzel2007concatenated,biercuk2009experimental,biercuk2009optimized,alvarez2010performance,lange2010universal,ryan2010robust,barthel2010interlaced,ajoy2011optimal,souza2011robust,bylander2011noise,medford2012scaling,zhao2012decoherence,xu2012coherence,farfrunik2015optimizing,pokharel2018demonstration,tripathi2022suppression,ezzell2023dynamical} across a wide range of platforms, making it a key ingredient in the implementation of state-of-the-art quantum processors \cite{kim2023scalable,acharya2024quantum,bluvstein2024logical,paetznick2024demonstration,bluvstein2025architectural,vezvaee2025surface}.
+
+
+Since the 1950s, numerous DD sequences have been proposed to suppress decoherence more effectively. These designs typically aim to increase the cancellation order in the total evolution time $T$, but at the cost of more number of pulses. For the most general case of single-qubit system-bath coupling, two high-order DD protocols have been developed. The earliest is Concatenated DD (CDD) \cite{khodjasteh2005fault}, whose number of pulses grows exponentially with the cancellation order $K$. This was followed by Quadratic DD (QDD) \cite{west2010near} which achieves the same decoupling order while requiring only a quadratic number of pulses in $K$.
+
+
+\begin{figure}[t!]
+    \centering
+    \includegraphics[width=1\linewidth]{fig_necklace.pdf}
+   \caption{(a) Discrete necklace-splitting example with two agents ($q=2$) and three colors ($K=3$): by choosing two cuts, each agent receives the same number of red, blue, and green beads. (b) Continuous necklace-splitting picture for dynamical decoupling: the first three time-moments $\int_{0}^{1}\tau^{m}d\tau$ ($K=3$ in this example) are partitioned by the cuts and assigned to the $|\mathcal G|$ agents ($q=|\mathcal G|$) so that each agent receives the same moments. In the DD construction, the cuts mark the pulse times, $\mathcal G$ denotes the decoupling group for the given noise model, and the time-moments correspond to the error terms, whose equal distribution ensures that averaging over the group cancels these contributions. The necklace-splitting theorem guarantees that there exist at most $(q-1)K$ such cuts.}
+\label{necklace-figure}
+\end{figure}
+
+For $n$-qubit systems, both CDD and the multi-qubit generalization of QDD, Nested Uhrig DD (NUDD) \cite{wang2011protection,jiang2011universal}, can suppress fully general decoherence. However 
+in many physical settings the dominant noise is $k$-local (often with a constant $k$), meaning it affects only a small subset of qubits at a time \cite{terhal2005fault,aharonov2006fault,ng2011combining,von2020two}. In this case, first-order DD sequences based on orthogonal arrays (OA) have been constructed whose pulse count scales as $\mathcal O(n^{k-1})$ and therefore explicitly reflects the noise locality \cite{bookatz2016improved}. To date, however, there is no high-order DD construction that exploits the $k$-local structure of the noise. While CDD and NUDD apply to $k$-local models as well, they do not take the locality parameter $k$ into account and thus substantially overestimate the required number of pulses.
+
+
+\begin{table*}[t!]
+\centering
+\renewcommand{\arraystretch}{1.2}
+\setlength{\tabcolsep}{9pt}
+\begin{tabular}{lccc}
+\hline
+Scheme & System / noise model & Leading error scaling & Number of pulses \\
+\hline
+\multicolumn{4}{c}{\textbf{Single-qubit, general noise}} \\[4pt]
+CDD \cite{khodjasteh2005fault}
+  & 1-qubit, general 
+  & $\mathcal O(JT^{K+1}) + \mathcal O(J^2 T^2)$ 
+  & $\mathcal O(4^K)$ \\
+QDD \cite{west2010near}
+  & 1-qubit, general 
+  & $\mathcal O\big(JT^{K+1}\big) + \mathcal O\big(J^2T^{K+1}\big)$ 
+  & $\mathcal O(K^2)$ \\[2pt]
+This work 
+  & 1-qubit, general 
+  & $\mathcal O(JT^{K+1}) + \mathcal O(J^2 T^2)$ 
+  & $\mathcal O(K)$ \\[4pt]
+\multicolumn{4}{c}{\textbf{$n$-qubit, general noise}} \\[4pt]
+CDD \cite{khodjasteh2005fault}     & $n$ qubits, general 
+         & $O(JT^{K+1}) + O(J^2 T^2)$ 
+         & $\mathcal O (4^{nK})$ \\[2pt]
+NUDD \cite{wang2011protection,jiang2011universal}    & $n$ qubits, general 
+         & $\mathcal O(JT^{K+1}) + \mathcal O(J^2 T^{K+1})$ 
+         & $\mathcal O(K^{2n})$ \\[2pt]
+This work
+         & $n$ qubits, general 
+         & $\mathcal O(JT^{K+1}) + \mathcal O(J^2 T^2)$ 
+         & $\mathcal O(4^{n} K)$ \\[4pt]
+\multicolumn{4}{c}{\textbf{$n$-qubit, $k$-local noise}} \\[4pt]
+OA-based DD \cite{bookatz2016improved}
+         & $n$ qubits, $k$-local 
+         & $\mathcal O(JT^{2}) + \mathcal O(J^2 T^{2})$ 
+         & $\mathcal O(n^{k-1})$ \\[2pt]
+{This work} 
+         & $n$ qubits, $k$-local 
+         & $\mathcal O(JT^{K+1}) + \mathcal O(J^2 T^2)$ 
+         & $\mathcal O(n^{k-1} K)$ \\
+\hline
+\end{tabular}
+\caption{Comparison of representative dynamical decoupling (DD) schemes, showing the noise model, leading error scaling, and pulse-count scaling as functions of cancellation order $K$, system size $n$, and noise locality $k$. Abbreviations: CDD = Concatenated DD, QDD = Quadratic DD, NUDD = Nested Uhrig DD, OA = orthogonal-array. Our construction cancels all contributions linear in the system-bath coupling strength $J$ up to order $K$ in the total evolution time $T$ using a number of pulses linear in $K$, and applies to any noise model admitting a decoupling group $\mathcal G$. In particular, there exist choices of $\mathcal G$ with size $\mathcal O(1)$ for general single-qubit noise, $\mathcal O(4^n)$ for general $n$-qubit noise, and $\mathcal O(n^{k-1})$ for $k$-local noise on $n$ qubits.}
+\label{dd-scaling}
+\end{table*}
+
+{In this Letter, we present a high-order DD construction for arbitrary system-bath interactions in the weak-coupling regime, where the system-bath  interaction strength is  small compared with the intrinsic system and/or the bath energy scales (defined more precisely later), a condition that is well motivated in many physical platforms  \cite{breuer2002theory}. This regime is standard in the DD literature, with typical benchmarks assuming  coupling  $10^{-2}$--$10^{-6}$ times the pure-bath energy scale \cite{khodjasteh2005fault,west2010high,west2010near,uhrig2010rigorous,xia2011rigorous,ng2011combining,quiroz2013optimized,yi2026faster}. DD is also widely used to preserve the system’s intended dynamics while suppressing weaker couplings to the environment---for instance, to maintain a desired system evolution to perform robust quantum computation \cite{viola1999universal,lidar2008towards,khodjasteh2008rigorous,west2010high,ng2011combining,quiroz2012high,xu2012coherence,de2013universal} or to preserve the sensing signal \cite{degen2017quantum}.}
+
+Our scheme yields pulse sequences whose length scales linearly with both the cancellation order $K$ and decoupling group size $|\mathcal{G}|$, while cancelling all error terms are linear in the system-bath coupling strength $J$ up to order $K$ in the total evolution time $T$. In the weak-coupling regime, where these first-order in $J$ contributions dominate the error, our sequences (1) achieve the same {leading-order scaling $\mathcal{O}(J T^{K+1})$} as CDD, QDD, and NUDD for single-qubit and general $n$-qubit decoherence, but with substantially fewer pulses, and (2) provide, to our knowledge, the first high-order DD construction for $k$-local noise whose pulse complexity explicitly reflects the locality, scaling as $\mathcal{O}(n^{k-1}K)$. These results are summarized in Table \ref{dd-scaling}. In particular, for single-qubit general decoherence we match the leading error scaling of QDD using only $\mathcal{O}(K)$ pulses, and we further prove that this linear scaling is asymptotically optimal. Outside this weak-coupling regime, however, the residual second-order contribution in our scheme scales only as $J^2 T^2$. Hence, protocols such as QDD and NUDD, which suppress all higher-order terms in $T$ at every order in $J$, can outperform our construction in the strong-noise regime.
+
+We first show that a pulse sequence of length at most $(|\mathcal G|-1)K$ \emph{must exist}. We demonstrate this by relating the pulse-scheduling task to the necklace-splitting problem \cite{alon1987splitting}, introduced in the 1980s and {widely studied in fair division and combinatorics.} In its simplest form, the necklace-splitting problem asks: given a necklace with beads of several colors, can one cut the necklace into pieces and distribute them among a fixed number of players so that each player receives exactly the same quantity of every color? This fair-division framework provides a {natural} abstraction for our construction: the different bead colors correspond to different cancellation conditions that the DD sequence must satisfy, while assigning pieces to players corresponds to choosing the appropriate toggling (or pulse) operators (see Figure \ref{necklace-figure}). Moreover, by leveraging known efficient approximation algorithms for the necklace-splitting problem \cite{alon2021efficient}, such sequences can be constructed explicitly in {$\mathcal O(\poly(|\mathcal{G}|,K))$ time}. Finally, we numerically obtain explicit DD pulse sequences of length $3K$ for $1$-local noise model and confirm their error scaling through simulations. We find that, in the weak-coupling regime, our sequences can outperform QDD using {the same number of pulses.}
+
+\textit{Setting and notation.---}
+We consider an $n$-qubit system $S$ coupled to a bath $B$ with
+\begin{align}
+H(t)  = {H_S \otimes I_B} + I_S \otimes H_B  + H_{SB} + H_{\mathrm{c}}(t) \otimes I_B,
+\label{model}
+\end{align}
+{where $H_S$ is the internal system Hamiltonian,} $H_B$ is the bath Hamiltonian, $H_{SB}$ describes the interaction between the system and the bath, and the control Hamiltonian $H_{\mathrm{c}}(t)$.
+
+We expand the interaction as $H_{SB}=\sum_\alpha \sigma_\alpha\otimes B_\alpha$, where $\sigma_\alpha$ are (non-identity) $n$-qubit Pauli strings and $B_\alpha$ are Hermitian bath operators. We assume the norm bounds
+\begin{align}
+\|H_0\|\le \beta,\qquad \sum_\alpha \|B_\alpha\|\le J,
+\label{norm_bounds}
+\end{align}
+and set $\beta=1$ (so in physical units $T\mapsto \beta T$ and $J\mapsto J/\beta$). 
+
+%We model the control as instantaneous Pauli pulses acting on $S$, as is standard in DD literature. Let $0 < t_1 < \cdots < t_L < T$ denote the pulse times, and let $P_j$ be the pulse applied at time $t_j$. The resulting control propagator on the system is piecewise constant and can be written as $U_c(t) = P_j P_{j-1} \cdots P_1$ for $t \in [t_j, t_{j+1})$ with $U_c(0) = I_S$.
+Control is modeled as instantaneous Pauli pulses on $S$: at times $0<t_1<\cdots<t_L<T$ we apply $P_j$, yielding the piecewise-constant propagator
+$U_c(t)=P_j\cdots P_1$ for $t\in[t_j,t_{j+1})$ with $U_c(0)=I_S$. Following the standard design assumption that $[H_0,H_{\mathrm c}(t)]=0$ (see the definition of the decoupling group \eqref{decoupling-group-condition}), the reference evolution is $U_0(t)=U_c(t)e^{-iH_0 t}$, and the total propagator can be written as
+\begin{align}
+U(t)=U_0(t)\mathcal{T}\exp\left(-i\int_0^t \widetilde H(t') dt' \right),
+\end{align}
+where $\widetilde H(t):=U_0^\dagger(t)H_{SB}U_0(t)$.
+
+Using $U_0(t)=U_c(t)e^{-iH_0 t}$ and $H_{SB}=\sum_\alpha \sigma_\alpha\otimes B_\alpha$, the toggling-frame Hamiltonian is
+\begin{align}
+\widetilde H(t) = \sum_\alpha e^{iH_0t}\left(U_c^\dagger(t) \sigma_\alpha U_c(t) \otimes B_\alpha\right) e^{-iH_0t}.
+\end{align}
+Since $U_c(t)$ is a piecewise-constant Pauli operator, for each $\alpha$ we define $y_\alpha(t)\in\{\pm1\}$ by $U_c^\dagger(t) \sigma_\alpha U_c(t) = y_\alpha(t) \sigma_\alpha$. Hence, 
+\begin{align}
+\widetilde H(t) = \sum_\alpha y_\alpha(t) e^{iH_0t}\left(\sigma_\alpha \otimes B_\alpha\right)e^{-iH_0t},
+\label{toggling-U0}
+\end{align}
+where the switching functions $\{y_\alpha(t)\}$ are fixed by the pulse sequence.
+
+\textit{Error target and generalized moment conditions.---}
+Our goal is to choose switching functions $y_\alpha(t)\in\{\pm1\}$ such that
+\begin{align}
+\big\|U(T)-U_0(T)\big\| = \mathcal{O}(JT^{K+1}) + \mathcal{O}(J^2T^2).
+\label{target}
+\end{align}
+%We refer to the \emph{weak-coupling} regime as the parameter range in which the leading, linear-in-$J$ contribution dominates, i.e., $J = \mathcal O(T^{K-1})$ (equivalently, $J/\beta=\mathcal O\big((\beta T)^{K-1}\big)$ before setting $\beta=1$). Accordingly, in this regime the error is dominated by the $\mathcal O(JT^{K+1})$ term.
+We call the \emph{weak-coupling} regime the parameter range where the linear-in-$J$ term dominates, i.e. $J=\mathcal{O}(T^{K-1})$ (before setting $\beta=1$, this is $J/\beta=\mathcal{O}((\beta T)^{K-1})$).
+
+%To do so, we expand the interaction-picture propagator in powers of the system-bath coupling strength $J$ using the Magnus series (assuming the convergence condition $JT<\pi$) \cite{magnus1954on,blanes2009the}.
+%Writing $U(T)=U_0(T)U_I(T)$, {where}
+%\begin{align} U_I(T)=\mathcal{T}\exp \left[-i \int_0^T \widetilde H(t) dt\right]. \end{align}
+%{Applying the Magnus expansion, we write $U_I(T)=\exp\left(\sum_{m=1}^\infty \Omega_m(T)\right)$} where the first two terms are
+
+Write $U(T)=U_0(T)U_I(T)$ with $U_I(T)=\mathcal{T}\exp\left(-i\int_0^T \widetilde H(t)dt\right)$. Assuming Magnus convergence (e.g. $JT<\pi$)~\cite{magnus1954on,blanes2009the}, we expand $U_I(T)=\exp\big(\sum_{m\ge1}\Omega_m(T)\big)$, where
+\begin{align}
+\Omega_1(T)&=-i\int_0^T \widetilde H(t) dt,\\
+\Omega_2(T)&=-\frac12 \int_0^T dt_1 \int_0^{t_1} dt_2  [\widetilde H(t_1),\widetilde H(t_2)].
+\end{align}
+{Using Eq.~\eqref{norm_bounds}}, we obtain $\|\Omega_2(T)\|=\mathcal{O}(J^2T^2)$. Thus,
+\begin{align}
+U(T)=U_0(T)\left(I+\Omega_1(T)+\mathcal{O}(J^2T^2)\right).
+\end{align}
+%Our goal is therefore to engineer $y_\alpha$ such that $\|\Omega_1(T)\|=\mathcal{O}(JT^{K+1})$, yielding Eq.~\eqref{target}.
+It therefore suffices to engineer $\|\Omega_1(T)\|=\mathcal{O}(JT^{K+1})$, which implies Eq.~\eqref{target}.
+
+To characterize $\Omega_1$, expand $e^{iH_0 t}\big(\sigma_\alpha\otimes B_\alpha\big)e^{-iH_0 t} =\sum_{m=0}^\infty \frac{i^m}{m!}\mathrm{ad}_{H_0}^{m}\big(\sigma_\alpha\otimes B_\alpha\big)t^{m}$. Defining the dimensionless parameter $\tau=t/T$,
+\begin{align}
+\Omega_1(T)
+&=-i\sum_\alpha \int_0^T y_\alpha(t)e^{iH_0 t}\big(\sigma_\alpha\otimes B_\alpha\big)e^{-iH_0 t}dt,
+\label{Omega1-int} \\ 
+&=-i\sum_\alpha\sum_{m=0}^\infty C_{\alpha, m} M_{\alpha,m}T^{m+1},
+\label{Omega1-series}
+\end{align}
+where $C_{\alpha,m} := \frac{i^{m}}{m!}\mathrm{ad}_{H_0}^{m}\big(\sigma_\alpha\otimes B_\alpha\big)$ are independent of {time and} $y_\alpha$, and the generalized moments are defined as
+\begin{align}
+M_{\alpha,m} \equiv \int_0^1 y_\alpha(\tau) \tau^{m} d\tau.
+\label{MomentsDef}
+\end{align}
+Thus $\Omega_1(T)$ begins at order $T^{K+1}$ if and only if 
+\begin{align}\label{moment-constraints-compact}
+M_{\alpha,m}=0 \quad (m=0,1,\dots,K-1,~ \forall \alpha\ \text{in }H_{SB}),
+\end{align}
+%Imposing \eqref{moment-constraints-compact}, together with the norm bounds on $H_B$ and $H_{SB}$, yields the desired scaling \eqref{target}.
+which, together with Eq.~\eqref{norm_bounds}, yields the scaling in Eq.~\eqref{target}.
+
+\textit{Main result.---}
+Let $\mathcal{G} \subset \mathcal{P}_n$ be a finite subgroup of the $n$-qubit Pauli group. We say $\mathcal{G}$ is a \emph{decoupling group} \cite{viola1999dynamical,zanardi1999symmetrizing,yi2026faster} for $H$ if every element  commutes with the system Hamiltonian $H_S$ (equivalently, with $H_0$) and the group twirl of the system-bath interaction vanishes:
+\begin{align}
+\forall g \in \mathcal G, ~~[H_0, g \otimes I_B] = 0, \quad \Pi_{\mathcal G}(H_{SB}) = 0,
+\label{decoupling-group-condition}
+\end{align} where $\Pi_{\mathcal G}(X) := \frac{1}{|\mathcal G|}\sum_{g \in \mathcal G} (g^\dagger \otimes I_B) X (g \otimes I_B)$. 
+
+%We now state our central theorem, which states that the $K$th-order moment cancellation of Eq.~\eqref{moment-constraints-compact} is achievable {using} at most $(|\mathcal{G}|-1)K$ pulses.
+
+Our central result shows that the order-$K$ moment constraints in Eq.~\eqref{moment-constraints-compact} can always be met using at most $(|\mathcal G|-1)K$ pulses.
+
+\begin{theorem}[Existence of an order-$K$ moment-cancelling sequence with at most $(|\mathcal G|-1)K$ pulses]\label{thm:existence}
+Let $H = H_0 + H_{SB}$ with $H_{SB} = \sum_\alpha \sigma_\alpha \otimes B_\alpha$ and let $\mathcal{G}$ be a decoupling group for $H$ {as defined in Eq.~\eqref{decoupling-group-condition}}. For any integer $K \ge 1$, there exist piecewise-constant functions $y_\alpha : [0,1] \to \{\pm 1\}$, indexed by all Pauli strings $\sigma_\alpha$ appearing in $H_{SB}$, such that:
+\begin{enumerate}
+\item\label{cond:i}
+there exist (normalized) pulse timings $0 < \tau_1 < \cdots < \tau_L < 1$ with
+\begin{align}\label{condition1}
+L \le (|\mathcal{G}|-1)K 
+\end{align}
+for which all $y_\alpha(\tau)$ are constant on each subinterval $[0,\tau_1), [\tau_1,\tau_2), \ldots, [\tau_L,1]$, and 
+\item\label{cond:ii}the generalized moments in \eqref{MomentsDef} vanish,
+\begin{align}
+M_{\alpha, m} = \int_0^1 y_\alpha(\tau) \tau^m d\tau = 0,
+\end{align}
+for all $\alpha$ and all $m=0,1,\dots,K-1$.
+\end{enumerate}
+\end{theorem}
+{The full proof of Theorem~\ref{thm:existence} is provided in the Supplemental Material (SM). Here we give the intuition and explain the role of necklace splitting. View normalized time $\tau\in[0,1]$ as a continuous necklace whose point $\tau$ carries $K$ ``colors'' with weights $1,\tau,\ldots,\tau^{K-1}$ (cf.~Fig.\ref{necklace-figure}~(b)). The continuous necklace-splitting theorem~\cite{alon1987splitting} (Lemma~\ref{lem:necklace} in SM) guarantees that with at most $(|\mathcal G|-1)K$ cuts we can distribute the pieces among $|\mathcal G|$ bins labeled by $g\in\mathcal G$ so that every bin receives exactly the same amount of every color. Assigning to each bin the corresponding toggling-frame sign pattern (from conjugation by $g$) makes all low-order time weights identical across bins, and the decoupling-group condition implies these signed contributions sum to zero. Hence all moments up to order $K-1$ vanish.}
+
+
+\begin{figure*}[t!]
+  \centering
+  \includegraphics[width=0.32\textwidth]{J1e-3.png}
+  \includegraphics[width=0.32\textwidth]{J1e-4.png}
+  \includegraphics[width=0.32\textwidth]{J1e-5.png}
+  \caption{Errors for optimized DD sequences at different coupling strengths (from left to right):  $J=10^{-3}$, $J=10^{-4}$, and $J=10^{-5}$.  Here $\beta=1$, and $T$ denotes the total evolution time.  As $J$ decreases, the error scaling increasingly follows the expected order $K$ (indicated by shaded lines).  A crossover is observed where the slope transitions from $K$ to $2$, consistent with the scaling  $\mathcal{O}(JT^{K+1})+\mathcal{O}(J^{2}T^{2})$.}
+  \label{fig:Jcomparison}
+\end{figure*}
+
+%Once the segment labels $\{g_\ell\}_{\ell=1}^{L}\subset\mathcal{G}$ (on the partition $0=t_0 < t_1 < \cdots < t_{L+1}=T$) are fixed, the physical pulse sequence is obtained by taking the product of consecutive labels. Specifically, set $g_0:=I$ and apply, at the boundary between segments $\ell-1$ and $\ell$, the pulse
+Given a labeled partition $0=t_0<t_1<\cdots<t_{L}<t_{L+1}=T$ with segment labels $g_\ell\in\mathcal G$ ($\ell=0,\ldots,L$) and $g_0=I$, the physical pulse sequence is
+\begin{align}
+P_\ell := g_\ell g_{\ell-1}^\dagger,
+\end{align} 
+%Then the resulting control propagator is piecewise constant and equals $U_c(t)=g_\ell$ for $t\in[t_\ell,t_{\ell+1})$.
+so that $U_c(t)=g_\ell$ for $t\in[t_\ell,t_{\ell+1})$.
+
+
+
+
+Given $K$ nonnegative continuous functions $f_1,\dots,f_K : [0,1]\to[0,\infty)$ and an integer $q\ge2$, an \emph{$\varepsilon$-consensus splitting} is a partition of $[0,1]$ into at most $L+1$ subintervals together with an assignment of each subinterval to one of $q$ bins $A_1,\dots,A_q$ such that, for every $j\in[K]$ and $c\in[q]$,
+%For $f_1,\ldots,f_K:[0,1]\to[0,\infty)$ and $q\ge2$, an \emph{$\varepsilon$-consensus splitting} is a partition into at most $L+1$ subintervals assigned to bins $A_1,\ldots,A_q$ such that for all $j$ and $c$,
+\begin{align}
+\left|\int_{A_c} f_j(\tau) d\tau-\frac{1}{q} \int_0^1 f_j(\tau) d\tau\right| \le \frac{\varepsilon}{q} \int_0^1 f_j(\tau) d\tau.
+\end{align}
+A natural goal is to minimize the number of cuts $L$, but this is computationally difficult in general. Already for $q=2$, for some fixed constant $\varepsilon_0>0$ it is NP-hard to even decide whether an $\varepsilon_0$-consensus splitting exists using $K-1$ cuts \cite{filosratsikas2018hardness}, which is only one less than the $K$ cuts for which existence is guaranteed by the continuous necklace-splitting theorem (Lemma~\ref{lem:necklace} in the SM). However, if one allows a modest overhead in the cut budget, efficient constructions become possible. In fact, there exists an efficient deterministic offline algorithm \cite{alon2021efficient} which, given oracle access to the $K$ measures, computes the cut positions using at most 
+\begin{align}\label{num_cuts_algo}
+L \le  (q-1) K\left\lceil 2+\log_2 \frac{3q}{\varepsilon}\right\rceil
+\end{align}
+cuts with $\mathcal{O}\left(\textrm{poly}(q, K, \log(1/\varepsilon))\right)$ runtime. %Instantiating our setting with $q = |\mathcal G|$ and $f_m(\tau)=\tau^m$ for $m=0,\dots,K-1$, and assigning each bin $A_c$ to a group element $g_c\in\mathcal G$ as in the proof of Theorem~\ref{thm:existence}, we obtain a constructive sequence with at most $L \le (|\mathcal G|-1) K\left\lceil 2+\log_2 \frac{3|\mathcal G|}{\varepsilon}\right\rceil$ cut points (and hence pulses), leading to modulation functions $y_\alpha(\tau)$ that satisfy the approximate moment bounds $|M_{\alpha,m}| = \left|\int_0^1 y_\alpha(\tau) \tau^m d\tau\right| \le {\varepsilon} \int_0^1 \tau^m d\tau = \frac{\varepsilon}{(m+1)}$, for all $\alpha$ and $m=0,1,\dots,K-1$.
+In our setting ($q=|\mathcal G|$, $f_m(\tau)=\tau^m$, $m=0,\ldots,K-1$), labeling bins by $g_c\in\mathcal G$ as in the proof of Theorem~\ref{thm:existence} yields a constructive protocol with $L \le (|\mathcal G|-1)K\left\lceil 2+\log_2\frac{3|\mathcal G|}{\varepsilon}\right\rceil$ pulses and $|M_{\alpha,m}| = \left|\int_0^1 y_\alpha(\tau) \tau^m d\tau\right| \le {\varepsilon} \int_0^1 \tau^m d\tau = \frac{\varepsilon}{(m+1)}$, for all $\alpha$ and $m=0,1,\dots,K-1$.
+
+\begin{figure*}[t!]
+  \centering
+  \includegraphics[width=1\textwidth]{DD_QDD_comparison_16.pdf}
+  \caption{Comparison between our DD sequences and QDD for the single-qubit general decoherence model. We show the average trace distance error of the reduced system state versus $T$ for several small coupling strengths $J$, comparing our $K=5$ DD (16 pulses) with QDD at $K_{\rm QDD}=3$ (16 pulses). {We observe that our sequence achieves smaller errors as $J$ decreases and for larger $T$, where higher-order cancellation is more effective.} Each data point is averaged over 100 random initial product states.}
+  \label{fig:QDD_comparison_main}
+\end{figure*}
+
+\textit{Implication: $k$-local noise model.---} Suppose that $H_{SB}$ is $k$-local, in the sense that every Pauli term $\sigma_{\alpha}$ appearing in $H_{SB}$ has weight at most $k$. In this setting, one can construct decoupling group $\mathcal G$ of size $|\mathcal G| = \mathcal{O}(n^{k-1})$ \cite{bookatz2016improved}. Theorem~\ref{thm:existence} guarantees the existence of pulse sequences with length
+\begin{align}
+L = \mathcal{O}(n^{k-1} K),
+\end{align}
+for which $M_{\alpha,m} = 0$ for all $m = 0,1,\dots,K-1$ and all Pauli strings $\sigma_\alpha$ of weight at most $k$. To the best of our knowledge, this is the first construction of \text{high-order} DD sequences whose pulse count explicitly reflects the locality of the noise, in contrast to generic high-order schemes such as CDD \cite{khodjasteh2005fault} and NUDD \cite{jiang2011universal}, whose cost does not exploit $k$-local structure. {For $k=\mathcal{O}(1)$, our DD uses $\mathcal O(\poly(n))$ pulses, whereas CDD and NUDD use $\mathcal O(\exp(n))$ pulses; thus exploiting locality yields an exponential improvement.}
+
+
+For $1$-local noise, the best-known sequence is QDD \cite{west2010near}, which achieves error suppression of order $\mathcal{O}(JT^{K+1}) + \mathcal{O}(J^2 T^{K+1})$ using $\mathcal{O}(K^2)$ pulses. Consequently, in the weak-coupling regime where the $\mathcal{O}(J)$ term dominates, our construction that uses only $\mathcal O (K)$ pulses provides a quadratic reduction in the required number of pulses. {Moreover, this linear scaling in $K$ is optimal: any DD sequence satisfying $M_{\alpha,m}=0$ for all $\alpha$ and $m=0,\ldots,K-1$ must use at least $K$ pulses.}
+
+{\begin{lemma}[$\Omega(K)$ lower bound]\label{lem:lowerbound}
+Let $y:[0,1]\to\{\pm1\}$ be piecewise constant with $r$ sign changes on $(0,1)$. If 
+\begin{align}\label{lemma_condition}
+\int_0^1 y(\tau) \tau^m d\tau=0\qquad (m=0,1,\ldots,K-1),
+\end{align}
+then necessarily $r\ge K$.
+\end{lemma}
+The proof of Lemma~\ref{lem:lowerbound} is provided in the SM. Since single-axis noise is a special case of general noise, the same lower bound applies here, and thus the $\mathcal{O}(K)$ pulse scaling is optimal.}
+
+
+\textit{Extension to slow, time-dependent Hamiltonian noise.---}
+Environmental fluctuations can be modeled as time-dependent Hamiltonian noise and suppressed by DD \cite{green2013arbitrary,bylander2011noise,alvarez2010performance,souza2011robust,ramon2022qubit}. For a single qubit general noise,
+\begin{align}
+H(t)=\sum_{\alpha \in \{x,y,z\}}\beta_{\alpha}(t)\sigma_{\alpha} + H_c(t),
+\end{align}
+where $\beta_{\alpha}(t)$ are unknown time-dependent noise coefficients and $H_c(t)$ is the control Hamiltonian that applies Pauli pulses. Expanding $\beta_\alpha(t)$ in time, the leading toggling-frame Magnus term depends on the moments $M_{\alpha,m}$. Hence $M_{\alpha,m}=0$ for $m=0,\ldots,K-1$ suppresses the leading error to order $K$. For slow (band-limited) noise with cutoff $\omega_c$, we obtain an error scaling of $\|\tilde U(T)-I\|=\mathcal O(\beta_{\max}T(\omega_cT)^{K}) + \mathcal O (\beta_{\max}^2T^2)$ where $\beta_{\max}:=\sup_{t\in[0,T]}\sum_\alpha |\beta_\alpha(t)|$, which has the similar structure of the error scaling of Eq.~\eqref{target}. See the SM for details.
+
+%One may expand $\beta_{\alpha}(t)$ in a Taylor series, and the leading Magnus term in the toggling frame depends on the same time-moments $M_{\alpha,m}$. Therefore, our moment-cancellation condition $M_{\alpha,m}=0$ for $m=0,\dots,K-1$ suppresses the leading error to order $K$. In particular, for slow (low-bandwidth) noise (e.g., when $\beta_\alpha(t)$ is effectively band-limited with cutoff frequency $\omega_c$), we obtain an error scaling of $\|\tilde U(T)-I\|=\mathcal O(\beta_{\max}T(\omega_cT)^{K}) + \mathcal O (\beta_{\max}^2T^2)$ where $\beta_{\max}:=\sup_{t\in[0,T]}\sum_\alpha |\beta_\alpha(t)|$, which has the similar structure of the error scaling of Eq.~\eqref{target}. See the SM for details.
+
+\textit{Numerical simulation.---} We consider a single qubit with $H_{SB}=\sum_{\alpha\in\{x,y,z\}}\sigma_\alpha\otimes B_\alpha$ and $H_B=\sum_{\alpha\in\{x,y,z\}} c_\alpha\sigma_\alpha$, with $B_\alpha=\sum_{\mu\in\{x,y,z\}} c_{B_\alpha,\mu}\sigma_\mu$ and coefficients in $[0,1]$. 
+%In this setting the decoupling group is the single-qubit Pauli group $\mathcal{G} = \{I,X,Y,Z\}$, and our general result implies the existence of a pulse sequence with length $(|\mathcal G|-1)K = 3K$. However, enforcing the cyclic condition $U_c(T)=I$ may require one extra pulse at $t=T$, yielding up to $3K+1$ pulses.
+Here $\mathcal G=\{I,X,Y,Z\}$, so Theorem~\ref{thm:existence} gives an order-$K$ sequence with $(|\mathcal G|-1)K=3K$ pulses. Imposing cyclicity $U_c(T)=I$ may require one additional pulse at $t=T$, for a total of at most $3K+1$ pulses.
+
+Although the efficient approximation algorithm yields at most $(|\mathcal G|-1) K\left\lceil 2+\log_2 \frac{3|\mathcal G|}{\varepsilon}\right\rceil$ pulses, the $\log(1/\varepsilon)$ overhead can be large at the small error levels relevant for DD. In our single-qubit setting, the resulting schedules use roughly an order of magnitude more pulses than the existence bound $L\le 3K$ from Theorem~\ref{thm:existence}. We therefore determine the cut locations by direct numerical optimization: we fix $L=3K$ (i.e., $3K+1$ segments) and restrict to an alternating pulse pattern $X\to Z\to X\to Z\to\cdots$, which fixes the group traversal and hence $y_\alpha(\tau)=\chi_\alpha(g(\tau))$.
+%the resulting constant prefactor from $\log(1/\varepsilon)$ can still be sizable for the very small errors of interest in DD. In our single-qubit example, the explicit schedules produced by this algorithm use about an order of magnitude more pulses {than the existence bound $L\le 3K$ from Theorem~\ref{thm:existence}}. We therefore determine the cut locations by direct numerical optimization. We fix the number of pulses to be $3K$ (hence the number of segments $3K+1$) and restrict to an alternating Pauli pulse pattern $X \to Z \to X \to Z \to \cdots$, {which corresponds to a fixed traversal of a single-qubit Pauli decoupling group and hence fixes $y_\alpha(\tau)=\chi_\alpha(g(\tau))$}. 
+Let $\Delta\tau_1,\ldots,\Delta\tau_L>0$ with $\sum_{\ell=1}^L \Delta\tau_\ell=1$ denote the normalized inter-pulse intervals (the sign triple on each segment is then fixed by the chosen pattern). We choose $\{\Delta\tau_\ell\}$ by minimizing the squared moment residuals up to order $K-1$,
+\begin{align}\label{moment-cost-main}
+\Phi(\Delta\tau) = \sum_{\alpha\in\{x,y,z\}}\sum_{m=0}^{K-1}\left|\int_0^1 y_\alpha(\tau;\Delta\tau) \tau^m d\tau\right|^2,
+\end{align}
+subject to the simplex constraint. We solve this constrained least-squares problem numerically; optimized schedules are reported in the SM. Our convention is free evolution on $[0,\tau_1)$ followed by the first $X$ pulse at $t=\tau_1$ and the remaining pulses thereafter. For $K=1$, the optimizer recovers XY4~\cite{maudsley1986modified}.
+
+%This constrained least-squares problem is then solved numerically, and their solutions are reported in SM. Note that our pulse construction is arranged so that the system undergoes free evolution first, after which the initial $X$ pulse is applied at $t=\tau_1$, followed by the subsequent pulses. For $K=1$, the optimized sequence recovers XY4 \cite{maudsley1986modified}. 
+
+%We adopt the model in Eqs.~\eqref{model} and \eqref{num_setup}, and set $H_S=0$ and normalize $\|H_B\|=\beta=1$. In line with prior DD studies \cite{khodjasteh2005fault,west2010high,west2010near,uhrig2010rigorous,xia2011rigorous,ng2011combining,quiroz2013optimized,yi2026faster}, we take $J/\beta = J \in \{10^{-3}, 10^{-4},10^{-5}\}$. For different fixed values of $J$, we plot the error $\|U(T)-U_0(T)\|$ as a function of the total evolution time $T$, where $U(T)$ is the pulse sequence generated by the solutions in Table~\ref{optim}. The results are shown in Fig.~\ref{fig:Jcomparison}. As $J$ decreases, the error scaling approaches the expected order $K$ (indicated by shaded lines). A crossover is observed where the slope changes from $K$ to $2$, in agreement with the predicted scaling $\mathcal{O}(JT^{K+1})+\mathcal{O}(J^{2}T^{2})$ in \eqref{target}. 
+
+We set $H_S=0$ and normalize $\|H_B\|=\beta=1$. Following prior DD studies~\cite{khodjasteh2005fault,west2010high,west2010near,uhrig2010rigorous,xia2011rigorous,ng2011combining,quiroz2013optimized,yi2026faster}, we take $J\in\{10^{-3},10^{-4},10^{-5}\}$.
+For each $J$, we plot the error $\|U(T)-U_0(T)\|$ versus $T$ using the numerically optimized schedules (see SM). The results are shown in Fig.~\ref{fig:Jcomparison}. As $J$ decreases, the scaling approaches the expected order-$K$ behavior (shaded guides). A crossover from slope $K$ to $2$ is observed, consistent with the prediction $\mathcal{O}(JT^{K+1})+\mathcal{O}(J^2T^2)$ in Eq.~\eqref{target}.
+
+We next compare our sequence to QDD using the same number of pulses. Specifically, we benchmark our $K=5$ DD against QDD with $K_{\rm QDD}=3$, both of which use $16$ pulses. For the same Hamiltonian model, we sample 100 random product initial states and plot the average trace distance between the reduced system state and the ideal reduced state for various values of $J$. As $J$ decreases, the advantage of our construction becomes more evident, as expected. The improvement is also more visible at larger $T$, where higher-order cancellation in $T$ becomes apparent. (See SM for additional simulations.)
+
+%Our sequence improves performance at large $T$ but gets outperformed by QDD as $T$ decreases.
+
+%Note that time-symmetrizing the given sequence, which doubles its length, enhances the subleading error order to $T^3$ \cite{ng2011combining}. 
+
+\textit{Conclusion.---} We introduced a high-order DD construction that suppresses arbitrary system--bath noise using only $\mathcal{O}(|\mathcal G|K)$ pulses, canceling the leading system-bath coupling term $J$ up to order $K$ in the evolution time $T$. In the weak-coupling regime, where $J$ is small and this term dominates the error, the sequence achieves the same leading order scaling as all other state-of-the-art DD sequences with substantially fewer pulses. Moreover, for $n$-qubit $k$-local noise with $k=\mathcal{O}(1)$, locality enables an exponential reduction in pulse count relative to conventional high-order DD, and the construction naturally extends to slow, time-dependent Hamiltonian noise.
+
+%For $n$-qubit $k$-local noise with $k = \mathcal O(1)$, locality allows us reduce the pulse count exponentially compared to conventional high-order DD. In addition, our construction naturally applies to suppressing slow, time-dependent Hamiltonian noise.
+
+
+To establish existence, we map pulse scheduling to the continuous necklace-splitting problem and, leveraging an efficient deterministic algorithm from that literature, show that a DD sequence using $\mathcal{O}(|\mathcal G|K)$ pulses can be determined explicitly. We then constructed explicit $3K$-length pulse sequences through numerical optimization and verified their effectiveness via simulations, showing improvements over QDD. An interesting direction would be to implement this deterministic algorithm to generate and benchmark new DD sequences for large systems.
+
+%To establish existence, we map the scheduling problem to the continuous necklace-splitting problem, a topic of independent interest in many areas in mathematics. Leveraging an efficient deterministic algorithm developed in that context, we show that pulse locations with $\mathcal{O}(|\mathcal G| K)$ total counts can, in principle, be determined explicitly. 
+
+%Furthermore, we prove a matching lower bound, demonstrating that $\Theta(K)$ pulses are both sufficient and necessary, and hence our sequence achieves asymptotic optimality. 
+
+%We then constructed explicit $3K$-length pulse sequences through numerical optimization and verified their effectiveness via simulations, showing improvements over QDD. %We anticipate the possibility of pulse sequences with even shorter length which we leave as an open problem. 
+
+
+
+%Because many quantum devices operate in a regime where system-bath couplings are weak compared to internal dynamics of the system or the bath \cite{alvarez2010performance,ajoy2011optimal,almog2011direct,souza2011robust,zhao2012decoherence,zhao2012sensing,bar-gill2012multi-qubit}, Our approach offers a practical path toward extending qubit coherence times. We note that our pulse sequence is effective not only against weak system-bath couplings, but also against other  weak unwanted interactions within the system itself such as crosstalk \cite{tripathi2022suppression,zhou2023quantum}.  Beyond this, the construction may serve as a foundation for more resource-efficient implementations of pulse sequences in other tasks such as quantum sensing, noise spectroscopy, and quantum simulation. More broadly, we hope that our work inspires further connections between quantum control and concrete mathematical problems, leading to more efficient and elegant protocol designs.
+
+Our approach provides a practical route to extending qubit coherence times and may serve as a foundation for more resource-efficient pulse-sequence implementations in tasks such as quantum sensing, noise spectroscopy, and quantum simulation. More broadly, we hope that our work inspires further connections between quantum control and concrete mathematical problems, leading to more efficient and elegant protocol designs.
+
+\textit{Acknowledgments.---}  This material is based upon work supported by the U.S. Department of Energy, Office of Science, Advanced Scientific Computing Research (ASCR), Express: 2023 Exploratory Research For Extreme-scale Science Program under Award Number DE-SC0024685. Additional support by the DOE Early Career Research Award No. DE-SC0026373 is acknowledged.
+
+\textit{Data Availability.---} The data that support the findings of this article are openly available \cite{kim2026high}.
+
+
+\bibliography{ref}
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% -------------  SUPPLEMENTAL MATERIAL  -------------
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\clearpage
+\onecolumngrid
+
+\begin{center}
+\textbf{\large Supplemental Material}
+\end{center}
+
+\setcounter{table}{0}
+\renewcommand{\thetable}{S\arabic{table}}
+\setcounter{figure}{0}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\setcounter{equation}{0}
+\renewcommand{\theequation}{S\arabic{equation}}
+\setcounter{secnumdepth}{3}
+\setcounter{theorem}{0}
+\renewcommand{\thetheorem}{S\arabic{theorem}}
+
+
+\section{Proof of Theorem \ref{thm:existence}}
+
+\begin{theorem}[Existence of an order-$K$ moment-cancelling sequence with at most $(|\mathcal G|-1)K$ pulses; Restatement of Theorem~\ref{thm:existence}]\label{thm:existence_apx}
+Let $H = H_0 + H_{SB}$ with $H_{SB} = \sum_\alpha \sigma_\alpha \otimes B_\alpha$ and let $\mathcal{G}$ be a decoupling group for $H$ {as defined in Eq.~\eqref{decoupling-group-condition}}. For any integer $K \ge 1$, there exist piecewise-constant functions $y_\alpha : [0,1] \to \{\pm 1\}$, indexed by all Pauli strings $\sigma_\alpha$ appearing in $H_{SB}$, such that:
+\begin{enumerate}
+\item\label{cond:i}
+there exist (normalized) pulse timings $0 < \tau_1 < \cdots < \tau_L < 1$ with
+\begin{align}\label{condition1}
+L \le (|\mathcal{G}|-1)K 
+\end{align}
+for which all $y_\alpha(\tau)$ are constant on each subinterval $[0,\tau_1), [\tau_1,\tau_2), \ldots, [\tau_L,1]$, and 
+\item\label{cond:ii}the generalized moments in \eqref{MomentsDef} vanish,
+\begin{align}
+M_{\alpha, m} = \int_0^1 y_\alpha(\tau) \tau^m d\tau = 0,
+\end{align}
+for all $\alpha$ and all $m=0,1,\dots,K-1$.
+\end{enumerate}
+\end{theorem}
+%Equivalently, $[0,1]$ can be partitioned into at most $(|\mathcal{G}|-1)K+1$ segments on which all $y_\alpha(\tau)$ are constant, so such sign functions can be realized by a pulse sequence using at most $(|\mathcal{G}|-1)K$ Pauli pulses. 
+
+Our construction hinges on the continuous necklace-splitting theorem:
+
+\begin{lemma}[Necklace-splitting for continuous densities, Theorem 1.2 in \cite{alon1987splitting}]\label{lem:necklace}
+Let $f_1,\ldots,f_K: [0,1]\to[0,\infty)$ be continuous functions and fix an integer $q\ge2$. There exist cut points $0<\tau_1<\cdots<\tau_L<1$ with $L\le (q-1)K$ and a partition of the subintervals $[0,\tau_1), [\tau_1,\tau_2), \dots, [\tau_L,1]$ into $q$ bins $A_1,\ldots,A_q$ such that, for every $j=1,\ldots,K$ and $c=1,\ldots,q$,
+\begin{align}
+\int_{A_c} f_j(\tau) d\tau=\frac{1}{q}\int_0^1 f_j(\tau) d\tau.
+\end{align}
+\end{lemma}
+We note that the original theorem is stated for finite measures. Restricting to absolutely continuous measures $d\mu_j(\tau)=f_j(\tau)d\tau$ immediately gives the above statement.
+
+%We now instantiate Lemma~\ref{lem:necklace} with $q = |\mathcal G|$ and $f_m(\tau)=\tau^m$ ($m=0,\ldots,K-1$), mapping the $q$ bins to elements of the decoupling group $\mathcal G$ to prove Theorem~\ref{thm:existence}.
+
+To prove Theorem~\ref{thm:existence_apx}, apply Lemma~\ref{lem:necklace} with $q=|\mathcal G|$ and $f_m(\tau)=\tau^m$ for $m=0,\ldots,K-1$, and map the $q$ bins to elements of $\mathcal G$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:existence_apx}]
+%For each Pauli string $\sigma_\alpha$ appearing in $H_{SB}$ and each group element $g_\ell \in \mathcal G$, conjugation acts as
+For each Pauli string $\sigma_\alpha$ in $H_{SB}$ and each $g\in\mathcal G$, conjugation yields
+\begin{align}
+g_\ell^\dagger \sigma_\alpha g_\ell = \chi_\alpha(g_\ell) \sigma_\alpha,
+\qquad
+\chi_\alpha(g_\ell)\in\{\pm1\}.
+\label{chi-def}
+\end{align}
+By expanding $H_{SB} = \sum_\alpha \sigma_\alpha\otimes B_\alpha$ and using the decoupling group condition \eqref{decoupling-group-condition},
+\begin{align}
+0 &= \frac{1}{|\mathcal G|} \sum_{g\in\mathcal G} g^\dagger H_{SB} g = \frac{1}{|\mathcal G|} \sum_{\ell=1}^{|\mathcal G|} \sum_\alpha g_\ell^\dagger \sigma_\alpha g_\ell \otimes B_\alpha \\
+&= \sum_\alpha \left(\frac{1}{|\mathcal G|}\sum_{\ell=1}^{|\mathcal G|} \chi_\alpha(g_\ell)\right) \sigma_\alpha \otimes B_\alpha,
+\end{align}
+we see that
+\begin{align}
+\sum_{\ell=1}^{|\mathcal G|} \chi_\alpha(g_\ell) = 0.
+\label{sign-sum-zero-alpha}
+\end{align}
+Next, apply Lemma~\ref{lem:necklace} with $q = |\mathcal G|$ and the $K$ nonnegative continuous functions $f_m(\tau) = \tau^m$ ($m = 0,1,\ldots,K-1$). The lemma guarantees the existence of cut points $0 < \tau_1 < \cdots < \tau_L < 1$, with $L \le (|\mathcal G|-1)K$%, together with a partition of the subintervals $[0,\tau_1), [\tau_1,\tau_2), \dots, [\tau_L,1]$ into $q$ bins $A_1,\dots,A_q$ such that, for every $m=0,\dots,K-1$ and every $c=1,\dots,q$,
+and a partition of the induced subintervals into bins $A_1,\ldots,A_{|\mathcal G|}$ such that for all $m<K$ and all $c$,
+\begin{align}
+\int_{A_c} \tau^m d\tau = \frac{1}{q} \int_0^1 \tau^m d\tau.
+\label{necklace-equal-mass}
+\end{align}
+Define $y_\alpha(\tau)$ by assigning to each bin $A_c$ the sign pattern determined by $g_c$
+\begin{align}
+y_\alpha(\tau) \equiv \chi_\alpha(g_c)
+\qquad \text{for } \tau \in A_c.
+\end{align}
+By construction, each $y_\alpha$ is piecewise constant and is constant on every subinterval of the partition $[0,\tau_1),[\tau_1,\tau_2),\dots,[\tau_L,1]$, {which satisfies Condition \eqref{cond:i}.}
+
+It remains to verify the generalized moment constraints in {Condition \eqref{cond:ii}}. For every $\alpha$ and $m<K$,
+\begin{align}
+M_{\alpha,m}
+&= \int_0^1 y_\alpha(\tau) \tau^m d\tau \\
+&= \sum_{c=1}^{|\mathcal G|} \chi_\alpha(g_c) \int_{A_c} \tau^m d\tau \label{secondline}\\
+&= \frac{1}{|\mathcal G|} \left( \sum_{c=1}^{|\mathcal G|} \chi_\alpha(g_c) \right) \int_0^1 \tau^m d\tau  \label{thirdline},\\
+&= 0, \label{fourthline}
+\end{align}
+%where we used property \eqref{necklace-equal-mass} of the bins {to get Eq.~\eqref{thirdline}} and the decoupling group condition \eqref{sign-sum-zero-alpha} {to get Eq.~\eqref{fourthline}}.
+where we used Eq.~\eqref{necklace-equal-mass} and Eq.~\eqref{sign-sum-zero-alpha}.
+By Lemma~\ref{lem:necklace}, the number of cut points (and hence the number of pulses) is at most $L \le (|\mathcal G|-1)K$, and the number of constant segments is at most $L+1 \le (|\mathcal G|-1)K+1$. This completes the proof.
+\end{proof}
+
+
+\section{Proof of Lemma~\ref{lem:lowerbound}}
+
+%In this section, we show that any DD sequence that cancels all generalized time-moments up to order $K-1$ must use at least $K$ pulses. Consequently, the $3K$-pulse sequence we construct for single-qubit general decoherence is asymptotically tight in $K$.
+
+%\red{MM: copy the statement of lemma}
+
+\begin{lemma}[$\Omega(K)$ lower bound; Restatement of Lemma~\ref{lem:lowerbound}]\label{lem:lowerbound_apx}
+Let $y:[0,1]\to\{\pm1\}$ be piecewise constant with $r$ sign changes on $(0,1)$. If 
+\begin{align}\label{lemma_condition_apdx}
+\int_0^1 y(\tau) \tau^m d\tau=0\qquad (m=0,1,\ldots,K-1),
+\end{align}
+then necessarily $r\ge K$.
+\end{lemma}
+
+{The idea of the proof is as follows. Since Eq.~\eqref{lemma_condition_apdx} means that $y$ is orthogonal to every polynomial with degree $r$,  it suffices to find a single polynomial $q$ with $\deg q\le r$ such that $\int_0^1 y(\tau)q(\tau)d\tau\neq 0$. By choosing a polynomial $P$ that vanishes at all sign-flip points and setting $q:=P'$, the integral $\int_0^1 y(\tau)P'(\tau)d\tau$ telescopes to an endpoint term $P(1)$, which we can set to be nonzero. This yields the desired contradiction.}
+
+\begin{proof}
+Let the sign-flipping points be $0<\tau_1<\cdots<\tau_r<1$, and set $\tau_0\equiv0$, $\tau_{r+1}\equiv1$. Let $s_k\in\{\pm1\}$ be the constant value of $y$ on $(\tau_k,\tau_{k+1})$ for $k=0,\dots,r$. Define 
+\begin{align}
+P(\tau)=a \tau\prod_{j=1}^{r}(\tau-\tau_j),\qquad 
+a\equiv\frac{s_r}{\prod_{j=1}^{r}(1-\tau_j)}.
+\end{align}
+Then $P(\tau_j)=0$ for $j=1,\dots,r$, $P(0)=0$, and $P(1)=s_r$. We choose $q(\tau)=P'(\tau)$; note that $\deg P=r+1$ and $\deg q\le r$.
+
+We compute
+\begin{align}
+\int_{0}^{1} y(\tau) P'(\tau)  d\tau
+& = \sum_{k=0}^{r} s_k \int_{\tau_k}^{\tau_{k+1}} P'(\tau)  d\tau \\
+&= \sum_{k=0}^{r} s_k\left(P(\tau_{k+1})-P(\tau_k)\right).
+\end{align}
+Rearranging the sum gives
+\begin{align}
+& \sum_{k=0}^{r} s_k\left(P(\tau_{k+1})-P(\tau_k)\right) \\
+& \quad = s_r P(1) - s_0 P(0) - \sum_{j=1}^{r}\left(s_j-s_{j-1}\right) P(\tau_j) \\
+& \quad = 1,
+\end{align}
+where the last equality holds as (by construction) $P(\tau_j)=0$ for all $j$ and $P(0)=0$, while $P(1)=s_r$.
+
+If $r\le K-1$ then $\deg P'\le K-1$, so we can write $P'(\tau)=\sum_{m=0}^{K-1}a_m\tau^m$ and thus
+\begin{align}
+\int_0^1 y(\tau) P'(\tau)  d\tau
+= \sum_{m=0}^{K-1} a_m \int_0^1 y(\tau) \tau^m  d\tau
+=0,
+\end{align}
+which contradicts the previous equality. Therefore $r\ge K$.
+\end{proof}
+
+
+
+\section{Extension to time-dependent (classical) noise}
+In this section, we briefly note that the same moment-cancellation mechanism extends to time-dependent (classical) Hamiltonian noise models that are widely used to describe environmental fluctuations, and for which DD performance has been extensively studied (see, e.g., Refs.~\cite{green2013arbitrary,bylander2011noise,alvarez2010performance,souza2011robust,ramon2022qubit}).
+For concreteness, consider a single qubit with
+\begin{align}
+H(t)=H_c(t)+H_n(t),\qquad 
+H_n(t)=\sum_{\alpha\in\{x,y,z\}}\beta_\alpha(t)\sigma_\alpha,
+\label{classical_model}
+\end{align}
+where $\beta_\alpha(t)\in\mathbb{R}$ are unknown time-dependent coefficients and $H_c(t)$ implements ideal instantaneous Pauli pulses. Let $U_c(t)$ be the ideal control propagator generated by $H_c(t)$, and write the toggling-frame evolution as $\tilde U(T)=\mathcal{T}\exp\left[-i\int_0^T \tilde H_n(t)dt\right]$ with $\tilde H_n(t):=U_c^\dagger(t)H_n(t)U_c(t)$. For Pauli pulses, conjugation maps each Pauli to itself up to a sign on every free-evolution segment, so
+\begin{align}
+\tilde H_n(t)=\sum_{\alpha}y_\alpha(t)\beta_\alpha(t)\sigma_\alpha,\qquad y_\alpha(t)\in\{\pm1\}.
+\label{classical_toggling}
+\end{align}
+Expanding $\tilde U(T)$ via the Magnus series, the leading term is
+\begin{align}
+\Omega_1(T)=-i\int_0^T \tilde H_n(t)dt
+=-i\sum_\alpha \sigma_\alpha \int_0^T y_\alpha(t)\beta_\alpha(t)dt.
+\label{classical_Omega1}
+\end{align}
+We can Taylor expand $\beta_\alpha(T\tau)$ in normalized time $\tau=t/T$. Assuming $\beta_\alpha$ is $K$-times differentiable on $[0,T]$, Taylor's theorem gives
+\begin{align}
+\beta_\alpha(T\tau)=\sum_{m=0}^{K-1}\frac{\beta_\alpha^{(m)}(0)}{m!}(T\tau)^m+\frac{(T\tau)^K}{K!}\beta_\alpha^{(K)}(\xi_{\alpha,\tau}),
+\qquad \xi_{\alpha,\tau}\in[0,T\tau].
+\label{classical_Taylor}
+\end{align}
+Substituting \eqref{classical_Taylor} into \eqref{classical_Omega1} shows that the coefficients of $T^{m+1}$ are proportional to the same generalized moments as in the main text,
+\begin{align}
+M_{\alpha,m}=\int_0^1 y_\alpha(\tau)\tau^m d\tau,
+\label{classical_moments}
+\end{align}
+so imposing $M_{\alpha,m}=0$ for all $\alpha$ and $m=0,\dots,K-1$ cancels all contributions to $\Omega_1(T)$ up to order $K$. 
+
+Define the noise-amplitude scale
+\begin{align}
+\beta_{\max}:=\sup_{t\in[0,T]}\sum_{\alpha\in\{x,y,z\}}|\beta_\alpha(t)|,
+\label{classical_betamax}
+\end{align}
+so that $\|\tilde H_n(t)\|\le \beta_{\max}$ for all $t$. In addition, in the slow (low-bandwidth) regime we assume that $\beta_\alpha$ has an effective cutoff frequency $\omega_c$, in the sense that
+\begin{align}
+\sup_{t\in[0,T]}|\beta_\alpha^{(K)}(t)| =\mathcal O\big(\beta_{\max}\omega_c^{K}\big).
+\label{classical_slow_assump}
+\end{align}
+For example, consider a single-frequency noise $\beta_\alpha(t)=A_\alpha\cos(\omega t+\phi_\alpha)$. Then $\sup_{t\in[0,T]}|\beta_\alpha(t)|=|A_\alpha|$ and $\sup_{t\in[0,T]}|\beta_\alpha^{(K)}(t)|=|A_\alpha||\omega|^K$. If $|\omega|\le \omega_c$ and $|A_\alpha|\le \beta_{\max}$, it follows that $\sup_{t\in[0,T]}|\beta_\alpha^{(K)}(t)|=\mathcal O(\beta_{\max}\omega_c^K)$ as in \eqref{classical_slow_assump}.
+
+
+Then the Taylor remainder term in \eqref{classical_Taylor} implies
+\begin{align}
+\|\Omega_1(T)\| =\mathcal O\big(\beta_{\max}T(\omega_cT)^{K}\big).
+\label{classical_Omega1_bound}
+\end{align}
+The second-order Magnus expansion is bounded by
+\begin{align}
+\|\Omega_2(T)\|=\mathcal O(\beta_{\max}^2T^2).
+\label{classical_Omega2_bound}
+\end{align}
+Hence, in the small $\beta_{\max},T$ regime where the Magnus expansion converges,
+\begin{align}
+\|\tilde U(T)-I\| =\mathcal O\big(\beta_{\max}T(\omega_cT)^{K}\big)+\mathcal O(\beta_{\max}^2T^2),
+\label{classical_final}
+\end{align}
+which matches the structure of the main text estimate in Eq.~\eqref{target}, with the system-bath coupling scale replaced by the classical noise amplitude scale.
+
+
+
+
+\section{Numerical Simulation Details and Additional Simulations}
+\subsection{Numerical optimization procedure}
+In the single-qubit example in the main text, the goal is to construct a Pauli pulse sequence that satisfies the moment
+constraints up to order $K-1$ while using only $3K$ $(+1)$ pulses. We fix a pulse pattern a priori and optimize only the inter-pulse intervals.
+
+For a given order $K$, we fix the number of inter-pulse intervals to be $L = 3K+1$ and choose a fixed sequence of control pulses $X \to Z \to X \to Z \to \cdots$. This generates control frames $f_1,\dots,f_L \in G=\{I,X,Y,Z\}$. Each frame $f_\ell$ is associated with a ``sign triple''
+\begin{align}
+\mathbf{s}_\ell = (s_{\ell,x},s_{\ell,y},s_{\ell,z}) \in \{\pm 1\}^3,
+\qquad
+\ell=1,\dots,L,
+\end{align}
+which specifies the sign of the Pauli operators $\sigma_\alpha$ in the toggling frame during the $\ell$-th interval. Equivalently, this defines switching functions $y_\alpha(\tau)$ for $\alpha\in\{x,y,z\}$ that are piecewise constant on $[0,1]$: $y_\alpha(\tau)=s_{\ell,\alpha}$ for $\tau\in[t_{\ell-1},t_\ell)$, where $0 = t_0 < t_1 < \cdots < t_L = 1$ are the normalized segment boundaries.
+
+Rather than performing any numerical quadrature, we evaluate the integrals analytically. Since $y_\alpha(\tau)$ is piecewise constant,
+\begin{align}
+\int_0^1  \tau^m y_\alpha(\tau)d\tau = \sum_{\ell=1}^L s_{\ell,\alpha}\int_{t_{\ell-1}}^{t_\ell}\tau^m d\tau = \frac{1}{m+1} \sum_{\ell=1}^L s_{\ell,\alpha} \bigl(t_\ell^{m+1}-t_{\ell-1}^{m+1}\bigr),
+\end{align}
+and the overall factor $1/(m+1)$ is irrelevant for the location of the zeros. We therefore collect all moment residuals into a single vector $r(\Delta\tau)\in\mathbb{R}^{3K}$ whose components are
+\begin{align}
+r_{\alpha,m}(\Delta\tau) = \sum_{\ell=1}^L s_{\ell,\alpha}
+\bigl(t_\ell^{m+1}-t_{\ell-1}^{m+1}\bigr), \qquad \alpha\in\{x,y,z\}, \quad m=0,\dots,K-1,
+\end{align}
+and minimize the squared norm
+\begin{align}
+\Phi(\Delta\tau)
+= \sum_{\alpha,m} \bigl|r_{\alpha,m}(\Delta\tau)\bigr|^2,
+\label{moment-cost-appendix}
+\end{align}
+subject to $\Delta\tau_\ell>0$ and $\sum_\ell \Delta\tau_\ell=1$. Up to an overall constant, the objective \eqref{moment-cost-appendix} is equivalent to the cost function defined in \eqref{moment-cost-main} of the main text.
+
+To enforce the simplex constraint, we parameterize the intervals by an unconstrained vector $\theta\in\mathbb{R}^L$ via a softmax map,
+\begin{align}
+\Delta\tau_\ell(\theta) = \frac{e^{\theta_\ell}}{\sum_{j=1}^L e^{\theta_j}}, \qquad \ell=1,\dots,L,
+\end{align}
+and treat $r(\theta):=r(\Delta\tau(\theta))$ as a nonlinear map $\mathbb{R}^L\to\mathbb{R}^{3K}$. The optimization problem is then formulated as a nonlinear least-squares problem for $\theta$, which we solve with a standard (trust-region reflective) algorithm. Specifically, we use the \texttt{least\_squares} function from \textsc{SciPy}. We use stopping tolerances on the function value, step size, and gradient ($\texttt{ftol} = \texttt{xtol} = \texttt{gtol} = 10^{-15}$) and allow up to $\texttt{max\_nfev}=10^5 := N_{\mathrm {fev}}$ function evaluations per run. %We make our code publicly available in \cite{}. 
+
+For a given order $K$, the nonlinear least-squares problem has $3K+1$ variables and $3K$ residuals. Each evaluation of the moment residual vector $r(\theta)$ costs $\mathcal O(K^2)$ operations, and the trust-region reflective solver uses at most $N_{\mathrm{fev}}$ function evaluations per run. The total classical computational cost therefore scales as $\mathcal O (N_{\mathrm{fev}} K^2)$. In general, if one chooses to apply the same numerical optimization to a DD sequence constructed from a decoupling group $\mathcal{G}$ with $\mathcal O(|\mathcal{G}|K)$ segments, the classical computational cost scales as $\mathcal{O} \bigl(N_{\mathrm{fev}} (|\mathcal{G}|K)^2\bigr)$.
+
+\begin{figure}[t!]
+    \centering
+    \includegraphics[width=1\linewidth]{QDD_comparison.pdf}
+        \caption{Comparison between our order-$K$ decoupling sequence and QDD in the same single-qubit model used in the main text with $\beta=1$ and $J=10^{-5}$. The plot shows the trace-distance error between the actual and ideal system states as a function of total evolution time $T$.}
+    \label{fig:qdd_comparison}
+\end{figure}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=1\textwidth]{DD_QDD_comparison_10_vs_9.pdf}
+  \caption{Comparison between our DD sequences and QDD for the single-qubit general decoherence model. We show the average trace distance error of the reduced system state versus $T$ for several small coupling strengths $J$, comparing our $K=3$ DD (10 pulses) with QDD at $K_{\rm QDD}=2$ (8 pulses). Each data point is averaged over 100 random initial product states.}
+  \label{fig:QDD_comparison_SM}
+\end{figure*}
+
+
+
+\subsection{Comparison with QDD: additional simulations}\label{QDD_comparison}
+In the main text, we benchmarked our construction against Quadratic Dynamical Decoupling (QDD) \cite{west2010near}. QDD is obtained by nesting two single-axis Uhrig sequences along orthogonal control axes (here taken to be $X$ and $Z$), and suppresses arbitrary single-qubit noise to order $K_{\rm QDD}$ using at most $(K_{\rm QDD}+1)^2$ pulses. QDD is widely considered to be (nearly) optimal for suppressing single-qubit noise.
+
+In this section, we provide additional simulations on the comparison for various orders $K$. We use the same numerical setup as the numerical section in the main text, with the weak-coupling parameters fixed to $\beta = 1$ and $J = 10^{-5}$. We choose the initial state $\ket{+}$ for both the system and the bath, evolve under the noisy dynamics with a given DD sequence, and compute the trace distance between the reduced system state and the ideal state obtained in the absence of system-bath coupling. This error is plotted as a function of the total evolution time $T$. Figure \ref{fig:qdd_comparison} shows results for $K=K_{\rm QDD} =1,2,3,4$. Our DD sequence achieves the expected error scaling using only $3K(+1)$ pulses, compared to $(K_{\rm QDD}+1)^2$ pulses for QDD. 
+
+{Finally, in addition to the comparisons presented in the main text (Fig.~\ref{fig:QDD_comparison_main}), we benchmark performance at a comparable resource budget by comparing our sequence ($K=3$, 10 pulses) with a QDD sequence of similar pulse count ($K_{\rm QDD} = 2$, 8 pulses) under the same setup. Although our protocol uses two additional pulses, our protocol achieves lower trace distance across all tested ranges of $T$ and $J$, as shown in Fig.~\ref{fig:QDD_comparison_SM}.}
+
+\subsection{Extended data of optimized pulse timings and effect of imprecise pulse timing}
+
+\begin{table}[h]
+  \caption{Normalized segment lengths obtained by minimizing $\Phi(\Delta\tau)$.
+  The pulse sequence is $X \to Z \to X \to Z \cdots$.
+  Values are shown to 15 decimal places.}
+  \label{optim_SM}
+  {\renewcommand{\arraystretch}{1.2}
+  \begin{ruledtabular}
+  \begin{tabular}{@{}c l@{}}
+    $K$ & $\{\Delta\tau_i\}_{i=1}^{L}$ \\
+    \colrule
+
+    % -------------------- K = 1 --------------------
+    \parbox[t]{1.6em}{\centering 1} &
+    \parbox[t]{0.72\linewidth}{\raggedright
+      [0.250000000000000, 0.250000000000000, 0.250000000000000, 0.250000000000000]\par} \\
+
+    % -------------------- K = 2 --------------------
+    \parbox[t]{1.6em}{\centering 2} &
+    \parbox[t]{0.72\linewidth}{\raggedright
+      [0.078464834591372, 0.124999999999999, 0.171535165408626,
+       0.250000000000001, 0.171535165408628, 0.125000000000001,
+       0.078464834591374]\par} \\
+
+    % -------------------- K = 3 --------------------
+    \parbox[t]{1.6em}{\centering 3} &
+    \parbox[t]{0.72\linewidth}{\raggedright
+      [0.032292826653268, 0.063198676159276, 0.098322279339589,
+       0.151677720660432, 0.154508497187470, 0.154508497187474,
+       0.151677720660411, 0.098322279339567, 0.063198676159263,
+       0.032292826653251]\par} \\
+
+    % -------------------- K = 4 --------------------
+    \parbox[t]{1.6em}{\centering 4} &
+    \parbox[t]{0.72\linewidth}{\raggedright
+      [0.015740558567996, 0.034840993778921, 0.058326727422055,
+       0.092639337921122, 0.109259441431874, 0.122519668299637,
+       0.133346545155644, 0.122519668299808, 0.109259441431969,
+       0.092639337921442, 0.058326727422301, 0.034840993779070,
+       0.015740558568160]\par} \\
+
+    % -------------------- K = 5 --------------------
+    \parbox[t]{1.6em}{\centering 5} &
+    \parbox[t]{0.72\linewidth}{\raggedright
+      [0.008599239338160, 0.020714620114750, 0.036488791784096,
+       0.059197348763041, 0.075300583772990, 0.089748095447975,
+       0.103048492653219, 0.106902828125843, 0.106902828125842,
+       0.103048492653202, 0.089748095447950, 0.075300583772968,
+       0.059197348763007, 0.036488791784073, 0.020714620114735,
+       0.008599239338148]\par} \\
+
+    % -------------------- K = 6 --------------------
+    \parbox[t]{1.6em}{\centering 6} &
+    \parbox[t]{0.72\linewidth}{\raggedright
+      [0.005099840472689, 0.013081296294727, 0.023951104697432,
+       0.039541779209467, 0.052702696284812, 0.065297618986759,
+       0.077549425157617, 0.085458220790868, 0.090696933388149,
+       0.093242169437664, 0.090696933387990, 0.085458220790698,
+       0.077549425157258, 0.065297618986355, 0.052702696284446,
+       0.039541779208967, 0.023951104697093, 0.013081296294494,
+       0.005099840472515]\par} \\
+
+    % -------------------- K = 7 --------------------
+    \parbox[t]{1.6em}{\centering 7} &
+    \parbox[t]{0.72\linewidth}{\raggedright
+      [0.003218107155529, 0.008668617548996, 0.016370484427467,
+       0.027437910209365, 0.037772854809786, 0.048100983157502,
+       0.058499818469824, 0.066844362503103, 0.073589329135886,
+       0.078650108193099, 0.080847424390996, 0.080847424390950,
+       0.078650108192911, 0.073589329135586, 0.066844362502754,
+       0.058499818469383, 0.048100983157064, 0.037772854809394,
+       0.027437910208959, 0.016370484427200, 0.008668617548824,
+       0.003218107155422]\par} \\
+
+    % -------------------- K = 8 --------------------
+    \parbox[t]{1.6em}{\centering 8} &
+    \parbox[t]{0.72\linewidth}{\raggedright
+      [0.002131868452877, 0.005973589234768, 0.011573393450091,
+       0.019658348833883, 0.027726790026254, 0.036051120042435,
+       0.044640380218587, 0.052270651341861, 0.059000709140531,
+       0.064723118015122, 0.068786226300013, 0.071323172469493,
+       0.072281264701016, 0.071323172476857, 0.068786226312206,
+       0.064723118034568, 0.059000709164710, 0.052270651368313,
+       0.044640380249883, 0.036051120072752, 0.027726790054342,
+       0.019658348862506, 0.011573393469221, 0.005973589247443,
+       0.002131868460270]\par} \\
+
+  \end{tabular}
+  \end{ruledtabular}}
+\end{table}
+
+%In Table \ref{optim_SM}, we provide more precise values of the pulse intervals reported in Table \ref{optim} of the main text, and show the results up to $K=8$.
+
+In Table \ref{optim_SM}, we provide precise values of the pulse intervals up to $K=8$.
+
+In practice, the pulse timings of the sequence shown in Table \ref{optim_SM} may not be implemented exactly, but can include some perturbations. Let $0=\tau_0<\tau_1<\cdots<\tau_L=1$ be the ideal (normalized) pulse times, and model the implemented times as
+\begin{align}
+\tilde{\tau}_k = \tau_k + \delta \tau_k, \qquad |\delta \tau_k| \le \varepsilon,
+\end{align}
+where $\varepsilon$ describes the timing precision.
+
+In physical time $t\in[0,T]$ the ideal pulses are applied at $t_k=\tau_k T$, and the corresponding toggling-frame Hamiltonian $\widetilde H(t)$ is piecewise constant, changing only at the switching times. With timing errors the pulses are applied at $\tilde t_k=\tilde\tau_k T$, giving an implemented Hamiltonian $\widetilde H_\varepsilon(t)$. A straightforward calculation then yields
+\begin{align}
+\|\widetilde U_\varepsilon(T)-\widetilde U(T)\| \le \int_0^T \|\widetilde H_\varepsilon(t)-\widetilde H(t)\|dt = \mathcal O(J\varepsilon LT),
+\end{align}
+where $\widetilde U(T)$ and $\widetilde U_\varepsilon(T)$ denote the ideal and implemented evolution operators in the toggling frame. This argument only uses the piecewise-constant structure of the control, and therefore applies generically to dynamical decoupling sequences. 
+
+To check this, we perform numerical simulations (with the same setups as in Section \ref{QDD_comparison}), but now truncate the decimal digits of the optimized pulse timings in Table \ref{optim_SM}, as well as for QDD. For fixed $J$, $K$, and a given number $d$ of kept decimal digits, we vary $T$. A simple estimate suggests that the crossover time $T_c$ at which the truncated sequence starts to deviate from the ideal (full-precision) error curve is determined by
+\begin{align}
+J T_c^{K+1} \sim J \varepsilon L T_c,
+\end{align}
+where $L$ is the number of pulses and $\varepsilon$ is the typical timing error induced by truncation. This gives
+\begin{align}
+T_c \sim (\varepsilon L)^{1/K},
+\end{align}
+so that if $\varepsilon$ scales as $10^{-d}$, we expect $T_c \propto 10^{-d/K}$. This scaling behavior is consistent with the numerical results shown in Figs.~\ref{fig:trunc_DD} and \ref{fig:trunc_QDD}, where the deviation point between the truncated and ideal curves moves systematically as the number of retained digits is increased.
+
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.95\textwidth]{trunc_DD.pdf}
+  \caption{Error vs. $T$ for our DD sequence with various digit truncations.}
+  \label{fig:trunc_DD}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.95\textwidth]{trunc_QDD.pdf}
+  \caption{Same analysis as Fig.~\ref{fig:trunc_DD} for QDD, showing consistent $T_c$ behavior.}
+  \label{fig:trunc_QDD}
+\end{figure}
+
+\end{document}

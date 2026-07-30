@@ -1,0 +1,451 @@
+In this section, we formally prove~\Cref{thm:bures-dist-tomography-intro}, that our debiased Keyl's estimator can learn a rank-$r$ quantum state to Bures distance $\epsilon$, using $O(rd/\epsilon^2)$ copies of $\rho$. Equivalently, $O(rd/\delta)$ samples suffice to learn to infidelity error $\delta$. This matches the lower bound proven in \cite{Yue23}.
+
+This section is structured as follows.
+\begin{enumerate}
+    \item As a warm-up, we present in~\Cref{sec:full-rank-bures} a simpler argument that shows how to learn a full-rank quantum state $\rho$ to Bures distance $\epsilon$ using $O(d^2/\epsilon^2)$ copies.
+    \item The complete argument for rank-$r$ states appears in~\Cref{sec:low-rank-bures}.
+    \item As a further application of our Bures distance tomography result, we present in~\Cref{sec:learning-bipartite} an algorithm for learning a bipartite pure state $\ket{\psi}_{AB}$ with Schmidt rank $r$ using $O( r (d_A +d_B)/\epsilon^2)$ copies of $\ket{\psi}_{AB}$. 
+\end{enumerate}
+
+Let us now make a couple of remarks that will be useful in multiple subsections below. First, we will use the Bures $\chi^2$-divergence to bound the Bures distance, both of which are unitarily invariant. Following~\Cref{rem:unitary-invariance}, we will therefore assume throughout this section, without loss of generality, that the state we are trying to learn $\rho$ is diagonal with sorted eigenvalues $\alpha = (\alpha_1, \dots, \alpha_d)$. Second, we will use the following lemma to upper bound the expectation of the square of the entries of $\widehat{\brho}$.
+
+\begin{lemma}
+    \label{lem:expectation-of-products-of-entries}
+    Given a rank-$r$ diagonal mixed state $\rho \in \C^{d \times d}$ with eigenvalues $\alpha_1, \dots, \alpha_d$, let $\widehat{\brho}$ be the output of the debiased Keyl's algorithm on $\rho^{\otimes n}$. Then
+    \begin{equation*}
+    \E\big[|\widehat{\brho}_{ij}|^2\big] \leq |\rho_{ij}|^2 + \frac{\alpha_i + \alpha_j}{n} + \frac{r}{n^2}.
+    \end{equation*}
+\end{lemma}
+
+\begin{proof}
+    Using the fact that $\widehat{\brho}$ is Hermitian, we write
+    \begin{equation*}
+    \E\big[|\widehat{\brho}_{ij}|^2\big]
+        = \E[\widehat{\brho}_{ij} \cdot \widehat{\brho}_{ji}]
+        = \E\big[\bra{i}\widehat{\brho} \ket{j} \cdot \bra{j}\widehat{\brho} \ket{i}\big]
+        = \bra{ij} \cdot \E [\widehat{\brho}\otimes \widehat{\brho}] \cdot \ket{ji}.
+    \end{equation*}
+    We use our second moment result from~\Cref{thm:var} to deduce that $\E|\widehat{\brho}_{ij}|^2$ is equal to
+    \begin{align*}
+        &= \frac{n-1}{n} \bra{ij} \rho \otimes \rho \ket{ji} + \frac{1}{n} \bra{ij}\left( \rho \otimes I + I \otimes \rho \right)\cdot \swap \ket{ji} + \frac{\E[\ell(\blambda)]}{n^2} \cdot \bra{ij}\swap \ket{ji} - \bra{ij}\mathrm{Lower}_{\rho} \ket{ji} \\
+        &= \frac{n-1}{n} \cdot \left|\rho_{ij}\right|^2 + \frac{1}{n}\cdot \bra{ij}\left( \rho \otimes I + I \otimes \rho \right) \ket{ij} + \frac{\E[\ell(\blambda)]}{n^2} - \bra{ij}\mathrm{Lower}_{\rho} \ket{ji} \\
+        &\leq \left|\rho_{ij}\right|^2 + \frac{1}{n}\left( \rho_{ii} + \rho_{jj} \right) + \frac{\E[\ell(\blambda)]}{n^2} \\
+        &\leq \left|\rho_{ij}\right|^2 + \frac{\alpha_i + \alpha_j}{n} + \frac{r}{n^2} \tag{Because $\ell(\blambda) \leq r$ when $\rho$ is rank $r$}.
+    \end{align*}
+    The first inequality follows from our characterization of $\mathrm{Lower}_{\rho}$: we can expand $\bra{ij}\cdot \mathrm{Lower}_{\rho} \cdot \ket{ji}$ as a positive linear combination of terms of the form
+    \begin{equation*}
+        \bra{ij} \cdot (P \otimes P) \cdot \swap \ket{ji} = \bra{ij} \cdot (P \otimes P)\cdot \ket{ij} = P_{ii} \cdot P_{jj} \geq 0,
+    \end{equation*}
+    where the last step uses the fact that $P$ is positive semidefinite.
+\end{proof}
+
+%\jack{I think here might be a good place to describe the challenges of learning in Bures distance, and why this section necessitates going beyond the DKA estimator. See point 1 in the next subsection}
+
+In contrast to learning in trace distance, the Bures distance introduces additional challenges that we have to overcome in the following subsections:
+\begin{enumerate}
+    \item The first one is that our debiased Keyl's algorithm can return a matrix $\widehat{\brho}$ with negative eigenvalues. Since the definition of the Bures distance involves the square root of matrices, it is not well-defined for an estimator that is not positive semidefinite.
+    \item The second challenge arises because we use~\Cref{lem:bures-leq-chi} to upper bound the Bures distance by the Bures $\chi^2$-divergence, which is sensitive %\angelos{rewrite?} 
+    to the small eigenvalues of $\rho$. Thus, we would like to make sure that the eigenvalues of $\rho$ are large enough to obtain a useful bound on the Bures $\chi^2$-divergence.
+\end{enumerate}
+To deal with these challenges that are specific to the Bures distance, we will use two modified estimators in~\Cref{sec:full-rank-bures,sec:low-rank-bures} that go beyond our debiased Keyl's estimator.
+
+\subsection{Full-rank tomography}
+\label{sec:full-rank-bures}
+
+%\jack{Reading this subsection, I feel like the introduction should be reorganized to give a slightly more cohesive explanation as to what we will do below. We could do something like: 
+% \begin{enumerate}
+%     \item Lay out the issues of using the DKA directly (perhaps done in the intro to the entire section). These are: the DKA might return a non-psd matrix; even if it does, the eigenvalues of $\rho$ should be large enough for us to use the Bures chi-squared bound. 
+%     \item Explain the overall fix: we depolarize with noise $C \cdot d^2/n$, and learn an estimate of the depolarized state. Mention that we will show that for $n = \Theta(d^2/\epsilon^2)$, which we need to get a good estimate for DKA anyway, the depolarized version is $O(\epsilon)$ away, so that if we can learn $\rho'$ to good Bures distance, we're done. 
+%     \item Lemma 5.2 will show that there exists some $C$ such that the eigenvalues of the estimate are all nonnegative with high probability. Moreover, the eigenvalues will be large enough so that we can bound the Bures chi-squared distance. 
+%     \item Theorem 5.3 will piece everything together. 
+% \end{enumerate}
+% }
+
+The main result of this section is an algorithm for learning a mixed state $\rho$ to Bures distance $\epsilon$ using $O(d^2/\epsilon^2)$ copies. We deal with the second challenge of learning in Bures distance, that is, when $\rho$ has some eigenvalues which are too small, by first applying the depolarizing channel to each copy of $\rho$ with noise rate $C \cdot \frac{d^2}{n}$, where $C$ is a constant that we will choose later. That is, we obtain copies of the regularized state
+\begin{equation*}
+    \rho' \coloneq \bigg(1 - C\cdot \frac{d^2}{n}\bigg)\cdot \rho + C\cdot \frac{d^2}{n}\cdot \frac{I}{d}.
+\end{equation*}
+Note that we will ultimately take $n = \Theta(d^2/\epsilon^2)$ large enough so that the above procedure is well-defined (i.e., the noise rate does not exceed $1$). The depolarizing noise implies that each eigenvalue of $\rho'$ is at least $C \cdot \frac{d^2}{n} \cdot \frac{1}{d} = C \cdot \frac{d}{n}$, and as we will see, our Bures $\chi^2$-divergence argument does not have to deal with eigenvalues that are too small.
+
+We will show that when the number of samples is $n = \Theta(d^2/\epsilon^2)$, the original $\rho$ and depolarized state $\rho'$ are $O(\epsilon)$-close in Bures distance. Thus, we will use the debiased Keyl's algorithm to produce an estimate $\widehat{\brho}$ that is $O(\epsilon)$-close to $\rho'$ in Bures distance, and it will also be a good estimate for the original state $\rho$.
+
+In addition, we will show that the regularized state also deals with the first challenge of learning in the Bures distance, which is the negative eigenvalues of the estimator. In particular, we show in~\Cref{lem:bures-estimator-psd} that there exists a constant $C$ such that the eigenvalues of the estimate $\widehat{\brho}$ are all non-negative with high probability.
+
+
+\begin{lemma}
+    \label{lem:bures-estimator-psd}
+    Let $\rho'$ be a diagonal mixed state with sorted eigenvalues $\alpha_1', \dots, \alpha_d'$, and $\widehat{\brho}$ be the output of the debiased Keyl's algorithm when run on $(\rho')^{\otimes n}$. There exists a constant $C$ such that, if the eigenvalues of $\rho'$ are all at least $C\cdot d/n$, then $\widehat{\brho}$ is a positive semidefinite matrix with high probability.
+\end{lemma}
+
+\begin{proof}
+    Recall that $\widehat{\brho} = \bU\cdot \widehat{\balpha} \cdot \bU^{\dagger}$, where $\widehat{\balpha}$ is obtained by performing the Young diagram box donation procedure on $\blambda$ and normalizing by $n$. Then the smallest eigenvalue of $\widehat{\brho}$ is lower bounded by
+    \begin{equation}
+        \label{eq:smallest-eigval-bures}
+        \widehat{\balpha}_d \geq \frac{\blambda_d - d}{n}.
+    \end{equation}
+
+    Our goal is to show that $\widehat{\balpha}_d$ is non-negative. For this, we will need to understand the distribution of $\blambda$ when drawn from $\mathrm{SW}^n(\alpha')$. Theorems 1.4 and 1.5 of~\cite{OW17a} give bounds on the first and second moments of $\blambda_k$ respectively. In particular, for $k \in [d]$ and $\nu_k \coloneq \min\{1, \alpha_k'd\}$, the first moment of $\blambda_k$ satisfies
+    \begin{equation}
+        \label{eq:first-moment-blambda}
+        \alpha_k' n - 2\sqrt{\nu_kn} \leq \E_{\blambda \sim \mathrm{SW}^n(\alpha')} [\blambda_k] \leq \alpha_k'n + 2\sqrt{\nu_kn},
+    \end{equation}
+    and the second moment of $\blambda_k$ satisfies
+    \begin{equation}
+        \label{eq:second-moment-blambda}
+        \E_{\blambda \sim \mathrm{SW}^n(\alpha')} \big[(\blambda_k - \alpha_k'n)^2 \big]\leq O(\nu_kn).
+    \end{equation}
+    We can bound the variance of $\blambda_d$ using~\Cref{eq:first-moment-blambda,eq:second-moment-blambda}:
+    \begin{align*}
+        \Var[\blambda_d]
+        &= \E_{\blambda} \big[(\blambda_d - \E_{\blambda} [\blambda_d])^2\big] = \E_{\blambda} \big[\big( (\blambda_d - \alpha_d'n) + (\alpha_d'n - \E_{\blambda} [\blambda_d])\big)^2\big] \\
+        &\leq \E_{\blambda} \big[ 2(\blambda_d - \alpha_d'n)^2 + 2 (\alpha_d'n - \E_{\blambda} [\blambda_d])^2\big] \leq O(\nu_dn). \tag{Cauchy-Schwarz}
+    \end{align*}
+    Now we will use the fact that $\nu_d \leq \alpha_d'd$ to deduce that
+    \begin{equation*}
+        \E_{\blambda \sim \mathrm{SW}^n(\alpha')} [\blambda_d]\geq \alpha_d' n - 2\sqrt{\alpha_d'dn},
+        \qquad
+        \Var[\blambda_d] \leq O(\alpha_d'dn).
+    \end{equation*}
+    %\jack{I'm not a big fan of the formatting above. Could we maybe space the two out? Or on two mathmode lines? Or maybe even variance in-line?}
+    So, Chebyshev's inequality says that with high probability, $\blambda_d$ is within $O(\sqrt{\Var[\blambda_d]}) \leq O(\sqrt{\alpha_d' dn})$ of its expectation. In particular, there exists a constant $C'$ such that, with high probability,
+    \begin{equation*}
+        \blambda_d \geq \alpha_d'n - C'\sqrt{\alpha_d'nd}.
+    \end{equation*}
+    Therefore, from~\Cref{eq:smallest-eigval-bures}, it suffices to show that we can pick our $C$ large enough so that
+    \begin{equation*}
+        \alpha_d'n - C'\sqrt{\alpha_d'nd} - d \geq 0.
+    \end{equation*}
+    From the AM-GM inequality, $C'\sqrt{\alpha_d'nd} \leq \frac{1}{2}\alpha_d'n + \frac{1}{2}(C')^2d$, and thus it suffices to show that
+    \begin{equation*}
+        \frac{1}{2} \alpha_d'n - \left(\frac{1}{2}(C')^2 + 1\right)d \geq 0.
+    \end{equation*}
+    Setting $C$ to be a constant at least $(C')^2 + 2$, and recalling that $\alpha_d' \geq C\cdot \frac{d}{n}$, we conclude that
+    \begin{equation*}
+        \frac{1}{2} \alpha_d'n - \left(\frac{1}{2}(C')^2 + 1\right) d 
+        \geq \left(\frac{1}{2}C - \frac{1}{2}(C')^2 - 1\right) d \geq 0. \qedhere
+    \end{equation*}
+\end{proof}
+
+We are now ready to prove the main result of this subsection: that $\widehat{\brho}$ is a good estimator for $\rho$ in Bures distance.
+\begin{theorem}[Bures distance tomography]
+\label{thm:full-rank-bures-dist-tomography-main}
+    Given a mixed state $\rho \in \C^{d \times d}$,
+    $n = O(d^2/\epsilon^2)$ samples suffice to output an estimator $\widehat{\brho}$ such that $\mathrm{D}_{\mathrm{B}}(\rho, \widehat{\brho})\leq \epsilon$ with high probability.
+\end{theorem}
+
+\begin{proof}
+    Let $C$ be the constant from the statement of~\Cref{lem:bures-estimator-psd}, and let $\rho'$ be the state we obtain when we apply the depolarizing channel with noise rate $C\cdot d^2/n$ to $\rho$:
+    \begin{equation*}
+        \rho' \coloneq \Big(1 - C\cdot \frac{d^2}{n}\Big)\cdot \rho + C\cdot \frac{d^2}{n}\cdot \frac{I}{d}.
+    \end{equation*}
+    We will take $n \geq C\cdot d^2/\epsilon^2$, and thus the noise rate does not exceed $1$. We will denote the eigenvalues of $\rho'$ by $\alpha_1', \dots, \alpha_d'$, and observe that the smallest eigenvalue of $\rho'$ is at least $C\cdot d^2/n\cdot 1/d = C\cdot d/n$. On the other hand, this regularized state $\rho'$ is still $O(\epsilon)$-close to $\rho$ in Bures distance, since
+    \begin{equation*}
+        \frac{1}{2} \DBur^2(\rho, \rho') \leq \dtr(\rho, \rho') = \frac{1}{2} \norm{\rho - \rho'}_1 \leq \frac{1}{2} \norm{C\cdot d^2/n\cdot \rho}_1 + \frac{1}{2} \norm{C\cdot d^2/n \cdot I/d}_1 = O(d^2/n) = O(\epsilon^2).
+    \end{equation*}
+    As a result, it suffices to learn $\rho'$ up to $O(\epsilon)$ error instead of $\rho$. From~\Cref{lem:bures-estimator-psd}, we know that running the debiased Keyl's algorithm on $(\rho')^{\otimes n}$ will produce an estimator $\widehat{\brho}$ that is positive semidefinite with high probability. Hence the Bures distance between $\widehat{\brho}$ and $\rho'$ is well defined, and can be upper bounded by
+    \begin{equation}
+        \label{eq:bures-dummy-1}
+        \E\big[\DBur(\widehat{\brho}, \rho')\big] \leq \E\Big[\sqrt{\dchi(\widehat{\brho} \, \| \,\rho')}\,\Big] \leq \sqrt{\E\big[\dchi( \widehat{\brho}\, \| \,\rho')\big]}.
+    \end{equation}
+    The right-hand side of the above equation  becomes:
+    \begin{equation}
+        \label{eq:chi-1}
+        \E \big[\dchi(\widehat{\brho} \, \| \, \rho')\big]
+        = \sum_{i,j=1}^d \frac{2}{\alpha_i' + \alpha_j'} \cdot \E \big[|\widehat{\brho}_{ij} - \rho_{ij}'|^2\big]
+        = \sum_{i,j=1}^d \frac{2}{\alpha_i' + \alpha_j'} \cdot \left(\E \big[|\widehat{\brho}_{ij}|^2\big] - |\rho_{ij}'|^2\right).
+    \end{equation}
+    Let us consider the term corresponding to a fixed pair $(i, j)$:
+    \begin{align*}
+        \frac{2}{\alpha_i' + \alpha_j'} \cdot \left(\E \big[|\widehat{\brho}_{ij}|^2\big] - |\rho_{ij}'|^2\right)
+        &\leq \frac{2}{\alpha_i' + \alpha_j'}\cdot \left(\frac{ \alpha_i' + \alpha_j'}{n} + \frac{d}{n^2} \right) \tag{\Cref{lem:expectation-of-products-of-entries}} \\
+        & \leq  \frac{2}{n} + O\left(\frac{1}{n}\right)
+        = O\left(\frac{1}{n}\right) \tag{$\alpha_i', \alpha_j' \geq \Omega(d/n) \implies \alpha_i' + \alpha_j' \geq \Omega(d/n)$}.
+    \end{align*}
+    \Cref{eq:chi-1} has a total of $d^2$ terms, each of which is at most $O\left(\frac{1}{n}\right)$ in expectation. We conclude that
+    \begin{equation*}
+        \E \big[\dchi(\widehat{\brho} \, \| \, \rho')\big]
+        = \sum_{i,j=1}^d \frac{2}{\alpha_i' + \alpha_j'} \cdot \left(\E \big[|\widehat{\brho}_{ij}|^2\big] - |\rho_{ij}'|^2\right) \leq O\left(\frac{d^2}{n}\right).
+    \end{equation*}
+
+    From our choice of $n \geq C\cdot d^2/\epsilon^2 = \Theta(d^2/\epsilon^2)$ sufficiently large, it holds that $C\cdot d^2/n = O(\epsilon^2)$, and $\E\big[\dchi(\widehat{\brho} \, \| \,   \rho')\big] \leq O(\epsilon^2)$.
+    We conclude from~\Cref{eq:bures-dummy-1} that with high probability:
+    \begin{equation*}
+        \E\big[\DBur(\rho, \widehat{\brho})\big] \leq \DBur(\rho, \rho') + \E\big[\DBur(\rho', \widehat{\brho})\big] \leq O(\epsilon).
+    \end{equation*}
+    The theorem statement follows by reducing $\epsilon$ by a constant factor, and applying Markov's inequality to deduce that $\DBur(\rho, \widehat{\brho}) \leq \epsilon$ with high probability.
+\end{proof}
+
+ 
+% We rely on a slight variant of the debiased Keyl's algorithm in order to handle the case when the state $\rho$ is poorly conditioned (i.e.\ when it has extremely small eigenvalues).
+% To begin, we bound
+% \begin{equation*}
+%     \E[\mathrm{D}_{\mathrm{B}}(\rho, \widehat{\brho})]
+%     \leq \E[\sqrt{\mathrm{D}_{\chi^2}(\widehat{\brho} \Vert \rho)}]
+%     \leq \sqrt{\E[\mathrm{D}_{\chi^2}(\widehat{\brho} \Vert \rho)]},
+% \end{equation*}
+% where $\mathrm{D}_{\chi^2}(\widehat{\brho} \Vert \rho)$ is the \emph{Bures $\chi^2$-divergence} between $\widehat{\brho}$ and $\rho$. Assuming without loss of generality that $\rho$ is diagonal in the standard basis, i.e.\ $\rho = \sum_{i=1}^d \alpha_i \cdot \ketbra{i}$, we can express the Bures $\chi^2$-divergence as
+% \begin{equation*}
+%     \E[\mathrm{D}_{\chi^2}(\widehat{\brho} \Vert \rho)]
+%     = \E\Big[\sum_{i,j=1}^d \frac{2}{\alpha_i + \alpha_j} \cdot |\widehat{\brho}_{ij} - \rho_{ij}|^2\Big]
+%     = \sum_{i,j=1}^d \frac{2}{\alpha_i + \alpha_j} \cdot \E[|\widehat{\brho}_{ij} - \rho_{ij}|^2].
+% \end{equation*}
+% Now, if $\widehat{\brho}$ is the output of the debiased Keyl's algorithm, then it is an unbiased estimator for $\rho$,
+% and so $\E[|\widehat{\brho}_{ij} - \rho_{ij}|^2]$ is just the variance $\Var[\widehat{\brho}_{ij}]$.
+% To calculate this, we can use our bound on the second moment of $\widehat{\brho}$ from \Cref{thm:var},
+% which allows us to compute the bound $\Var[\widehat{\brho}_{ij}] \leq (\alpha_i + \alpha_j)/n + d/n^2$. Plugging this in above, we have
+% \begin{equation*}
+%     \E[\mathrm{D}_{\chi^2}(\widehat{\brho} \Vert \rho)]
+%     \leq \sum_{i,j=1}^d \frac{2}{\alpha_i + \alpha_j} \cdot \Big(\frac{\alpha_i + \alpha_j}{n} + \frac{d}{n^2}\Big)
+%     = \sum_{i, j=1}^d \Big(\frac{2}{n} + \frac{2d}{(\alpha_i + \alpha_j) n^2}\Big)
+%     \leq \frac{2d^2}{n} + \frac{d^3}{\min_i \{\alpha_i\} \cdot n^2}.
+% \end{equation*}
+% If we know that $\rho$ is well-conditioned
+% so that each $\alpha_i \geq d/n$,
+% then we can bound this final expression by $3d^2/n$,
+% which is $O(\epsilon^2)$ when $n = O(d^2/\epsilon^2)$.
+% This implies a bound of $O(\epsilon)$ on $\E[\mathrm{D}_{\mathrm{B}}(\rho, \widehat{\brho})]$, as desired.
+% To ensure that $\rho$ is sufficiently well-conditioned, we can always apply the depolarizing channel to each copy of $\rho$ with noise rate $d^2/n$ prior to running the debiased Keyl's algorithm in order to prepare identical copies of the state
+% \begin{equation*}
+%     \rho' = \Big(1 - \frac{d^2}{n}\Big) \cdot \rho + \frac{d^2}{n} \cdot \frac{I}{d},
+% \end{equation*}
+% which has all eigenvalues at least $d/n$.
+% We show that this $\rho'$ is still close enough to $\rho$ that it suffices to learn $\rho'$ instead of $\rho$.
+% One final wrinkle in this proof is that $\mathrm{D}_{\mathrm{B}}(\rho, \widehat{\brho})$ is only well-defined with $\widehat{\brho}$ is positive semi-definite, but the debiased Keyl's algorithm in general can output states with negative eigenvalues.
+% However, we show that because $\rho'$ is sufficiently well-conditioned and we are using $n = O(d^2/\epsilon^2)$ copies, 
+% the estimator $\widehat{\brho}$ is actually an actual density matrix (and is therefore positive semidefinite) with high probability.
+
+\subsection{Low-rank tomography}
+\label{sec:low-rank-bures}
+
+The main result of this section is an algorithm for learning a mixed state of rank $r$ to Bures distance $\epsilon$ using $O(rd/\epsilon^2)$ copies.
+
+
+\begin{theorem}
+    \label{thm:bures-dist-tomography-main}
+    Given a rank $r$ mixed state $\rho \in \mathbb{C}^{d \times d}$, $n = O(rd/\epsilon^2)$ samples suffice to output an estimator $\widetilde{\brho}$ such that $\mathrm{D}_{\mathrm{B}}(\rho, \widetilde{\brho})\leq \epsilon$ with high probability.
+\end{theorem}
+
+Recall the first challenge of learning in the Bures distance, which is the fact that $\widehat{\brho}$ is not necessarily a positive semidefinite estimator. In the full rank case of the previous subsection, we dealt with this challenge by applying a particular depolarizing channel to each copy of our input state $\rho$ to obtain copies of the regularized state $\rho'$. We then showed that the debiased Keyl's algorithm on $(\rho')^{\otimes n}$ will output a positive semidefinite estimator $\widehat{\brho}$ with high probability, as long as the eigenvalues of $\rho'$ are sufficiently large.
+
+In the low rank case that we consider now, the number of samples does not suffice for this argument to succeed. Instead, we will execute our debiased Keyl's algorithm on the copies of the original state $\rho^{\otimes n}$ to produce $\widehat{\brho}$, shift its eigenvalues by $r/n$, and renormalize:
+\begin{equation*}
+    \widetilde{\brho} \coloneq \frac{n}{n + rd}\left(\widehat{\brho} + \frac{r}{n} \cdot I\right).
+\end{equation*}
+Since the smallest eigenvalue of $\widehat{\brho}$ is at least $-\ell(\blambda)/n \geq -r/n$, the resulting state $\widetilde{\brho}$ is positive semidefinite and will serve as our low-rank estimator for the Bures distance.
+
+
+We deal with the second challenge of learning in the Bures distance, which is sensitivity of the Bures $\chi^2$-divergence on the small eigenvalues of $\rho$, by following a strategy similar to the one Flammia and O'Donnell use in~\cite[Corollary 3.20]{FO24} to analyze their Bures distance estimator. In particular, we will bound the Bures $\chi^2$-divergence between $\widetilde{\brho}$ and $\rho$ when restricted to the large eigenvalues of $\rho$. We then show that the small eigenvalues of $\rho$ do not contribute much more to the Bures distance.
+
+To define the restriction of a state to a subset of eigenvalues, we introduce the following notation, which appears in~\cite[Notation 2.1]{FO24}.
+
+\begin{notation}
+    Let $\sigma \in \C^{d \times d}$ be a matrix, and $R \subseteq [d]$. We define $\sigma[R] \in \C^{|R| \times |R|}$ to be the submatrix of $\sigma$ formed by the rows and columns in $R$.
+\end{notation}
+
+Note that when $\sigma$ is a quantum state, $\sigma[R]$ may have trace less than one, but by Cauchy's interlacing theorem below, it still holds that every eigenvalue of $\sigma[R]$ is in $[0, 1]$.
+
+\begin{theorem}[Cauchy's interlacing theorem,~\cite{Fis05}]
+    Let $A \in \C^{d \times d}$ be a Hermitian matrix with eigenvalues $\lambda_1 \leq \dots \leq \lambda_d$, and $R$ be a subset of $[d]$ of size $d-1$. Then the Hermitian matrix $B = A[R] \in \C^{(d-1) \times (d-1)}$ has eigenvalues $\mu_1 \leq \dots \leq \mu_{d-1}$ that satisfy
+    \begin{equation*}
+        \lambda_1 \leq \mu_1 \leq \lambda_2 \leq \dots \leq \lambda_{d-1} \leq \mu_{d-1} \leq \lambda_d.
+    \end{equation*}
+\end{theorem}
+
+Roughly speaking, we will define $R \subseteq [d]$ to be the subset of indices corresponding to the large eigenvalues of $\rho$, and thus the expression
+\begin{equation*}
+    \dchi\big(\widetilde{\brho}[R]  \, \| \, \rho[R]\big) = \sum_{i, j \in R} \frac{2}{\alpha_i + \alpha_j}\cdot |\widetilde{\brho}_{ij} - \rho_{ij}|^2
+\end{equation*}
+will capture the contribution of the large eigenvalues to the Bures $\chi^2$-divergence. Note that this expression is well-defined as long as $\alpha_i > 0$ for each $i \in R$.
+
+In addition, we use $\sigma^{\mathrm{norm}}[R]$ to denote the normalized version of $\sigma[R]$.
+\begin{notation}
+     Let $\sigma \in \C^{d \times d}$ be a quantum state, and $R \subseteq [d]$. Then $\sigma^{\mathrm{norm}}[R] \in \C^{|R| \times |R|}$ is the $|R|$-dimensional quantum state given by
+     \begin{equation*}
+        \sigma^{\mathrm{norm}}[R] \coloneq \frac{\sigma[R]}{\tr(\sigma[R])}.
+    \end{equation*}
+\end{notation}
+
+\begin{notation}
+     For a mixed state $\sigma$ and projector $\Pi$, we use
+    \begin{equation*}
+        \sigma|_\Pi \coloneq \frac{\Pi \cdot \sigma \cdot \Pi}{\tr(\Pi \cdot \sigma)}
+    \end{equation*}
+    to denote the post-measurement state if $\sigma$ is measured with the projective measurement $\{\Pi, I-\Pi\}$ and the outcome $\Pi$ is obtained.
+\end{notation}
+
+Observe that if $\Pi$ is the projector onto the space defined by the subset $R$, then the matrices $\sigma^{\mathrm{norm}}[R]$ and $\sigma|_{\Pi}$ correspond to the same quantum state, with the difference that the latter matrix corresponds to the state that lives in the larger ambient space $\C^{d\times d}$.
+
+\begin{proof}[Proof of~\Cref{thm:bures-dist-tomography-main}]
+    To make sure that our constants work out, we will always set $n \geq 400\cdot rd/\epsilon^2$. Recall that we can assume without loss of generality that $\rho$ is diagonal with eigenvalues $\alpha_1, \dots, \alpha_r, 0, \dots, 0$. We define $R$ to be the subset of indices $i$ such that $\alpha_i \geq \frac{r}{n}$, and $L \coloneq [d] \setminus R$ to be the remaining indices that correspond to eigenvalues less than $\frac{r}{n}$. Given these two subsets, we define the projector $\Pi$ to project onto the eigenvectors of $\rho$ that lie in $R$. That is,
+    \begin{equation*}
+        \Pi = \sum_{i \in R} \ketbra{i}.
+    \end{equation*}
+    Since $L$ is the complement of $R$, the matrix $I-\Pi$ projects onto the eigenvalues that correspond to the subset~$L$.
+
+    We will prove the theorem by using the triangle inequality to write
+    \begin{equation}
+        \label{eq:bures-triangle-ineq}
+        \DBur(\widetilde{\brho}, \rho)
+        \leq \DBur(\widetilde{\brho}, \widetilde{\brho}|_{\Pi})
+        + \DBur(\widetilde{\brho}|_{\Pi}, \rho|_{\Pi}) + \DBur(\rho|_{\Pi}, \rho),
+    \end{equation}
+    and bounding each of the three terms by $O(\epsilon)$ with high probability. We bound the first and third terms using the Gentle Measurement Lemma (\Cref{lem:gentle-measurement}) on $\rho$ and $\widetilde{\brho}$. Recall that the Gentle Measurement Lemma relates the Bures distance between a state $\sigma$ and the post-measurement state $\sigma|_{\Pi}$ with the following trace:
+    \begin{equation*}
+        \big(1 - \frac{1}{2}\DBur(\sigma, \sigma|_\Pi)^2\big)^2
+        = \tr(\Pi \cdot \sigma).
+    \end{equation*}
+
+    For the third term, we note that $L$ is the subset of the eigenvalues of $\rho$ smaller than $\frac{r}{n}$, and since there are at most $r$ nonzero eigenvalues in total, we have
+    \begin{equation*}
+        \tr(\Pi \cdot \rho) = 1 - \sum_{i \not\in R} \alpha_i \geq 1 - \frac{r^2}{n} \geq 1 - \frac{1}{400}\epsilon^2.
+    \end{equation*}
+    For the first term, we bound $\tr(\Pi \cdot \widetilde{\brho})$ by computing the expectation of the diagonal entries of $\widetilde{\brho}$:
+    \begin{equation*}
+        \E[\widetilde{\brho}_{ii}]
+        = \frac{n}{n+rd}\left(\E [\widehat{\brho}_{ii}] + \frac{r}{n}\right)
+        = \frac{n}{n+rd}\left(\alpha_i + \frac{r}{n}\right).
+    \end{equation*}
+    This means that
+    \begin{equation*}
+        \sum_{i \notin R}\E[\widetilde{\brho}_{i i}] = \sum_{i \notin R}\frac{n}{n+rd}\Big(\alpha_i + \frac{r}{n}\Big)
+        \leq \sum_{i \notin R}\frac{n}{n+rd}\cdot \frac{2r}{n} 
+        \leq \frac{n}{n+rd}\cdot \frac{2rd}{n}
+        = \frac{2rd}{n+rd}
+        \leq \frac{2rd}{n} \leq \frac{1}{200}\cdot \epsilon^2.
+    \end{equation*}
+    Since $\widetilde{\brho}$ is positive semidefinite, the random variable $\tr((I - \Pi)\cdot \widetilde{\brho}) = \sum_{i \notin R}\widetilde{\brho}_{ii}$ is nonnegative, and Markov's inequality implies that $\tr((I - \Pi)\cdot \widetilde{\brho}) \leq \frac{1}{2} \cdot \epsilon^2$ with probability at least $0.99$. This implies that $\tr(\Pi \cdot \widetilde{\brho}) \geq 1 - \frac{1}{2} \cdot \epsilon^2$ with high probability. Therefore, for the rest of this proof, we condition on the event that these inequalities hold with high probability. A straightforward application of the Gentle Measurement Lemma implies that
+    \begin{equation}
+        \label{eq:bures-3rd-term}
+        \Big(1 - \frac{1}{2}\DBur^2(\rho|_{\Pi}, \rho)\Big)^2 = 1 - O(\epsilon^2) \implies \DBur^2(\rho|_{\Pi}, \rho) \leq O(\epsilon^2),
+    \end{equation}
+    and
+    \begin{equation}
+        \label{eq:bures-1st-term}
+        \Big(1 - \frac{1}{2}\DBur^2(\widetilde{\brho}, \widetilde{\brho}|_{\Pi})\Big)^2 = 1 - O(\epsilon^2) \implies \DBur^2(\widetilde{\brho}, \widetilde{\brho}|_{\Pi}) \leq O(\epsilon^2).
+    \end{equation}
+    
+    Our argument for bounding the second term of~\Cref{eq:bures-triangle-ineq} will contain several steps. First, we use the second moment expression of the debiased Keyl's estimator to bound the Bures $\chi^2$-divergence between the unnormalized states $\widetilde{\brho}[R]$ and $\rho[R]$. We then use this to deduce a bound on the Bures $\chi^2$-divergence between the normalized states $\widetilde{\brho}^{\mathrm{norm}}[R]$ and $\rho^{\mathrm{norm}}[R]$, which also implies a bound on their Bures distance, by~\Cref{lem:bures-leq-chi}. Finally, we observe that the same bound holds for the Bures distance between $\widetilde{\brho}|_{\Pi}$ and $\rho|_{\Pi}$, since $(\widetilde{\brho}^{\mathrm{norm}}[R], \rho^{\mathrm{norm}}[R])$ and $(\widetilde{\brho}|_{\Pi}, \rho|_{\Pi})$ correspond to the same pair of states, with the difference that the first pair lives in the space spanned by $R$, whereas the second pair lives in the entire ambient space $\C^{d \times d}$. 
+    
+    For the first step, we write
+    \begin{equation}
+        \label{eq:chi-restricted-1}
+        \E \big[\dchi\big(\widehat{\brho}[R] \, \| \, \rho[R]\big)\big]
+        = \sum_{i,j \in R} \frac{2}{\alpha_i + \alpha_j} \cdot \E \big[ |\widehat{\brho}_{ij} - \rho_{ij}|^2 \big]
+        = \sum_{i,j\in R} \frac{2}{\alpha_i + \alpha_j} \cdot \left(\E \big[ |\widehat{\brho}_{ij}|^2\big]  - |\rho_{ij}|^2 \right).
+    \end{equation}
+    Let us consider the term from~\Cref{eq:chi-restricted-1} that corresponds to a fixed pair $(i,j)$:
+    \begin{align*}
+        \frac{2}{\alpha_i + \alpha_j} \cdot \left(\E \big[ | \widehat{\brho}_{ij} |^2 \big] - \left|\rho_{ij}\right|^2\right)
+        &\leq \frac{2}{\alpha_i + \alpha_j}\cdot \left(\frac{ \alpha_i + \alpha_j}{n} + \frac{r}{n^2} \right) \tag{\Cref{lem:expectation-of-products-of-entries}} \\
+        &\leq \frac{2}{n} + \frac{1}{n}
+        = \frac{3}{n} \tag{$i,j\in R \implies \alpha_i + \alpha_j \geq \frac{2r}{n}$}.
+    \end{align*}
+    \Cref{eq:chi-restricted-1} has a total of $|R|^2 \leq r^2$ terms, each of which is at most $\frac{3}{n}$ in expectation. We deduce that
+    \begin{equation}
+        \label{eq:bures-exp-of-chi-is-small-unnormalized}
+        \E \big[\dchi\big(\widehat{\brho}[R] \, \| \, \rho[R]\big)\big]
+        = \sum_{i,j\in R} \frac{2}{\alpha_i + \alpha_j} \cdot \left(\E \big[ | \widehat{\brho}_{ij} |^2 \big] - \left|\rho_{ij}\right|^2\right) \leq \frac{3r^2}{n} \leq O(\epsilon^2).
+    \end{equation}
+
+    We now turn our attention to bounding $\E \big[\dchi\big(\widetilde{\brho}[R] \, \| \, \rho[R]\big)\big]$. From our definition of $\widetilde{\brho}$, it holds that
+    \begin{equation*}
+        \widetilde{\brho}_{ij} = \begin{cases}
+            \frac{n}{n+rd}(\widehat{\brho}_{ij} + \frac{r}{n}) & i = j, \\
+            \frac{n}{n+rd}\cdot \widehat{\brho}_{ij} & i \neq j.
+        \end{cases}
+    \end{equation*}
+    Then we write
+    \begin{align}
+        \E \big[\dchi\big(\widetilde{\brho}[R] \, \| \, \rho[R]\big)\big]
+        &= \sum_{i,j\in R} \frac{2}{\alpha_i + \alpha_j} \cdot \E\big[ | \widetilde{\brho}_{ij} - \rho_{ij}|^2 \big] \nonumber \\
+        &=\sum_{\substack{i, j \in R\\ i \neq j}} \frac{2}{\alpha_i + \alpha_j}\cdot \E\big[ | \widetilde{\brho}_{ij}|^2 \big] + \sum_{i \in R} \frac{1}{\alpha_i} \cdot \E \big[ |\widetilde{\brho}_{ii} - \alpha_i|^2\big] \nonumber \\
+        &=\sum_{\substack{i,j \in R\\ i \neq j}} \frac{2}{\alpha_i + \alpha_j} \E\Big[\Big|\frac{n}{n+rd}\cdot \widehat{\brho}_{ij}\Big|^2\Big] + \sum_{i \in R} \frac{1}{\alpha_i} \E\Big[\Big|\frac{n}{n+rd}\left(\widehat{\brho}_{ii} + \frac{r}{n}\right) - \alpha_i\Big|^2\Big]. \label{eq:chi2-dummy-3}
+    \end{align}
+    The first term can be bounded using $\E\big[\big|\frac{n}{n+rd}\cdot \widehat{\brho}_{ij}\big|^2\big] \leq \E[|\widehat{\brho}_{ij}|^2]$.
+    We bound the second term as follows
+    \begin{align*}
+        \E\Big[\Big|\frac{n}{n+rd}\left(\widehat{\brho}_{ii} + \frac{r}{n}\right) - \alpha_i\Big|^2\Big]
+        &= \E\Big[\Big|\frac{n}{n+rd}\cdot \widehat{\brho}_{ii} + \frac{r}{n+rd} - \alpha_i\Big|^2\Big] \\
+        &= \E\Big[\Big|\widehat{\brho}_{ii} - \alpha_i + \frac{r}{n+rd} - \frac{rd}{n+rd}\cdot \widehat{\brho}_{ii}\Big|^2\Big] \\
+        &\leq 3\E\big[\big|\widehat{\brho}_{ii} - \alpha_i\big|^2\big] + 3\left(\frac{r}{n+rd}\right)^2 + 3\E\Big[\Big|\frac{rd}{n+rd}\cdot \widehat{\brho}_{ii}\Big|^2\Big] \tag{Cauchy-Schwarz} \\
+        &\leq 3\E\big[\big|\widehat{\brho}_{ii} - \alpha_i\big|^2\big] + 3\left(\frac{r}{n}\right)^2 + 3\left(\frac{rd}{n}\right)^2\cdot \E[|\widehat{\brho}_{ii}|^2].
+    \end{align*}
+    We plug these bounds back into~\Cref{eq:chi2-dummy-3} to obtain
+    \begin{align*}
+        &\E \big[\dchi\big(\widetilde{\brho}[R] \, \| \, \rho[R]\big)\big] \\
+        \leq{}&\sum_{\substack{i,j \in R \\ i \neq j}} \frac{2}{\alpha_i + \alpha_j}\cdot \E\big[ |\widehat{\brho}_{ij}|^2\big] + 3\sum_{i \in R} \frac{1}{\alpha_i} \cdot \E\big[ |\widehat{\brho}_{ii} - \alpha_i|^2 \big] + 3\left(\frac{r}{n}\right)^2 \sum_{i\in R} \frac{1}{\alpha_i} + 3\left(\frac{rd}{n}\right)^2\sum_{i\in R} \frac{1}{\alpha_i}\cdot \E \big[ |\widehat{\brho}_{ii}|^2\big] \\
+        \leq{}& 3 \E \big[\dchi\big(\widehat{\brho}[R] \, \| \, \rho[R]\big)\big] + \frac{3r^2}{n} + 3\left(\frac{rd}{n}\right)^2\sum_{i\in R} \frac{1}{\alpha_i}\cdot \E \big[ |\widehat{\brho}_{ii}|^2 \big].
+    \end{align*}
+    Here, the second inequality follows because all $\alpha_i$ in $R$ are at least $\frac{r}{n}$ and there are at most $r$ of them, so that $\sum_{i \in R} \frac{1}{\alpha_i} \leq n$. Now we bound the last term as follows:
+    \begin{align*}
+        \sum_{i \in R} \frac{1}{\alpha_i}\cdot \E\big[ |\widehat{\brho}_{ii}|^2 \big]
+        &= \sum_{i\in R} \frac{1}{\alpha_i}\cdot \E\big[ |\widehat{\brho}_{ii} - \alpha_i + \alpha_i|^2 \big] \\
+        &\leq 2\sum_{i\in R} \frac{1}{\alpha_i}\cdot \E \big[ |\widehat{\brho}_{ii} - \alpha_i|^2 \big] + 2\sum_{i\in R} \frac{1}{\alpha_i} \cdot\alpha_i^2 \tag{Cauchy-Schwarz}\\
+        &\leq 2\E \big[\dchi\big(\widehat{\brho}[R] \, \| \, \rho[R]\big)\big] + 2\sum_{i\in R} \alpha_i \\
+        &\leq 2\E \big[\dchi\big(\widehat{\brho}[R] \, \| \, \rho[R]\big)\big] + 2.
+    \end{align*}
+    Hence
+    \begin{align*}
+        \E \big[\dchi\big(\widetilde{\brho}[R] \, \| \, \rho[R]\big)\big]
+        &\leq 3\E \big[\dchi\big(\widehat{\brho}[R] \, \| \, \rho[R]\big)\big] + \frac{3r^2}{n} + 3\left(\frac{rd}{n}\right)^2 \big(2\E \big[\dchi\big(\widehat{\brho}[R] \, \| \, \rho[R]\big)\big] + 2\big) \\
+        &\leq O(1)\cdot \E \big[\dchi\big(\widehat{\brho}[R] \, \| \, \rho[R]\big)\big] + \frac{3r^2}{n} + \frac{6r^2d^2}{n^2} \leq O(\epsilon^2). \tag{\Cref{eq:bures-exp-of-chi-is-small-unnormalized}}
+    \end{align*}
+    Therefore, Markov's inequality implies that $\dchi\big(\widetilde{\brho}[R] \, \| \, \rho[R]\big) \leq O(\epsilon^2)$ with high probability. For the rest of this proof, we condition on the event that the above inequality holds.
+    
+    Now, we would like to translate our restricted Bures $\chi^2$-divergence bound on the (potentially) unnormalized states $\widetilde{\brho}[R]$ and $\rho[R]$ to the restricted Bures $\chi^2$-divergence between their normalized versions $\widetilde{\brho}^{\mathrm{norm}}[R]$ and $\rho^{\mathrm{norm}}[R]$. Recall that $\widetilde{\brho}^{\mathrm{norm}}[R], \rho^{\mathrm{norm}}[R] \in \C^{|R| \times |R|}$. In particular, for $i, j \in R$, we will need to rescale the entries of the two states as follows
+    \begin{equation*}
+        (\widetilde{\brho}^{\mathrm{norm}}[R])_{ij} = \frac{1}{\tr(\widetilde{\brho}[R])} \cdot \widetilde{\brho}_{ij} = (1 + c_1)\cdot \widetilde{\brho}_{ij},
+        \quad (\rho^{\mathrm{norm}}[R])_{ij} = \frac{1}{\tr(\rho[R])} \cdot \rho_{ij} = (1 + c_2)\cdot \rho_{ij},
+    \end{equation*}
+    where $\tr(\widetilde{\brho}[R]) = \tr(\Pi\cdot \widetilde{\brho}) \geq 1 - \frac{1}{2}\cdot \epsilon^2$ implies that $c_1 = O(\epsilon^2)$, and similarly $c_2 = O(\epsilon^2)$. Therefore,
+    \begin{equation}
+        \label{eq:bures-low-rank-eq-3}
+        \dchi(\widetilde{\brho}^{\mathrm{norm}}[R] \, \| \, \rho^{\mathrm{norm}}[R])
+        = \sum_{\substack{i,j\in R \\ i \neq j}} \frac{2}{\alpha_i + \alpha_j} \cdot \left|(\widetilde{\brho}^{\mathrm{norm}}[R])_{ij}\right|^2
+        + \sum_{i \in R} \frac{1}{\alpha_i} \cdot \left|(\widetilde{\brho}^{\mathrm{norm}}[R])_{ii} - (\rho^{\mathrm{norm}}[R])_{ii}\right|^2.
+    \end{equation}
+    We bound the first term using $\left|(\widetilde{\brho}^{\mathrm{norm}}[R])_{ij}\right|^2 \leq (1 + c_1)^2\cdot |\widetilde{\brho}_{ij}|^2 \leq O(1)\cdot |\widetilde{\brho}_{ij}|^2$, and the second term using
+    \begin{align*}
+        &\left|(\widetilde{\brho}^{\mathrm{norm}}[R])_{ii} - (\rho^{\mathrm{norm}}[R])_{ii}\right|^2 \\
+        \leq{}& 3\left|(\widetilde{\brho}^{\mathrm{norm}}[R])_{ii} - \widetilde{\brho}_{ii}\right|^2
+        +3\left|\widetilde{\brho}_{ii} - \rho_{ii}\right|^2
+        +3\left| \rho_{ii} - (\rho^{\mathrm{norm}}[R])_{ii}\right|^2 \tag{Cauchy-Schwarz} \\
+        ={}& 3c_1^2\left|\widetilde{\brho}_{ii}\right|^2
+        +3\left|\widetilde{\brho}_{ii} - \rho_{ii}\right|^2
+        +3c_2^2\left|\rho_{ii}\right|^2 \\
+        \leq{}& 6c_1^2\left|\widetilde{\brho}_{ii} - \rho_{ii}\right|^2 + 6c_1^2\left|\rho_{ii}\right|^2
+        +3\left|\widetilde{\brho}_{ii} - \rho_{ii}\right|^2
+        +3c_2^2\left|\rho_{ii}\right|^2 \tag{Cauchy-Schwarz} \\
+        ={}& O(1)\cdot \left|\widetilde{\brho}_{ii} - \rho_{ii}\right|^2 + O(\epsilon^4)\cdot \left|\rho_{ii}\right|^2 \\
+        ={}& O(1)\cdot \left|\widetilde{\brho}_{ii} - \rho_{ii}\right|^2 + O(\epsilon^4)\cdot \alpha_i^2.
+    \end{align*}
+    Thus $\dchi(\widetilde{\brho}^{\mathrm{norm}}[R] \, \| \, \rho^{\mathrm{norm}}[R])$ is at most:
+    \begin{align*}
+        \dchi(\widetilde{\brho}^{\mathrm{norm}}[R] \, \| \, \rho^{\mathrm{norm}}[R])
+        \leq{}& O(1)\cdot \sum_{\substack{i,j \in R \\ i \neq j}} \frac{2}{\alpha_i + \alpha_j} \cdot \left|\widetilde{\brho}_{ij}\right|^2
+        + \sum_{i \in R} \frac{1}{\alpha_i} \cdot \big(O(1)\cdot \left|\widetilde{\brho}_{ii} - \rho_{ii}\right|^2 + O(\epsilon^4)\cdot\alpha_i^2 \big)\\
+        ={}& O(1)\cdot \sum_{i,j \in R} \frac{2}{\alpha_i + \alpha_j} \cdot \left|\widetilde{\brho}_{ij} - \rho_{ij}\right|^2
+        + O(\epsilon^4) \cdot \sum_{i \in R} \frac{1}{\alpha_i} \cdot \alpha_i^2\\
+        ={}& O(1)\cdot \dchi(\widetilde{\brho}[R] \, \| \, \rho[R])
+        + O(\epsilon^4) \cdot \sum_{i \in R} \alpha_i\\
+        \leq{}& O(1)\cdot \dchi(\widetilde{\brho}[R] \, \| \, \rho[R])
+        + O(\epsilon^4) \\
+        \leq{}& O(\epsilon^2).
+    \end{align*}
+    The inequality between the Bures distance and the Bures $\chi^2$-divergence implies that
+    \begin{equation*}
+        \DBur(\widetilde{\brho}^{\mathrm{norm}}[R], \rho^{\mathrm{norm}}[R]) \leq \sqrt{\dchi(\widetilde{\brho}^{\mathrm{norm}}[R] \, \| \, \rho^{\mathrm{norm}}[R])} \leq O\left(\epsilon\right).
+    \end{equation*}
+    Moreover, we remark that since $\Pi$ is the projector onto the eigenvectors that lie in $R$, $\widetilde{\brho}|_{\Pi}$ and $\widetilde{\brho}^{\mathrm{norm}}[R]$ correspond to the same state, embedded in two ambient spaces of dimension $d$ and $|R|$ respectively. The same holds for $\rho|_{\Pi}$ and $\rho^{\mathrm{norm}}[R]$. Then
+    \begin{equation*}
+        \fidelity(\widetilde{\brho}|_{\Pi}, \rho|_{\Pi}) = \fidelity(\widetilde{\brho}^{\mathrm{norm}}[R], \rho^{\mathrm{norm}}[R]) \implies \DBur(\widetilde{\brho}|_{\Pi}, \rho|_{\Pi}) = \DBur(\widetilde{\brho}^{\mathrm{norm}}[R], \rho^{\mathrm{norm}}[R]) \leq O(\epsilon).
+    \end{equation*}
+    Recall that our goal is to use the triangle inequality
+    $\DBur(\widetilde{\brho}, \rho) \leq \DBur(\widetilde{\brho}, \widetilde{\brho}|_{\Pi}) + \DBur(\widetilde{\brho}|_{\Pi}, \rho|_{\Pi}) + \DBur(\rho|_{\Pi}, \rho)$. We have showed that each of the terms on the right-hand side is $O(\epsilon)$ with high probability. Therefore, we conclude that with high probability,
+    \begin{equation*}
+        \DBur(\widetilde{\brho}, \rho) \leq O(\epsilon).
+    \end{equation*}
+    The theorem statement follows by reducing $\epsilon$ by a small constant factor. 
+\end{proof}
+
+\input{2-3-1-bipartite_states}

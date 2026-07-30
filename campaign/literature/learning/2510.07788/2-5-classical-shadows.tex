@@ -1,0 +1,116 @@
+In this section, we prove the following theorem.
+
+\begin{theorem}[\Cref{thm:classical_shadows}, restated] \label{thm:classical_shadows_applications}
+    The classical shadows task for states of rank $r$ and observables $O_1, \ldots, O_m$ with $\tr(O_i^2) \leq F$ can be solved using
+    \begin{equation*}
+        n = O\Big(\log(m) \cdot \Big(\min\Big\{\frac{\sqrt{r F}}{\epsilon}, \frac{F^{2/3}}{\epsilon^{4/3}}\Big\} + \frac{1}{\epsilon^2}\Big)\Big)
+    \end{equation*}
+    copies of $\rho$.
+\end{theorem}
+
+We use a ``plug-in estimator'' approach based on the debiased Keyl's algorithm, and show that it achieves the above sample complexity.  
+
+%\john{The reader will probably not know what these parameters are at this point. You might just want to begin Definition 7.2 with something like ``Let $n'$ and $k$ be parameters, and set $n = n' \cdot k$'' or something like that}
+
+\begin{definition}[Algorithm for classical shadows using the debiased Keyl's algorithm]\label{alg:classical_shadows}
+    Let $n'$ and $k$ be parameters, and set $n = n' \cdot k$. On input $\rho^{\otimes n}$, with $n = n' \cdot k$:
+    \begin{enumerate}
+        \item Use $n'$ samples of $\rho$ to obtain an estimate $\widehat{\brho}_1$ for $\rho$ using the debiased Keyl's algorithm.
+        \item Set $\widehat{\bo}^{(1)}_{i} \coloneq \tr( O_i \cdot \widehat{\brho}_i)$, for each $i \in \{1, \dots, m\}$. 
+        \item Repeat the first two steps $(k-1)$ times to obtain estimates $\widehat{\bo}^{(j)}_{i}$, for $j \in \{2, \dots, k\}$ and $i \in \{1, \dots, m\}$.
+        \item For each $i$, output $\widehat{\bo}_i \coloneq \mathrm{median}(\widehat{\bo}_i^{(1)}, \dots, \widehat{\bo}_i^{(k)})$. 
+    \end{enumerate}
+\end{definition}
+
+Specifically, we will show below that this algorithm achieves the sample complexity in \Cref{thm:classical_shadows_applications} with $k = O(\log m) $ and $n' = O( \min\big\{\frac{\sqrt{r F}}{\epsilon}, \frac{F^{2/3}}{\epsilon^{4/3}}\big\} + \frac{1}{\epsilon^2} )$. We begin our analysis with a lemma. %\jack{Comment on necessity of medians? Because we don't have higher moments} 
+
+\begin{lemma}\label{lem:variance_O}
+    Let $O \in \C^{d \times d}$ be Hermitian. If $\widehat{\brho}$ is the output of the debiased Keyl's algorithm on input $\rho^{\otimes n}$, with $\rho$ rank-$r$, then 
+    \begin{equation*}
+        \Var[\tr(O \cdot \widehat{\brho})] \leq \frac{2}{n} \lVert O\rVert_{\infty}^2 + \frac{\min\{r, 2\sqrt{n}\}}{n^2}\tr(O^2).
+    \end{equation*}
+\end{lemma}
+
+\begin{proof}
+We have
+\begin{equation}\label{eq:variance_O}
+    \Var[\tr(O \cdot \widehat{\brho})] = \E \tr( O \cdot \widehat{\brho})^2 - ( \E \tr ( O \cdot \widehat{\brho} ) )^2 = \tr( O \otimes O \cdot \E [ \widehat{\brho} \otimes \widehat{\brho}]) - \tr(O \cdot \rho)^2.
+\end{equation}
+By \Cref{thm:var}, 
+\begin{align*}
+    \tr( O \otimes O \cdot \E [ \widehat{\brho} \otimes \widehat{\brho}]) & = \frac{n-1}{n} \tr( O \otimes O \cdot \rho \otimes \rho) + \frac{1}{n} \tr( O \otimes O \cdot \rho \otimes I \cdot \swap) +  \frac{1}{n} \tr( O \otimes O \cdot I \otimes \rho \cdot \swap) \\
+    & \qquad + \frac{\E[\ell(\blambda)]}{n^2} \tr( O \otimes O \cdot \swap) - \tr( O \otimes O \cdot \mathrm{Lower}_\rho) \\
+    & = \frac{n-1}{n} \tr (O \cdot \rho)^2 + \frac{2}{n} \tr( O^2 \cdot \rho) + \frac{\E[\ell(\blambda)]}{n^2} \tr(O^2) - \tr( O \otimes O \cdot \mathrm{Lower}_\rho).
+\end{align*}
+First, we note that the last term is non-negative from our characterization of $\mathrm{Lower}_\rho$. In particular, we can expand $\tr( O \otimes O \cdot \mathrm{Lower}_\rho)$ as a positive linear combination of terms of the form
+\begin{equation*}
+    \tr( O \otimes O \cdot P \otimes P \cdot \swap) = \tr( O P O P ) = \tr( (\sqrt{P} O \sqrt{P})^2) \geq 0,
+\end{equation*}
+where the last equality follows because $P$ is positive semidefinite. Next, because $O^2 \preceq \norm{O^2}_\infty \cdot I_d = \norm{O}^2_{\infty} \cdot I_d$ in the PSD order, we have $\tr(O^2 \cdot \rho) \leq \norm{O}^2_\infty \cdot \tr(\rho) = \norm{O}^2_\infty$. Finally, we note two upper bounds on $\E[\ell(\blambda)]$: on the one hand, we always have $\ell(\blambda) \leq r$, so that $\E[\ell(\blambda)] \leq r$; on the other hand, $\E[\ell(\blambda)] \leq 2 \sqrt{n}$, by \Cref{lem:bounds-on-row-number}. Combining all of these observations gets us:
+\begin{equation*}
+    \tr( O \otimes O \cdot \E [ \widehat{\brho} \otimes \widehat{\brho}]) \leq \tr(O \cdot \rho)^2 + \frac{2}{n} \norm{O}^2_\infty + \frac{\min \{ r, 2\sqrt{n} \}}{n^2} \tr(O^2).
+\end{equation*}
+Substituting this back into \Cref{eq:variance_O} gives us the desired bound. 
+\end{proof}
+
+
+\begin{proof}[Proof of \Cref{thm:classical_shadows_applications}]
+
+Fix any $i \in [m]$, and any $j \in [k]$. First note that the estimate $\widehat{\bo}^{(j)}_i$ is unbiased, since by \Cref{thm:unbiased}, we have
+\begin{equation*}
+    \E [ \widehat{\bo}^{(j)}_i] = \tr( O_i \cdot \E [\widehat{\brho}] ) = \tr( O_i \cdot \rho).
+\end{equation*}
+Moreover, \Cref{lem:variance_O} tells us
+\begin{equation}\label{eq:CS_dummy_1}
+    \Var [ \widehat{\bo}^{(j)}_i ] \leq \frac{2}{n'} + \frac{2}{(n')^2} \cdot \min\{r, \sqrt{n'} \} \cdot F. 
+\end{equation}
+Taking $n' = O(1/\epsilon^2)$ suffices to make the first term on the right-hand side of the above equation at most $O(\epsilon^2)$. 
+% We now consider how many samples are required to make the second term exactly equal to $2\epsilon^2$. We have two cases:
+% \begin{enumerate}
+%     \item Assume $d \leq \sqrt{n}$. Then we can make the second term equal to $\epsilon^2$ by taking $n^2 = dF/\epsilon^2$. The assumption is consistent when $d^4 \leq n^2 = dF/\epsilon^2$, or equivalently when $d^3\epsilon^2/F \leq 1$.
+%     \item Assume $d \geq \sqrt{n}$. Now we take $n^{3/2} = F/\epsilon^2$. This time the assumption is consistent when $d^3 \geq n^{3/2} = F/\epsilon^2$, or equivalently when $d^3\epsilon^2/F \geq 1$. 
+% \end{enumerate}
+Note that taking $n' \geq \sqrt{rF}/\epsilon$ suffices to make $2rF/(n')^2 \leq O(\epsilon^2)$, and taking $n' \geq F^{2/3}/\epsilon^{4/3}$ suffices to make $2F/(n')^{3/2} \leq O(\epsilon^2)$. Thus, taking $n' = O( \min \{\sqrt{rF}/\epsilon, F^{2/3}/\epsilon^{4/3}\}$ suffices to make at least one of the terms in the minimum $O(\epsilon^2)$, the second term $O(\epsilon^2)$. 
+
+% Let $\epsilon'$ be arbitrary (though we will ultimately set $\epsilon' = C \epsilon$, for some sufficiently small coefficient $C$). We claim that we can make the second term on the right-hand side exactly equal to $2(\epsilon')^2$ by taking 
+% \begin{equation*}
+%     n' = \min \Big\{ \frac{\sqrt{rF}}{\epsilon'}, \frac{F^{2/3}}{(\epsilon')^{4/3}} \Big\} = \frac{F^{2/3}}{(\epsilon')^{4/3}} \cdot \min \left\{ (r^3(\epsilon')^2/F)^{1/6}, 1 \right\}.
+% \end{equation*}
+% We argue this by considering two cases: \jack{Is this over the top? We can just say, $n' = O(\sqrt{rF}/\epsilon)$ samples suffice to make $2rF/(n')^2 < \epsilon^2$, and $n' = n_2 = O(F^{2/3}/\epsilon^{4/3})$ samples suffice to make $2F/(n')^{3/2} < \epsilon^2$, so $\min(n_1, n_2)$ is enough to make the second term in Eq. (31) above smaller than $\epsilon^2$... }
+% \begin{enumerate}
+%     \item Assume $r^3(\epsilon')^2/F \leq 1$. Then $n' = \sqrt{rF}/\epsilon'$, which implies $(n')^2 = rF/(\epsilon')^2 \geq (rF/(\epsilon')^2) \cdot (r^3(\epsilon')^2/F) = r^4$, so that $\sqrt{n'} \geq r$. Then in this case, 
+%     \begin{equation*}
+%         \frac{2}{(n')^2} \cdot \min \{ r, \sqrt{n'} \} \cdot F = \frac{2rF}{(n')^2} = 2(\epsilon')^2. 
+%     \end{equation*}
+%     \item Now assume $r^3(\epsilon')^2/F \geq 1$. Then $n' = F^{2/3}/\epsilon'^{4/3}$, which implies $(n')^{3/2} = F/(\epsilon')^2 \leq (F/(\epsilon')^2) \cdot (r^3(\epsilon')^2/F) = r^3$, or equivalently $\sqrt{n'} \leq r$. So, 
+%     \begin{equation*}
+%         \frac{2}{(n')^2} \cdot \min \{ r, \sqrt{n'} \} \cdot F = \frac{2F}{(n')^{3/2}} = 2(\epsilon')^2. 
+%     \end{equation*}
+% \end{enumerate}
+% So, if we wanted to make the second term exactly equal to $2(\epsilon')^2$, this many copies would suffice. However, note that the second term is also a decreasing function of $n'$, so that taking more samples only makes the variance smaller. By setting $\epsilon' = C \epsilon$, we conclude that taking 
+So, we have that 
+\begin{equation*}
+    n' = O\Big(\min\Big\{\frac{\sqrt{r F}}{\epsilon}, \frac{F^{2/3}}{\epsilon^{4/3}}\Big\} + \frac{1}{\epsilon^2}\Big)
+\end{equation*}
+suffices to ensure $\Var[ \widehat{\bo}^{(j)}_i] \leq O(\epsilon^2)$ for all $i \in [m]$. By Chebyshev's inequality, this sample complexity is also enough to ensure that $| \widehat{\bo}^{(j)}_i - \tr(O_i \rho) | \leq \epsilon$ with high probability, for any $i$, say $99\%$, by taking $C$ sufficiently small. 
+
+We complete our proof with a standard median argument. Assume $k$ is odd. Fix $i$ and define a set $\bS_i$ by
+\begin{equation*}\bS_i \coloneq \left| \big\{ j \, : \, | \widehat{\bo}^{(j)}_i - \tr(O_i \rho) | > \epsilon \big\}\right|.
+\end{equation*} 
+Then the median of $\widehat{\bo}_i^{(1)}, \dots, \widehat{\bo}_i^{(k)}$ is more than $\epsilon$ away from $\tr(O_i\rho)$ only when $\bS_i > k/2$. However, $\E[ \bS_i] \leq k/100$, so that 
+\begin{align*}
+    \Pr\Big[\big|\mathrm{median}(\bo^{(j)}_{i})_{j \in [k]} - \tr( O_i \cdot \rho) \big| > \epsilon \Big] & \leq \Pr\big[ \bS_i > k/2 \big] \\
+    & \leq \Pr\big[ \bS_i > \E[\bS_i] + 49k/100\big] \leq \exp\big(- 2k \cdot (49/100)^2\big).
+\end{align*}
+Here we have used an additive Chernoff bound, and we conclude that
+\begin{equation*}
+    \Pr\Big[\big|\mathrm{median}(\bo^{(1)}_{i}, \dots, \bo^{(k)}_{i}) - \tr( O_i \cdot \rho) \big| > \epsilon \Big] \leq \exp \big( - O(k) \big). 
+\end{equation*}
+Taking $k = O(\log m)$ is enough to make this probability less than $1/(100m)$. So, by a union bound, the probability that \emph{all} $m$ of the $\widehat{\bo}_i$ are within $\epsilon$ of the correct value is at most $1/100$. 
+
+We conclude that 
+\begin{equation*}n = k \cdot n' = O\Big(\log(m) \cdot \Big(\min\Big\{\frac{\sqrt{r F}}{\epsilon}, \frac{F^{2/3}}{\epsilon^{4/3}}\Big\} + \frac{1}{\epsilon^2}\Big)\Big)\end{equation*}
+samples suffices to solve classical shadows using the algorithm described in \Cref{alg:classical_shadows}.
+\end{proof}
+
+

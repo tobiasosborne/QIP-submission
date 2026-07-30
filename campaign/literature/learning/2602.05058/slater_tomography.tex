@@ -1,0 +1,295 @@
+\section{Tomography of Slater determinants}\label{sec:state_tomo}
+
+We begin with the base state tomography algorithm that will be used for the passive FLO learner. The version required for the active learner is analogous but essentially already known, so we defer its description to \cref{sec:gaussian_state_tomo}.
+
+\subsection{Estimating the 1-RDM}
+
+It suffices to estimate the $1$-RDM of a Slater determinant to uniquely identify it. This is standard and has been employed in prior works~\cite{aaronson2023efficient,ogorman2022fermionic,bittel2025optimal};~our contribution here is to demonstrate a variant with (1)~improved dependency on particle number, and (2)~isotropically distributed errors in the matrix. These subtle properties will later be crucial to obtain our claimed query complexity for FLO learning. To this end, we employ the classical shadows scheme of Low, designed precisely for this scenario~\cite{low2022classical}.
+
+\begin{definition}
+    Let $\rho$ be a quantum state of $\eta$ fermions on $n$ modes. We say that the \emph{$\U(n)$-shadows protocol} is the following procedure:~for each copy of $\rho$,
+    \begin{enumerate}
+        \item Draw a random unitary matrix $\bm{V} \sim \Haar(\U(n))$.
+        \item Apply the FLO transformation $\rho \mapsto \pas(\bm{V}) \rho \pas(\bm{V})^\dagger$.
+        \item Measure in the standard basis, obtaining the classical outcome $\bm{b} \in \{0, 1\}^n$ with probability $\ev{\pas(\bm{V}) \rho \pas(\bm{V})^\dagger}{\bm{b}}$.
+    \end{enumerate}
+    Each sample is stored as a tuple $(\bm{V}, \bm{b})$, which is an efficient classical description  of the postmeasurement state $\pas(\bm{V})^\dagger \op{\bm{b}}{\bm{b}} \pas(\bm{V})$.
+\end{definition}
+
+Supposing $\rho$ has particle number $\eta$, the outcomes $\bm{b}$ always have Hamming weight $\eta$ because $\pas(\bm{V})$ conserves particle number. Such a protocol amounts to implementing the quantum channel~\cite{huang2020predicting}
+\begin{equation}
+    \mathcal{M}: \rho \mapsto \E[\pas(\bm{V})^\dagger \op{\bm{b}}{\bm{b}} \pas(\bm{V})],
+\end{equation}
+where the expectation is taken over the draw of $\bm{V}$ and measurement outcomes $\bm{b}$. The inverse\footnote{Technically, the pseudoinverse over its image.} of this map may be determined analytically, yielding the formula $\rho = \E[\mathcal{M}^{-1}(\pas(\bm{V})^\dagger \op{\bm{b}}{\bm{b}} \pas(\bm{V}))]$. By linearity, this allows for estimating many non-commuting observables simultaneously without bias. \cite{low2022classical} derives such estimators for the $k$-RDM elements. The relevant $k = 1$ case can be summarized in a convenient, compact expression.
+
+\begin{proposition}\label{prop:low_shadow_rdm}
+    Let $\rho$ be an $n$-mode state of $\eta$ fermions and $\rdm$ its $1$-RDM. Let $(\bm{V}, \bm{b})$ be a single sample obtained by running the $\U(n)$-shadows protocol on a copy of $\rho$. Then the matrix $\widehat{\bm{\rdm}} \coloneqq \bm{V}^\dagger E(\bm{b}) \bm{V}$, where
+    \begin{equation}\label{eq:1rdm_diag_term}
+        E(b) \coloneqq (n + 1) \diag(b) - \eta\I,
+    \end{equation}
+    obeys $\E[\widehat{\bm{\rdm}}] = \rdm$.
+\end{proposition}
+
+\begin{proof}
+    We unpack the notation of \cite[Theorem 5]{low2022classical}. Reducing that result to the $k = 1$ case yields the expression
+    \begin{equation}
+        \widehat{\bm{\rdm}}_{ij} = \melem{1_i}{\pas(\pi_{\bm{b}} \bm{V})^\dagger \mathcal{E}_\eta \pas(\pi_{\bm{b}} \bm{V})}{1_j},
+    \end{equation}
+    where $\pi_{b} \in \Z^{n \times n}$ is any permutation matrix that maps $\{i \in [n] : b_i = 1\}$ to $[\eta]$, and the operator $\mathcal{E}_\eta$ takes the form
+    \begin{equation}
+        \mathcal{E}_\eta = \sum_{k=1}^n (-1)^{s_k + 1} \binom{n - s_k}{1 - s_k} \binom{n - \eta + s_k}{s_k} \op{1_k}{1_k}, \quad s_k = \begin{cases}
+            1, & k \leq \eta,\\
+            0, & \text{else}.
+        \end{cases}
+    \end{equation}
+    To get the desired expression for $\widehat{\bm{\rdm}}$, first recognize that the coefficients in $\mathcal{E}_\eta$ simplify either to $n - \eta + 1$ if $k \leq \eta$, or otherwise to $-\eta$ for the remaining $n - \eta$ terms. We can pull $\pi_{\bm{b}}$ out of $\pas(\cdot)$ and apply it to $\mathcal{E}_\eta$ to get
+    \begin{equation}
+    \begin{split}
+        \mathcal{E}_\eta^{(\bm{b})} &\coloneqq \pas(\pi_{\bm{b}})^\dagger \mathcal{E}_\eta \pas(\pi_{\bm{b}})\\
+        &= (n - \eta + 1) \sum_{k : \bm{b}_k = 1} \op{1_k}{1_k} - \eta \sum_{k : \bm{b}_k = 0} \op{1_k}{1_k}\\
+        &= \sum_{k=1}^n E(\bm{b})_{kk} \op{1_k}{1_k}.
+    \end{split}
+    \end{equation}
+    Finally, use $\melem{1_k}{\pas(\bm{V})}{1_j} = \bm{V}_{kj}$
+    to arrive at
+    \begin{equation}
+    \begin{split}
+        \widehat{\bm{\rdm}}_{ij} &= \melem{1_i}{\pas(\bm{V})^\dagger \mathcal{E}_\eta^{(\bm{b})} \pas(\bm{V})}{1_j}\\
+        &= \sum_{k=1}^n \melem{1_i}{\pas(\bm{V})^\dagger}{1_k} E(\bm{b})_{kk} \melem{1_k}{\pas(\bm{V})}{1_j}\\
+        &= \sum_{k=1}^n [\bm{V}^\dagger]_{ik} E(\bm{b})_{kk} \bm{V}_{kj} = \bm{V}^\dagger E(\bm{b}) \bm{V}.
+    \end{split}
+    \end{equation}
+    The claim $\E[\widehat{\bm{\rdm}}] = \rdm$ follows from the fact that classical shadows produces unbiased estimators.
+\end{proof}
+
+Originally, \cite{low2022classical} resorted to analyzing the \emph{average} variance over all $k$-RDM entries, rather than worst-case variance bounds. This stemmed from a lack of known expression for the third moment over $\Haar(\pas(\U(n)))$. It turns out that we can obtain a nearly tight worst-case bound without using the third moment at all. Our bound is also with respect to the stronger metric of operator norm rather than max elementwise norm. Our proof uses surprisingly simple techniques and can likely be extended to arbitrary $k$-RDMs (given the appropriate generalization of $\mathcal{E}_\eta^{(\bm{b})}$).
+
+To bound the copy complexity, we use the matrix Bernstein inequality (\cref{prop:matrix_bernstein}) in the standard way. To do so, we need to bound the range and variance of each sample.
+
+\begin{lemma}\label{lem:rdm_bounds}
+     Let $\rho$ be an $n$-mode state of $\eta$ fermions. Let $\widehat{\bm{\rdm}}_1, \ldots, \widehat{\bm{\rdm}}_N$ be i.i.d.~$\U(n)$-shadow estimates of its $1$-RDM $\rdm$, and define $\bm{X}_\ell \coloneqq \frac{1}{N}(\widehat{\bm{\rdm}}_\ell - \rdm)$. Then from \cref{prop:matrix_bernstein} we can take the parameter $B$ as
+     \begin{equation}
+         B = \frac{n + 1}{N},
+     \end{equation}
+     and $\sigma^2$ obeys
+     \begin{equation}
+         \sigma^2 \leq \frac{(n+1)(\eta+1) + 1}{N}
+     \end{equation}
+\end{lemma}
+
+\begin{proof}
+    Since each sample is identically distributed, let us temporarily drop the $\ell$ subscripts. The bound for $R$ is given by
+    \begin{equation}
+        \|\bm{X}\| \leq \frac{\|\widehat{\bm{\rdm}}\| + \|\rdm\|}{N} \leq \frac{n + 1}{N},
+    \end{equation}
+    which follows from the fact that $\|\rdm\| \leq 1$ for any state, and from \cref{eq:1rdm_diag_term} we have $\|\widehat{\bm{\rdm}}\| = \|E(\bm{b})\| = \max\{n+1-\eta, \eta\} \leq n$.
+    
+    For $\sigma^2$, we can compute it without needing the third moment of the Haar distribution. Observe that $\widehat{\bm{\rdm}}^2 = \bm{V}^\dagger E(\bm{b})^2 \bm{V}$. We can rewrite $E(\bm{b})^2$ as
+    \begin{equation}\label{eq:E(b)_derivation}
+    \begin{split}
+        E(\bm{b})^2 &= (n+1)^2 \diag(\bm{b})^2 - 2\eta(n+1) \diag(\bm{b}) + \eta^2 \I\\
+        &= (n+1)(n+1-2\eta) \diag(\bm{b}) + \eta^2 \I\\
+        &= (n+1-2\eta)\l[ (n+1) \diag(\bm{b}) - \eta \I \r] + \eta(n+1-2\eta) \I + \eta^2 \I\\
+        &= (n + 1 - 2\eta) E(\bm{b}) + \eta(n+1-\eta) \I,
+    \end{split}
+    \end{equation}
+    where we used the fact that $\diag(\bm{b})^2 = \diag(\bm{b})$. Then summing over all $N$ independent samples, we get
+    \begin{equation}
+    \begin{split}
+        \sum_{\ell=1}^N \E[\bm{X}_\ell^2] &= \frac{1}{N^2} \sum_{\ell=1}^N \l( \E[\widehat{\bm{\rdm}}_\ell^2] - \E[\widehat{\bm{\rdm}}_\ell]^2 \r)\\
+        &= \frac{1}{N} \l[ (n+1-2\eta) \rdm + \eta(n+1-\eta) \I - \rdm^2 \r].
+    \end{split}
+    \end{equation}
+    A crude but sufficient upper bound for the operator norm of this matrix can be found by triangle inequality and dropping all negative terms:\footnote{A tighter bound is $\max_{\lambda} |(n+1-2\eta) \lambda + \eta(n+1-\eta) - \lambda^2|$, where $\lambda \in [0, 1]$ in general and $\lambda \in \{0, 1\}$ for Slater determinants.}
+    \begin{equation}\label{eq:variance_op_bound}
+        \l\| (n+1-2\eta) \rdm + \eta(n+1-\eta) \I - \rdm^2 \r\| \leq (n+1) + \eta(n+1) + 1.
+    \end{equation}
+    The bound for $\sigma^2$ follows.
+\end{proof}
+
+We can now establish the number of copies to get small error in operator norm of the RDM. Note that we do not yet assume anything about $\rho$ besides number symmetry, so this intermediate result may be of independent interest for other contexts.
+
+\begin{theorem}\label{thm:intermediate_1rdm}
+    Let $\varepsilon, \delta \in (0, 1)$. Suppose $\rho$ is an $n$-mode state of $\eta$ fermions, and let $D_{ij} = \tr(a_i^\dagger a_j \rho)$ be its $1$-RDM. Consuming $N$ copies of $\rho$ with the $\U(n)$-shadows protocol, one can output an estimate $\overline{\bm{\rdm}} \in \C^{n \times n}$ such that
+    \begin{equation}\label{eq:rdm_intermediate_tail_bound}
+        \Pr\l( \|\overline{\bm{\rdm}} - \rdm\| \geq \varepsilon \r) \leq \delta,
+    \end{equation}
+    provided that
+    \begin{equation}
+        N \geq \frac{12 n\eta \log(2n/\delta)}{\varepsilon^2}.
+    \end{equation}
+\end{theorem}
+
+\begin{proof}
+    We adopt the notation from \cref{prop:matrix_bernstein,lem:rdm_bounds} and set $\overline{\bm{\rdm}} \coloneqq \frac{1}{N} \sum_{\ell=1}^N \widehat{\bm{\rdm}}_\ell$. Matrix Bernstein provides the upper bound on the probability in \cref{eq:rdm_intermediate_tail_bound}. Invoking \cref{lem:rdm_bounds}, which states that $B \leq \frac{n+1}{N}$ and $\sigma^2 \leq \frac{(n+1)(\eta+1) + 1}{N}$, we get the bound $N(\sigma^2 + B\varepsilon/3) \leq 6 n\eta$ for all $n, \eta \geq 1$ and $\varepsilon < 1$. Hence
+    \begin{equation}
+    \begin{split}
+        \Pr\l( \|\overline{\bm{\rdm}} - \rdm\| \geq \varepsilon \r) &\leq 2n \exp\l( \frac{-N\varepsilon^2}{2N(\sigma^2 + B\varepsilon/3)} \r)\\
+        &\leq 2n \exp\l( -\frac{N\varepsilon^2}{12 n\eta} \r).
+    \end{split}
+    \end{equation}
+    The claim follows from demanding this be at most $\delta$.
+\end{proof}
+
+\subsection{Error bounds for Slater determinants}
+
+Now we specialize to Slater determinants. To get from \cref{thm:intermediate_1rdm} to the desired result (\cref{thm:slater_tomo_intro}), we need to handle two remaining details:~(1)~rounding to a valid Slater RDM, and (2)~converting RDM error to trace distance. The former is handled immediately with \cref{claim:matrix_rounding_lemma}. To translate the errors, we use the sharp bound derived in \cite{bittel2025optimal}. We also need their expression for covariance matrices in terms of RDMs (when the state has number symmetry).
+
+\begin{proposition}[{\cite[Theorem 1]{bittel2025optimal}}]\label{prop:covmat_bound}
+    Let $\ket{\psi_1}, \ket{\psi_2}$ be pure fermionic Gaussian states. Then
+    \begin{equation}
+        \trdist(\ket{\psi_1}, \ket{\psi_2}) \leq \frac{1}{4} \|\covmat(\psi_1) - \covmat(\psi_2)\|_F,
+    \end{equation}
+    where $\covmat(\psi_j)$ is the covariance matrix of $\ket{\psi_j}$.
+\end{proposition}
+
+\begin{proposition}[{\cite[Lemma A10]{bittel2025optimal}}]\label{prop:rdm_to_covmat}
+    Let $\rho$ be an $n$-mode state of $\eta$ fermions, $\covmat$ its covariance matrix, and $\rdm$ its $1$-RDM. The following identity holds:
+    \begin{equation}
+        \covmat = \begin{pmatrix}0 & \I\\ -\I & 0\end{pmatrix} + 2 \begin{pmatrix}
+            \Im\rdm & -\Re\rdm\\
+            \Re\rdm & \Im\rdm
+        \end{pmatrix}.
+    \end{equation}
+\end{proposition}
+
+Combining \cref{prop:covmat_bound,prop:rdm_to_covmat}, we get a bound on the trace distance of two Slater determinants (see also~\cite[Eq.~(A36)]{bittel2025optimal}). Importantly, converting to Frobenius norm only incurs a factor of $\sqrt{\eta}$ instead of the $\sqrt{n}$ appearing in the general Gaussian case.
+
+\begin{lemma}\label{lem:trace-dist_op_norm}
+    Let $\ket{\psi_1}, \ket{\psi_2}$ be $n$-mode, $\eta$-particle Slater determinants with $1$-RDMs $\rdm(\psi_1), \rdm(\psi_2)$. Then
+    \begin{equation}
+        \trdist(\ket{\psi_1}, \ket{\psi_2}) \leq \sqrt{\min\{\eta, n/2\}} \|\rdm(\psi_1) - \rdm(\psi_2)\|.
+    \end{equation}
+\end{lemma}
+
+\begin{proof}
+    Since the Frobenius norm is the entrywise $2$-norm,
+    \begin{equation}
+    \begin{split}
+        \|\covmat(\psi_1) - \covmat(\psi_2)\|_F^2 &= 4 \l\| \begin{pmatrix}
+            \Im[\rdm(\psi_1)] - \Im[\rdm(\psi_2)] & -(\Re[\rdm(\psi_1)] - \Re[\rdm(\psi_2)])\\
+            \Re[\rdm(\psi_1)] - \Re[\rdm(\psi_2)] & \Im[\rdm(\psi_1)] - \Im[\rdm(\psi_2)]
+        \end{pmatrix} \r{\|_F^2}\\
+        &= 4 \l( 2\|{\Im[\rdm(\psi_1)] - \Im[\rdm(\psi_2)]}\|_F^2 + 2\|{\Re[\rdm(\psi_1)] - \Re[\rdm(\psi_2)]}\|_F^2 \r)\\
+        &= 8 \|D(\psi_1) - D(\psi_2)\|_F^2.
+    \end{split}
+    \end{equation}
+    Then use the fact that $D(\psi_j)$ is a rank-$\eta$ projector since $\ket{\psi_j}$ is a Slater determinant. By subadditivity of rank, the rank of the difference $D(\psi_1) - D(\psi_2)$ is at most $\min\{2\eta, n\}$. We conclude by chaining the estimate $\|X\|_F \leq \sqrt{\rank(X)} \|X\|$ with \cref{prop:covmat_bound}.
+\end{proof}
+
+We are now ready to prove \cref{thm:slater_tomo_intro} for the general $\eta$ case, which we rephrase below.
+
+\begin{theorem}[\cref{thm:slater_tomo_intro}, $\eta \geq 1$ case]\label{thm:slater_tomo_geq1}
+    Let $\varepsilon, \delta \in (0, 1)$. Let $\ket{\psi}$ be an $n$-mode, $\eta$-particle Slater determinant. There exists an algorithm which consumes $N = \O(n \eta^2 \log(n/\delta) / \varepsilon^2)$ copies of $\ket{\psi}$ and uses $\O(n^2 \eta^\alpha N + n^3)$ classical computational effort ($\alpha \leq 1$ is the rectangular matrix-multiplication exponent) to output an efficient classical description of a Slater determinant $\ket{\widehat{\bm{\psi}}}$ such that
+    \begin{equation}
+        \trdist(\ket{\widehat{\bm{\psi}}}, \ket{\psi}) \leq \varepsilon,
+    \end{equation}
+    with probability at least $1 - \delta$. Each measurement is implemented by $\O(n^2)$ elementary passive FLO gates.
+\end{theorem}
+
+\begin{proof}
+    The algorithm is described in \cref{alg:slater}. First we verify its runtime. Recall from \cref{claim:FLO_gate_complexity} that any FLO can be implemented in $\O(n^2)$ elementary gates, and that this circuit can be determined in $\O(n^3)$ time. However the time complexity can be accelerated since we are compiling Haar-random FLO circuits, in which case recent work has shown how to draw and construct these circuits in only $\O(n^2)$ time~\cite{braccia2025optimal}. Each repetition is therefore dominated by the formation of the estimate $\overline{\bm{\rdm}}$, through the cost of matrix multiplication for $\bm{V}^\dagger \diag(\bm{b}) \bm{V}$ which reduces to multiplying an $n \times \eta$ matrix with an $\eta \times n$ matrix. The algorithm then performs one eigendecomposition at the end, an additive $\O(n^3)$ cost.
+
+    Now we show the copy complexity. Let $\overline{\bm{\rdm}}$ be the unrounded estimate and $\bm{\rdm}^\star$ the rounded RDM, corresponding to a Slater determinant $\ket{\widehat{\bm{\psi}}}$. By \cref{claim:matrix_rounding_lemma,lem:trace-dist_op_norm}, we have
+    \begin{equation}
+        \trdist(\ket{\widehat{\bm{\psi}}}, \ket{\psi}) \leq \sqrt{\eta} \|\bm{\rdm}^\star - \rdm\| \leq 2 \sqrt{\eta} \|\overline{\bm{\rdm}} - \rdm\|.
+    \end{equation}
+    Therefore we want the spectral error on $\overline{\bm{\rdm}}$ to be at most $\frac{\varepsilon}{2\sqrt{\eta}}$. This occurs with probability $\geq 1 - \delta$ as long as we take $N = \l\lceil \frac{48 n\eta^2 \log(2n/\delta)}{\varepsilon^2} \r\rceil$, per \cref{thm:intermediate_1rdm}.
+\end{proof}
+
+\begin{algorithm}
+    \caption{Learning Slater determinants:~$\slatertomo(\ket{\psi}, N)$}\label{alg:slater}
+    \setcounter{AlgoLine}{0}
+    \KwInput{$N$ copies of an $n$-mode state $\ket{\psi}$ and a particle number $\eta \in [n]$.}
+    \KwOutput{A rank-$\eta$ projector $\bm{\rdm}^\star$ uniquely specifying a Slater determinant $\ket{\widehat{\bm{\psi}}}$.}
+
+    \BlankLine
+
+    Let $\bm{\rdm} \gets 0$;
+
+    \RepTimes{$N$}{
+        Draw a random $\bm{V} \sim \Haar(\U(n))$;
+
+        Construct the FLO circuit $\pas(\bm{V})$ and apply it to $\ket{\psi}$;
+
+        Measure in the standard basis, obtaining outcome $\bm{b} \in \{0, 1\}^n$;
+
+        Let $E(\bm{b}) \gets (n+1) \diag(\bm{b}) - |\bm{b}| \I$;
+
+        Set $\bm{\rdm} \gets \bm{\rdm} + \frac{1}{N} \bm{V}^\dagger E(\bm{b}) \bm{V}$;
+    }
+
+    Compute the eigendecomposition of $\bm{\rdm} = \bm{W} \bm{\Lambda} \bm{W}^\dagger$; \hfill \Comment{$\bm{\Lambda}$ in non-increasing order}
+
+    Let $\bm{W}_\eta \in \C^{n \times \eta}$ be the first $\eta$ columns of $\bm{W}$;
+    
+    \Return{$\bm{\rdm}^\star \gets \bm{W}_\eta \bm{W}_\eta^\dagger$}
+\end{algorithm}
+
+\subsection{Refined analysis for single-particle states}
+
+Now consider the $\eta = 1$ case, where we can remove the log factor in the copy complexity. We get this by reducing to the pure-state estimator of \cite{guta2020fast}. Note that the algorithm is the same as in \cref{alg:slater};~only the analysis differs.
+
+The key realization is that when $\eta = 1$, the estimator from \cref{prop:low_shadow_rdm} becomes
+\begin{equation}\label{eq:rdm_est_1-particle}
+    \widehat{\bm{\rdm}} = (n+1) \bm{V}^\dagger \op{\bm{j}}{\bm{j}} \bm{V} - \I,
+\end{equation}
+where $\bm{j} \in [n]$ is the unique index where $\bm{b}_{\bm{j}} = 1$. This is equivalent to the uniform POVM estimator of \cite{guta2020fast}. Indeed, this is no coincidence;~our Haar-random $\U(n)$ measurements, when restricted to the single-particle subspace, precisely implement the continuous POVM $\{n\op{v}{v} \, \mathrm{d}v : \ket{v} \in \mathbb{S}^{n-1}\}$ over the complex unit sphere $\mathbb{S}^{n-1} \subset \C^n$. Then we can directly use their tail bound, which is stronger than the prior matrix Bernstein result.
+
+\begin{proposition}[{\cite[Theorem 5]{guta2020fast}}]\label{prop:guta_thm5}
+    Let $\rdm \equiv \op{u}{u} \in \C^{n \times n}$ be a rank-$1$ projector. Let $\widehat{\bm{\rdm}}_1, \ldots, \widehat{\bm{\rdm}}_N$ be i.i.d.~estimates of the form \cref{eq:rdm_est_1-particle}, obtained by measuring $\op{u}{u}$ in a uniform POVM. Set $\overline{\bm{\rdm}} \coloneqq \frac{1}{N} \sum_{\ell=1}^N \widehat{\bm{\rdm}}_\ell$. For all $t \geq 0$, it holds that
+    \begin{equation}
+        \Pr\l( \| \overline{\bm{\rdm}} - \op{u}{u} \| \geq t \r) \leq 2 \exp\l( 2.2n - \frac{Nt^2}{480} \r).
+    \end{equation}
+\end{proposition}
+
+As a consequence, we get a claim parallel to \cite[Proposition 2.2]{haah2023query} for learning $\ket{u}$ up to a phase. We will re-derive the necessary pieces here, both to provide a self-contained presentation and also to address some subtle distinctions in our setting. The factor of $\frac{1}{\sqrt{2}}$ below is for convenience, as we will see shortly.
+
+\begin{lemma}\label{lem:1particle_fro_dist}
+    Let $\varepsilon, \delta \in (0, 1)$. Let $N \in \N^+$, $\rdm = \op{u}{u}$, and $\overline{\bm{\rdm}} \in \C^{n \times n}$ be as in \cref{prop:guta_thm5}. Take $\ket{\widehat{\bm{u}}}$ as the top eigenvector of $\overline{\bm{\rdm}}$. Then with probability at least $1 - \delta$, we have
+    \begin{equation}
+        \frac{1}{\sqrt{2}} \| \op{\widehat{\bm{u}}}{\widehat{\bm{u}}} - \op{u}{u} \|_F \leq \varepsilon,
+    \end{equation}
+    provided that
+    \begin{equation}
+        N \geq \frac{384(11 n + 5 \log(2/\delta))}{\varepsilon^2}.
+    \end{equation}
+\end{lemma}
+
+\begin{proof}
+    Use \cref{claim:matrix_rounding_lemma} to get
+    \begin{equation}
+        \| \op{\widehat{\bm{u}}}{\widehat{\bm{u}}} - \op{u}{u} \| \leq 2 \| \overline{\bm{\rdm}} - \op{u}{u} \|,
+    \end{equation}
+    hence
+    \begin{equation}
+        \frac{1}{\sqrt{2}} \| \op{\widehat{\bm{u}}}{\widehat{\bm{u}}} - \op{u}{u} \|_F \leq \| \op{\widehat{\bm{u}}}{\widehat{\bm{u}}} - \op{u}{u} \| \leq 2 \| \overline{\bm{\rdm}} - \op{u}{u} \|.
+    \end{equation}
+    Set $t = \varepsilon/2$ in \cref{prop:guta_thm5} to arrive at the claim.
+\end{proof}
+
+This implies the $\eta = 1$ case for \cref{thm:slater_tomo_intro}.
+
+\begin{theorem}[\cref{thm:slater_tomo_intro}, $\eta = 1$ case]\label{thm:slater_tomo_eq1}
+    Let $\varepsilon, \delta \in (0, 1)$. Let $\ket{\psi(u)}$ be a single-particle Slater determinant specified by a unit vector $\ket{u} \in \C^n$. There exists an algorithm which consumes $N = \O((n + \log(1/\delta)) / \varepsilon^2)$ copies of $\ket{\psi(u)}$ and uses $\O(n^2 N + n^3)$ classical computational effort to output a unit vector $\ket{\widehat{\bm{u}}} \in \C^n$ such that
+    \begin{equation}
+        \ket{\widehat{\bm{u}}} = e^{i\bm{\alpha}} \sqrt{1 - \bm{\varepsilon}} \ket{u} + \sqrt{\bm{\varepsilon}} \ket{\bm{w}}
+    \end{equation}
+    where $\bm{\alpha} \in \R$, $\bm{\varepsilon} \leq \varepsilon^2$, and
+    \begin{equation}
+        \trdist(\ket{\psi(\widehat{\bm{u}})}, \ket{\psi(u)}) \leq \varepsilon,
+    \end{equation}
+    all with probability at least $1 - \delta$.
+\end{theorem}
+
+\begin{proof}
+    Because the algorithm is the same as \cref{thm:slater_tomo_geq1}, the time complexity is also the same. The only difference is that we take $N = \l\lceil \frac{384(11 n + 5 \log(2/\delta))}{\varepsilon^2} \r\rceil$ in \cref{alg:slater}. To establish correctness, chase the proof of \cref{lem:trace-dist_op_norm} to get
+    \begin{equation}
+        \trdist(\ket{\psi(\widehat{\bm{u}})}, \ket{\psi(u)}) \leq \frac{1}{\sqrt{2}} \| \op{\widehat{\bm{u}}}{\widehat{\bm{u}}} - \op{u}{u} \|_F = \sqrt{1 - |\ip{\widehat{\bm{u}}}{u}|^2}
+    \end{equation}
+    along with \cref{lem:1particle_fro_dist}. Because the uniform POVM is symmetric on $\mathbb{S}^{n-1}$, and all postprocessing is symmetric with respect to the subspace orthogonal to $\ket{u}$, the error $\ket{\bm{w}}$ is Haar random in that subspace.
+\end{proof}
+
+\begin{remark}
+    The constants for this log-free case are about two orders of magnitude larger than that of \cref{thm:slater_tomo_geq1}. This slack is largely due to the $\frac{1}{480}$ in \cref{prop:guta_thm5}, which we have not attempted to optimize.\footnote{This remark applies to virtually all constants appearing in this paper.} We expect the performance to be reasonable in practice, which is typically seen in numerical simulations~\cite{flammia2012quantum,guta2020fast,huang2020predicting,bittel2025optimal}.
+\end{remark}

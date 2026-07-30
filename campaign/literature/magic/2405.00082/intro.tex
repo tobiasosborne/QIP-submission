@@ -1,0 +1,607 @@
+%!TEX root = main.tex
+\section{Introduction}
+
+In this work, we study \emph{Hamiltonian learning from real-time evolution}.
+This problem models a fundamental algorithmic challenge in the development of controllable quantum devices: supposing we can engineer a system which performs quantum evolution, how can we characterize its behavior accurately and efficiently?
+In physics, this question has a long history in the domains of quantum metrology and quantum sensing~\cite{caves81,hb93,biwh96,drc17}, where it is studied for specific quantum devices with relatively simple evolutions.
+We consider Hamiltonian learning construed more broadly, to larger and more complicated systems.
+Algorithms for this more general version of the task have seen increased interest as a potentially scalable method for benchmarking quantum computers~\cite{shnbdu14,wgfc14}, since they can be applied to detecting errors or certifying correctness of implementation.
+
+We now define the problem: consider a system of $\qubits$ qubits.
+Associated with this system is a Hamiltonian, $H = \sum_{a=1}^\terms \lambda_a E_a$, which encodes the kinds of interactions occurring between the qubits and the strengths of these interactions.
+Throughout, we consider Hamiltonians which are local, meaning that the terms $E_1,\dots,E_\terms$ all act on at most a constant number of qubits.
+Our goal is to determine $H$, given the ability to evolve quantum states according to $H$, i.e.\ apply the unitary $e^{-\ii Ht}$ for any $t > 0$.
+
+Let us situate this problem in a larger context.
+For a Hamiltonian $H$ describing a system, its properties of interest fall into two broad classes: \emph{dynamics}, how an initial state evolves with respect to $H$ over time; and \emph{statics}, how the system behaves at equilibrium, corresponding to its Gibbs states, ground states, or more generally any state which is fixed by evolution by $H$.
+There are also two broad classes of algorithmic tasks: first, we could ask the \emph{forward} problem, to simulate the quantum system given the Hamiltonian.
+This is called Hamiltonian simulation~\cite{lloyd96} when we want to simulate $H$'s dynamics and Gibbs sampling~\cite{bkllsw19} or ground state preparation when we want to simulate $H$'s statics.
+Second, we could ask the \emph{inverse} problem, to learn the Hamiltonian given copies of the quantum system.
+In the static case, this is known as Hamiltonian learning from Gibbs states~\cite{AAKS21}.
+We study the dynamic case of the inverse problem, Hamiltonian learning from real-time evolution~\cite{slp11,wgfc14}.
+These two versions of Hamiltonian learning are appropriate in different experimental settings, and have different challenges.
+While learning from time evolution requires a greater degree of experimental control, it also allows us to get stronger learning guarantees.
+Since it is the main focus of our paper, we will refer to Hamiltonian learning from real-time evolution as Hamiltonian learning for brevity.
+
+The primary figure of merit for Hamiltonian learning algorithms is \emph{total evolution time}, $\tet$.
+This is the amount of time the unknown evolution is applied over the course of the algorithm: for applying $e^{-\ii Ht}$ we associate a cost of $t$, and track the total cost of the algorithm.
+
+It is well-understood how to perform Hamiltonian learning in wide generality using ``derivative estimation'' techniques, achieving $\tet = \bigO{\log(\qubits) / \eps^3}$~\cite{zylb21}.\footnote{
+    We are not aware of a rigorous proof in the literature, but see \cref{sec:related} for a derivation.
+    Note that the $\log(\qubits)$ here is actually a $\log(\terms)$, but since $H$ is local, it can be specified by $\poly(\qubits)$ parameters, so $\log(\terms) = \bigO{\log(\qubits)}$.
+}
+For our current discussion, we narrow our focus to algorithms which strictly improve on the $\tet$ from derivative estimation.\footnote{
+    It is known how to perform structure learning with Heisenberg-limited error scaling, but worse dependence on system size: $\tet = \poly(\qubits)/\eps$~\cite{oksm24}.
+    We discuss this work in \cref{sec:related}.
+}
+Recent work has made advances in efficiency of Hamiltonian learning under the simplifying assumption that the interaction terms, $E_a$, are known, and only the interaction strengths, $\lambda_a$, are unknown.
+In particular, as proved by Huang, Tong, Fang, and Su~\cite{htfs23}, to estimate $H$ to $\eps$ error, one can achieve the scaling $\tet = \bigTheta{\log(\qubits)/\eps}$.
+This has the optimal, ``Heisenberg-limited'' scaling in the error, $1/\eps$, better than the ``standard limit'' of $1/\eps^2$ that one might expect.
+
+However, assuming that the interaction terms are known is often not realistic. 
+The aforementioned prior work fundamentally requires knowledge of the interaction terms, using it either to compute commutator expansions with respect to these terms~\cite{hkt24} or to reshape the Hamiltonian to decouple terms from the rest of the space~\cite{htfs23}.
+The following basic question will be the focus of our work:
+
+\begin{question}
+\label{question:central-open-q}
+\begin{center}
+    \emph{How efficiently can we learn a local Hamiltonian \\ without prior knowledge about what interactions are allowed?}
+\end{center}
+\end{question}
+
+We refer to this problem as Hamiltonian \emph{structure} learning.
+Taking a step back, the hope is that frameworks and modes of analysis from theoretical machine learning can be useful in designing algorithms for learning about quantum systems.
+This agenda has already seen important successes, relating algorithms for classical spin systems to learning from Gibbs states~\cite{AAKS21, hkt24, blmt24} and Gibbs sampling~\cite{rfa24,blmt24b}.
+We view Hamiltonian structure learning as the next frontier.
+It is a natural counterpart to the well-studied classical problem of structure learning in graphical models~\cite{km17}, and with a structure learning algorithm, we can characterize quantum devices without imposing an underlying locality structure.
+Further, we aim to achieve the gold standard of $\tet = \bigTheta{\log(\qubits)/\eps}$ even when all interactions are unknown; existing improvements to derivative estimation cannot handle a Hamiltonian with even one unspecified long-range interaction.
+
+Along the way to structure learning, we will also revisit other limitations of existing Hamiltonian learning technology.
+Prior work assumes that the Hamiltonian has bounded-range interactions, meaning that, if we imagine the qubits of our system as the vertices of a lattice of small dimension, interaction strengths are exactly zero for interaction terms which extend beyond a certain constant range.
+However, many classes of Hamiltonians do not have this structure, and a central open question posed by prior work~\cite{htfs23} is to understand what kind of structure is necessary for Hamiltonian learning.
+For example, many physically relevant Hamiltonians have interactions whose strengths exhibit \emph{algebraic decay} in the range of the interaction~\cite{ddmprt23}.
+Hamiltonian learning algorithms for this class have been studied prior~\cite{smdwb24}, but are sub-optimal in evolution time and time resolution, and do not work across the full range of decays.
+Comparing to the classical setting, learning algorithms for Markov random fields work even under just the constraint that $\sum_{\supp(E_a) \ni i} \abs{\lambda_a}$, the sum of the interaction strengths on site $i$, is bounded for every $i \in [\qubits]$.
+This leads us to ask:
+
+\begin{question}
+\label{question:learning-without-locality}
+\begin{center}
+    \emph{How efficiently can we learn a local Hamiltonian \\ without the assumption of strictly bounded range?}
+\end{center}
+\end{question}
+
+Next, we consider another figure of merit on the quantum resources required by a Hamiltonian learning algorithm.
+\emph{Time resolution}, $\tres$, is the smallest value of $t$ we need to apply over the course of the algorithm.
+Accurately implementing many small time evolutions, interleaved with other operations, requires a large degree of quantum control over the evolution, which is experimentally challenging.
+Thus, time resolution becomes a concern for making Hamiltonian learning feasible in practice~\cite{smdwb24,dos23}.
+Ideally, we want the time resolution to be constant; above this, one runs into issues of identifiability \cite[Remark A.6]{hkt24}.
+
+Currently, there is an algorithm with $\tet = \bigTheta{\log(\qubits)/\eps}$ but $\tres = \bigTheta{\sqrt{\eps}}$~\cite{htfs23} and an algorithm with $\tet = \bigTheta{\log(\qubits)/\eps^2}$ and $\tres = \bigTheta{1}$~\cite{hkt24}.
+It has been conjectured that it is possible to get the best of both worlds~\cite{dos23}.  Thus, we ask:
+
+\begin{question}
+\label{question:time-resolution}
+\begin{center}
+    \emph{Can we learn a local Hamiltonian \\ with Heisenberg scaling} and \emph{constant time resolution?}
+\end{center}
+\end{question}
+
+The limitations we have identified are all downstream of a lack of techniques for Hamiltonian learning.
+Algorithms for structure learning perform suboptimally in evolution time, and existing approaches for improvement~\cite{htfs23, dos23, hkt24} require a large amount of information about the structure of the Hamiltonian, scale poorly with the number of candidate terms supported on a given site, and, to achieve Heisenberg scaling, interleave the evolution with quantum control at time intervals which depend on $\eps$.
+Addressing these issues motivates us to investigate alternative strategies for achieving Heisenberg scaling.
+
+\subsection{Results}
+
+Our main result is an algorithm for structure learning from real-time evolution with $\tet = \bigTheta{\log(\qubits)/\eps}$, addressing Question~\ref{question:central-open-q}.
+This algorithm also simultaneously supports Hamiltonians without bounded range and has constant time resolution, addressing Questions~\ref{question:learning-without-locality} and \ref{question:time-resolution}.
+
+First, let us define the class of Hamiltonians under consideration; see \cref{subsec:hamiltonian-of-interacting-system} for more details.
+Let $\locals = \{\id, \sigma_x, \sigma_y, \sigma_z\}^{\otimes \qubits} \in \mathbb{C}^{\dims \times \dims}$ denote the set of tensor products of Pauli matrices on $\qubits = \log_2(\dims)$ qubits, and let $\locals_k \subset \locals$ denote those Pauli matrices which are non-identity on at most $k$ qubits.
+We consider a $\locality$-local Hamiltonian with $\terms$ terms, $H = \sum_{a=1}^\terms \lambda_a E_a$.
+We assume no particular locality structure.
+We only assume that the interaction strengths on any particular qubit are bounded:
+\begin{align}\label{eq:local1norm-intro}
+    \lonorm{H} \deq \max_{i \in [\qubits]} \sum_{\substack{a \in [\terms] \\ \supp(E_a) \ni i}} \abs{\lambda_a} \leq \degree.
+\end{align}
+Our algorithm will also depend on an \textit{effective sparsity} parameter $\sparse$, which one can think of as smoothly bounding the number of coefficients larger than $\eps$ acting on any given site:
+\begin{align}
+    \sparse \deq
+    \max_{i \in [\qubits]} \sum_{\substack{a \in [\terms] \\ \supp(E_a) \ni i}}\min(1, \lambda_a^2/\eps^2)
+    \leq \terms.
+\end{align}
+With this, we can state our main theorem.
+
+\begin{theorem}[Learning a local Hamiltonian from real-time evolution, \cref{thm:main}] \label{thm:main-informal}
+Let $H = \sum_{a=1}^\terms \lambda_a E_a$ be an unknown $n$-qubit, $\locality$-local Hamiltonian.  Suppose $\locality = \bigO{1}$ and $\lonorm{H} = \bigO{1}$.
+Then given $0< \eps <1$, there exists a quantum algorithm $\calA$ that outputs a set of estimated terms, $\{(P, \wh{\lambda}_P)\}_{P \in \locals_\locality}$ with the following guarantees:
+\begin{enumerate}
+    \item \textup{(Accuracy)} With probability $0.99$, $\abs{\wh{\lambda}_{E_a} - \lambda_a} < \eps$ for all $a \in [\terms]$, and $\wh{\lambda}_{P} = 0$ otherwise;
+    \item \textup{(Evolution time)} $\alg$ applies $e^{-\ii Ht}$ with a total evolution time of $\tet = \bigO{\sparse \log(\qubits) / \eps  }$;
+    \item \textup{(Time resolution)} $\alg$ only applies $e^{-\ii Ht}$ with $t \geq \tres = \bigTheta{1/\sparse}$;
+    \item \textup{(Experiment count)} $\alg$ runs $\bigOt{\sparse^2 \log(\qubits)\log(1/\eps )  }$ quantum circuits, all of the form in \cref{fig:the-circuit};
+    \item \textup{(Classical overhead)} $\alg$ uses classical computation with $\bigOt{\qubits^2\sparse^3\log(1/\eps)}$ total running time.
+\end{enumerate}
+\end{theorem}
+
+Prior work on Hamiltonian learning assumes the unknown Hamiltonian is \emph{low-intersection}, meaning that only a constant number of terms interact with each qubit (\cref{def:low-insersection-ham}).
+In this case, $\sparse = \bigO{1}$ for all $\eps$ and thus our result matches \cite{htfs23} in evolution time and \cite{hkt24} in time resolution.
+Further, our algorithm also works when the structure is unknown, recovering the interaction structure and the interaction strengths to $\eps$ accuracy.\footnote{
+    Algorithms which assume knowledge of input terms can handle unspecified terms to a small extent, provided that these do not change the underlying locality structure of the Hamiltonian.
+    This can be done by simply considering a broader class of Hamiltonians with more terms.
+    For example, for a Hamiltonian on a line, $H = \sum_{i=1}^{n-1} h_{i, i+1}$ with $h_{i, i+1}$ corresponding to unknown terms acting on qubits $i$ and $i+1$, we can learn the terms by expanding every term in the Pauli basis, $h_{i, i+1} = \sum_{P, Q \text{ Pauli}} c_{i,i+1}^{(P, Q)} P_i \otimes Q_{i+1}$, and then learning the parameters $c_{i,i+1}^{(P, Q)}$ of the expanded Hamiltonian.
+    However, this fails when the Hamiltonian has even one unspecified long-range interaction, e.g.\ there is an additional term between two qubits, but we are not told which ones.
+}
+Additionally, our result extends beyond the low-intersection setting to the setting where $H$ could have arbitrary coefficients on all interaction terms.
+Provided $\lonorm{H} = \bigO{1}$, our algorithm is guaranteed to recover all of the coefficients that are larger than $\eps$.
+
+Our algorithm even applies to $\bigO{1}$-local Hamiltonians with no locality structure and arbitrary $\lonorm{H}$, though the total time evolution $\tet = \bigO{\terms \log(\qubits)/\eps}$ becomes linear in the number of terms.
+This follows from bounding $\sparse \leq \terms$ in \cref{thm:main}.
+
+\begin{figure}
+\begin{align*}
+    \Qcircuit @R=.6em @C=0.65em {
+    \push{\ket{0}} & \qw & \multigate{3}{U} & \multigate{3}{e^{\ii H_0 t}} & \multigate{3}{e^{-\ii H t}} & \qw & {\cdots} & & \multigate{3}{e^{\ii H_0 t}} & \multigate{3}{e^{-\ii H t}}& \multigate{3}{V} &  \qw & \meter \\
+    %
+    \push{\vdots} &&&&&& \ddots &&&&&& {\vdots}\\
+    %
+    &&&&&&&&&&& \\
+    %
+    \push{\ket{0}} & \qw & \ghost{U} & \ghost{e^{\ii H_0 t}} & \ghost{e^{-\ii H t}} & \qw &{\cdots} & & \ghost{e^{\ii H_0 t}} & \ghost{e^{-\ii Ht}}& \ghost{V} & \qw & \meter
+    \gategroup{1}{4}{4}{10}{.5em}{_\}} \\
+    &&&&&& \leq 1/\eps \text{ times}
+    }
+\end{align*}
+\caption{
+    The basic subroutine of our main algorithm.
+    All of the circuits we consider are of this form.
+    Here, $H_0$ is a known Hamiltonian, and $U$ and $V$ are layers of single-qubit Clifford gates.
+} \label{fig:the-circuit}
+\end{figure}
+
+\begin{remark}[On $\eps$ dependence]
+    As discussed previously, $\tet = \bigO{1/\eps}$ and $\tres = \bigOmega{1}$ attains the optimal dependence on $\eps$.
+    By a prior lower bound~\cite[Theorem 18]{dos23}, the number of times we need to interleave the unknown Hamiltonian with other operations, $\bigO{1/\eps}$, is also optimal.
+    Further, $\log\frac{1}{\eps}$ is a lower bound on the number of experiments and the classical overhead, since specifying the output Hamiltonian requires $\qubits \log\frac{1}{\eps}$ bits of information, supposing that there are at least $\qubits$ non-zero Hamiltonian coefficients.
+    Every experiment output gives $\qubits$ bits of information, so $\log\frac{1}{\eps}$ experiments are necessary.
+    Similarly, writing down the output requires $\qubits \log\frac{1}{\eps}$ time.
+    So, all of our figures of merit have optimal $\eps$ dependence up to $\log \log\frac{1}{\eps}$ terms.
+\end{remark}
+
+\begin{remark}[Other properties]
+Prior algorithms on learning unitary operations to Heisenberg scaling, like that of \cite{htfs23}, typically have several other nice properties not mentioned above.
+Our algorithm also matches these properties, all while supporting structure learning, long-range interactions, and constant time resolution.
+We list them here.
+\begin{itemize}
+    \item All quantum circuits to be performed are ``prepare-apply-measure'' circuits, in that they take the form of \cref{fig:the-circuit}: initialize every qubit to some Pauli eigenvector; apply $(e^{-\ii H t}e^{\ii H_0 t})^k$ for some $k$, the alternating evolution between a known Hamiltonian $H_0$ and the unknown Hamiltonian $H$; and measure every qubit in some Pauli basis.
+    \item Consequently, these circuits can be performed with $\qubits$ qubits, and no space overhead.
+    \item The algorithm has $\log(1/\eps)$ rounds of adaptivity, so the quantum circuits can be significantly parallelized.
+    \item The algorithm still succeeds even when the quantum circuit has up to $\bigTheta{1/\sparse}$ error per-experiment, such as that caused by SPAM (state preparation and measurement) error.
+\end{itemize}
+\end{remark}
+
+\begin{remark}[On gate complexity]
+    For simplicity, we do not track the gate complexity of the quantum circuits, and simply assume we can apply any unitary matrix.
+    This can be computed, though: the dominant cost is the time evolution of a known Hamiltonian, $e^{\ii H_0 t}$.
+    The known Hamiltonian and the unknown Hamiltonian are evolved for the same length of time, so this cost is the cost of evolving the known Hamiltonian for $\tet$ time.
+    Generally, $H_0$ will always be a Hamiltonian of a similar form to the unknown one---for example, it has the same set of terms---so it is reasonable to expect that evolving with respect to $H_0$ is also efficient.
+
+    For example, suppose that the unknown Hamiltonian is geometrically local on a constant-dimensional lattice.
+    Then, the gate complexity of our algorithm is the complexity of evolving with respect to such a Hamiltonian for $\tet$ time, which is $\bigOt{\qubits \tet} = \bigOt{\qubits/\eps}$ when using QSVT-style techniques (which require ancilla qubits)~\cite{hhkl21}, or $\bigO{(\qubits \tet)^{1 + \frac{1}{2k}}} = \bigO{(\qubits/\eps)^{1 + \frac{1}{2k}}}$ when using $(2k)$th order product formulas~\cite{cs19}.
+    The latter is comparable to the gate complexity of \cite{htfs23} in this setting, which is $\bigOt{\qubits \eps^{-1.5}}$, though the product formulas demand the use of constant-local gates, whereas single-qubit Cliffords suffice for \cite{htfs23}.
+\end{remark}
+
+One surprising aspect of \cref{thm:main-informal} is that we are able to do structure learning in time $\bigOt{\qubits^2}$.
+This is fixed-parameter tractable (FPT), meaning that the constant in the exponent does not depend on the locality of the underlying Hamiltonian.
+By contrast, classical results about learning Markov random fields state that $\qubits^{\locality}$ running time is required for structure learning with $\locality$-local interactions \cite{km17} (under standard hardness assumptions about learning sparse parities with noise).
+This classical structure learning task is a special case of Hamiltonian learning from Gibbs states.
+This demonstrates an interesting separation between learning a Hamiltonian from its dynamics, as in time evolution, and learning from its steady-states, as in the Gibbs state.
+
+What allows us to get a FPT algorithm is a Goldreich--Levin-like version of the classical shadows protocol of Huang, Kueng, and Preskill~\cite{hkp20}.
+For an $\qubits$-qubit state, classical shadows allows us to estimate all its $\locality$-local Pauli coefficients in time $\qubits^{\locality}$.
+However, consider the ``dual'' access model where we have an unknown observable $O$ and we can efficiently estimate $\tr(O \rho)$ for input states $\rho$.
+The classical shadows formalism also works in this setting~\cite{hcp23}.
+We give a subroutine with improved efficiency, able to estimate all of the nontrivial $\locality$-local Pauli coefficients of $O$ in time $\bigOt{\qubits \cdot f(\locality)}$, which is FPT.
+So, this observable-centered perspective gives more efficient algorithms in our setting of learning quantum dynamics.
+See \cref{prop:gl-general-intro} and \cref{lem:gl-general} for more details.
+
+As a corollary of our main theorem, we get algorithms for learning Hamiltonians that exhibit power law decay which scale better than the standard limit.
+\begin{corollary}[Informal version of \cref{cor:power-law}]
+    Let $H = \sum_{a=1}^\terms \lambda_a E_a$ be a $\locality$-local Hamiltonian on a $d$-dimensional lattice with $\alpha$-power law decay for $\alpha > d$ (\cref{def:power-law-Ham}).
+    Let
+    \[
+        \kappa = \frac{d\locality}{d\locality + (\alpha - d)} \,.
+    \]
+    Then we can find some $\hat{\lambda}$ such that $\infnorm{\hat{\lambda} - \lambda} < \eps$ with probability $\geq 1-\delta$ using $\tet = \bigO{\frac{1}{\eps^{1 + \kappa}}\log\frac{\qubits}{\delta}}$ total time evolution.
+\end{corollary}
+
+\begin{remark} \label{rmk:power-law}
+The best prior algorithm for learning power law Hamiltonians is due to Stilck França, Markovich, Dobrovitski, Werner, and Borregaard~\cite{smdwb24}.
+It has a total time evolution of $1/\eps^{2 + \kappa'}$, where $\kappa'$ is a parameter which goes to zero as the decay rate $\alpha$ increases.\footnote{
+    Their algorithm also learns Lindbladians, a more general class than Hamiltonians.
+    Lindbladian learning requires $1/\eps^2$ evolution time, since tasks like estimating transition matrices from (continuous-time) queries reduce to it.
+}
+On the other hand, our algorithm always performs better than $1/\eps^2$, and tends to Heisenberg-limited scaling as the decay rate increases.
+Further, their algorithm only works for $\alpha$ larger than a multiple of $d$; ours holds up to $\alpha = d$.
+This is a natural barrier, as beyond it, the strength of interactions can diverge with distance and quantities like energy are no longer extensive~\cite{ddmprt23}.
+\end{remark}
+
+\subsection{Technical overview}
+
+We now illustrate the key technical components of our algorithm.
+We consider a Hamiltonian $H(\lambda) = \sum_{a=1}^\terms \lambda_a E_a$, where each $E_a$ has support size at most $\locality = \bigO{1}$.
+For notational convenience, we pad the Hamiltonian such that there is a term $E_a$ for every local Pauli in $\locals_\locality$; with this change, the set of terms is now known (since it is the set of all possible interaction terms), and what is unknown is which terms have non-zero weight.
+A motivating example to keep in mind is when $E_a$ is geometrically local with an unknown geometry: the terms $E_a$ are local with respect to some constant-dimensional lattice, but the position of the qubits on the lattice is unknown.
+In this setting, both the local norm $\lonorm{H}$ and effective sparsity $\sparse$ are constant.
+With this example, we focus on showing \emph{structure learning} (\cref{question:central-open-q}) and \emph{constant time resolution} (\cref{question:time-resolution}).
+Our algorithm will naturally extend to Hamiltonians with long-range interactions (\cref{question:learning-without-locality}) with some additional care.
+
+In this section, we focus on three main contributions.
+We begin by describing a bootstrapping framework for achieving Heisenberg scaling which was introduced by Dutkiewicz, O'Brien, and Schuster~\cite{dos23}.
+This will form the ``outer loop'' of our algorithm.
+This prior work's instantiation of this framework ultimately does not have guarantees beyond those of \cite{htfs23}, only working with an alternative access model and still needing knowledge of the interaction terms.
+We make the observation that, unlike \cite{htfs23}, this framework can be performed without locality knowledge, and so is well-suited for structure learning.
+Through this framework, Heisenberg-limited structure learning reduces to a problem of estimate improvement: given a coefficient estimate $\lambda^{(0)}$ such that $\infnorm{\lambda - \lambda^{(0)}} < \eta$, find some $\lambda^{(1)}$ such that $\infnorm{\lambda - \lambda^{(1)}} < \eta/2$ using evolution time at most $1/\eta$.
+
+If we could evolve with respect to $e^{-\ii (H - H_0)t}$ for a chosen $H_0$ instead of $e^{-\ii Ht}$, then existing results about computing expectations of local observables can be used to perform estimate improvement with the desired guarantees.
+However, we are only given $e^{-\ii Ht}$, so implementing $e^{-\ii (H - H_0)t}$ requires Trotterization, alternating between time-evolutions of $H$ and $-H_0$.
+Naively, this only approximates the evolution when the alternating occurs at time intervals of size $1/\qubits$, giving a time resolution with system size dependence.
+Our second contribution is to show that our algorithm works when alternating happens only at constant-sized intervals, by a novel bound on a certain form of Trotter error.
+
+We show that this suffices to obtain an algorithm for structure learning with evolution time $1/\eps$ and constant time resolution, but the classical overhead is $\qubits^{\locality}$, scaling with the locality of the unknown Hamiltonian.
+Our third contribution is to give an algorithm to locate these terms in $\qubits^2$ time by implementing Goldreich--Levin-like queries on the Pauli spectrum of a Hamiltonian to efficiently identify its large coefficients.
+
+\paragraph{A recursive framework for Hamiltonian learning with Heisenberg scaling.}
+First, we describe the bootstrapping algorithm of \cite{dos23}.
+The algorithm performs recursion on the residual: $\lambda$ and $\lambda^{(j)}$ are $2^{-j}$-close, and to get an improved estimate, we estimate the new Hamiltonian $H(\lambda) - H(\lambda^{(j)})$ to $2^{-j-1}$ error.
+It may not be immediately clear why this recursion will be more efficient than learning $H(\lambda)$ to $\eps$ error in a single shot.
+The underlying principle is that one wants to transform the task of estimating a parameter of a unitary $Z$ to $\eps$ error, which naively requires $1/\eps^2$ applications of $Z$, to the task of estimating a parameter of $Z^{1/\eps}$ to constant error, which only requires a constant number of applications of $Z^{1/\eps}$, or $1/\eps$ applications of $Z$ total.
+This idea is standard in quantum metrology, including in the work on robust phase estimation~\cite{Kimmel2015}, and for more complicated types of parameters, it becomes important to use an initial estimate in the amplification subroutine to generate an improved estimate~\cite{hkot23}.
+This approach is reminiscent of gradient descent, where in each iteration, we apply a linear update to the vector of our current estimate for $\lambda$.
+
+\begin{algorithm}[Bootstrapping a Hamiltonian learning algorithm to Heisenberg scaling]\mbox{} \label{algo:intro-strap}
+\begin{algorithmic}[1]
+    \State Let $\lambda^{(0)} = (0,\dots,0)$;
+    \For{$j$ from $0$ to $T = \floor{\log_2(1/\eps)}$}
+        \Comment{We maintain that $\infnorm{\lambda - \lambda^{(j)}} \leq 2^{-j}$}
+        \State Learn the Hamiltonian $H(\lambda) - H(\lambda^{(j)})$ to error $1/2^{j+1}$;
+        \Comment{Recall $H(x) = \sum_{a=1}^\terms x_a E_a$}
+        \State Let $\wh{\lambda}^{(j)}$ be the estimated coefficients;
+        \State Let $\lambda^{(j+1)} \gets \lambda^{(j)} + \wh{\lambda}^{(j)}$;
+    \EndFor
+    \State \Output $\lambda^{(T+1)}$.
+\end{algorithmic}
+\end{algorithm}
+
+In summary, to learn $H = H(\lambda)$ to $\eps$ error, it suffices to be able to improve an $\eta$-good estimate $H_0 = H(\lambda^{(0)})$ to an $\eta/2$-good one.
+To achieve Heisenberg scaling, we want to perform this subroutine with evolution time $1/\eta$.
+We make the key observation that this framework does not reduce to problems on individual terms, nor does it use any locality information about $H$: the reduction is global and agnostic to the structure of $H$.
+Prior work~\cite{dos23} uses this framework with estimation improvement being done by the algorithm of \cite{hkt24} as a black box.
+Since the algorithm in the subroutine requires knowledge of the terms, their full algorithm also does, and cannot perform structure learning; see \cref{sec:related} for more details.
+Our goal is now to perform estimation improvement without knowledge of the terms.
+
+\paragraph{Improving an estimate with continuous quantum control.}
+We first make a simplifying assumption: suppose, for now, that we could perform the evolution $e^{-\ii \wh{H}t}$, where $\wh{H} = (H - H_0)/\eta$.
+Then our goal of improving an estimate amounts to estimating the coefficients of $\wh{H}$ to $1/2$ error.
+The simple algorithm of ``time derivative estimation'' does the trick here: to learn a term $\wh{\lambda}_a$ of $\wh{H}$, take $P_a$ to be a single-qubit Pauli such that $[E_a, P_a]$ is not zero, and let $Q_a = \tfrac{\ii}{2} [E_a, P_a] = \ii E_a P_a$. 
+Then initialize a state with density matrix $\frac{\id + Q_a}{\dims}$ where $\dims = 2^\qubits$, apply $e^{-\ii \wh{H} t}$, and then measure the qubit associated to $P_a$ in the eigenbasis of $P_a$ to produce an unbiased estimator of $\tr\parens{P_a e^{-\ii \wh{H} t}\frac{\id + Q_a}{\dims} e^{\ii \wh{H}t}}$. 
+
+Next, we argue that $\tr\parens{P_a e^{-\ii \wh{H} t}\frac{\id + Q_a}{\dims} e^{\ii \wh{H}t}}$ itself is a reasonable estimate of the $a$-th coefficient of $\wh{H}$. To see this, we observe that for small $t$, $e^{-\ii \wh{H}t} P_a e^{\ii \wh{H}t}$ is well-approximated by its first-order behavior (\cref{lem:first-order-approx}):
+\begin{equation} \label{eq:tech-fo}
+    e^{\ii \wh{H}t} P_a e^{-\ii \wh{H}t}
+    = P_a + [\ii \wh{H}t, P_a] + \Delta,
+    \text{ where } \fnorm{\Delta} \leq \frac{t^2}{2}\fnorm{[\wh{H}, [\wh{H}, P_a]]} = \bigO{t^2}
+\end{equation}
+This is a consequence of the Hadamard formula.
+Using this approximation, we have
+\begin{align}
+    \tr\parens[\Big]{P_a e^{-\ii \wh{H} t}\tfrac{\id + Q_a}{\dims} e^{\ii \wh{H}t}}
+    &= \frac{1}{\dims}\tr\parens{e^{\ii \wh{H} t}P_a e^{-\ii \wh{H} t} Q_a} \nonumber \\
+    &= \frac{1}{\dims}\tr\parens{(P_a + [\ii \wh{H} t, P_a])Q_a} + \bigO{t^2} \nonumber \\
+    &= \frac{\ii t}{\dims}\sum_{b=1}^\terms \wh{\lambda}_b \tr\parens{[E_b, P_a]Q_a} + \bigO{t^2} \nonumber\\
+    &= 2\wh{\lambda}_a t + \bigO{t^2}.
+    \label{eq:tech-pauli-query}
+\end{align}
+Here, we used that $\tr\parens{[E_a, P_a]Q_a} = \tr((2E_a P_a)(\ii E_a P_a)) = -2\ii\dims$ and $\tr\parens{[E_b, P_a] Q_a} = 0$ for $b \neq a$.
+Taking $t$ to be a small enough constant, and with a large constant number of copies of the unbiased estimator, we can extract an estimate of $\wh{\lambda}_a$ to $\frac{1}{2}$ error, as desired.
+This algorithm as stated holds for one particular term, but can be parallelized to estimate all coefficients with $\bigO{\log(\qubits)}$ applications of $e^{\ii \wh{H} t}$.
+In fact, $\bigO{\log(\qubits)}$ applications suffice to get estimates to $\tr(P e^{-\ii \wh{H} t} Q e^{\ii \wh{H}t})$ for all $P$ and $Q$ with constant support size (\cref{lem:shadows}).
+This follows because, as observed by \cite{hkt24}, the same experiment of preparing a density matrix, applying $e^{-\ii \wh{H} t}$, and measuring, can be used to estimate $\bigO{\qubits^2}$ many $P, Q$ pairs.
+This is, in some sense, a ``process'' version of the classical shadows protocol of Huang, Kueng, and Preskill~\cite{hkp20}.
+
+\paragraph{Implementing the algorithm without continuous quantum control.}
+We have just described a Hamiltonian learning algorithm with Heisenberg-limited scaling, assuming that we could apply $e^{-\ii (H - H_0)t}$ for our unknown $H$ and a known $H_0$.
+Now, we show how to modify this algorithm to work when we are only given the ability to perform $e^{-\ii Ht}$.
+
+A naive first attempt is to replace the continuous control with a \textit{Trotter} approximation, where we alternate between applying $e^{-\ii Ht}$ and $e^{\ii H_0 t}$:
+\begin{align*}
+    e^{-\ii \wh{H}t} = e^{-\ii (H - H_0)t/\eta} = (e^{-\ii Ht/(\eta s)} e^{\ii H_0t/(\eta s)})^{s} + \text{error},
+\end{align*}
+where the error term goes to zero as $s$ goes to infinity.
+When the error is small enough, this approach yields essentially the same total evolution time as the continuous control algorithm.
+A large body of work is devoted to understanding the error term~\cite{CSTWZ19,blanes16,suzuki85,bacs06}, but in summary, to make its operator norm small here requires $s$ to depend on the system size, $\qubits$, so the time resolution scales inversely with system size.
+
+
+However, recall that our algorithm only used $e^{\ii\wh{H}t} P_a  e^{-\ii\wh{H}t}$ up to first order, as shown in \eqref{eq:tech-fo}.
+So, a much weaker bound on the error above suffices.
+Formally, let $Z$ be our Trotter approximation to $e^{-\ii\wh{H}t}$.
+Then $Z$ only needs to satisfy that, for a Pauli $P$ supported on one qubit,
+\begin{align} \label{eq:intro-key}
+    Z^\dagger P Z
+    = P + [-\ii \wh{H}t, P] + \Delta,
+    \text{ where } \fnorm{\Delta} \leq ct\fnorm{P}
+\end{align}
+for a sufficiently small constant $c$.
+Notice that the error bound of $t^2\fnorm{P}$ in \eqref{eq:tech-fo} is here replaced with $ct\fnorm{P}$, which, importantly, is weaker.
+Our key lemma is that, for local Hamiltonians $H$ and $H_0$, there is such a discrete approximation to the time evolution $e^{-\ii \wh{H} t}$ with \emph{constant} time resolution.
+
+\begin{lemma}[Informal version of \cref{lem:main}] \label{lem:key-trotter-intro}
+Let $H,H_0$ be geometrically local Hamiltonians and set 
+\begin{align} \label{eq:tech-z}
+    Z = (e^{-\ii Hc} e^{\ii H_0c})^{t/(\eta c)} \,.
+\end{align}
+Assume that $t < 1$, $\infnorm{\lambda - \lambda^{(0)}} \leq c'\eta$ where $c,c'$ are sufficiently small constants.  Then for any Pauli $P$ supported on a single qubit, \eqref{eq:intro-key} holds, where $\wh{H} = (H - H_0)/\eta$.
+\end{lemma}
+
+
+Next, we discuss this Trotter approximation in more detail.
+
+\paragraph{Understanding constant-time Trotterization.}
+\cref{lem:key-trotter-intro} is quite subtle and we focus on proving \eqref{eq:intro-key} with just one alternating layer.
+The goal is to bound
+\begin{equation}
+    \Delta' = Z^\dagger P Z - (P + [-\ii (H - H_0)c, P]),
+    \text{ where } Z = e^{-\ii Hc} e^{\ii H_0c}.
+\end{equation}
+Since we want an ultimate bound of $\fnorm{\Delta} = \bigO{ct \fnorm{P}}$ when we have $t/\eta c$ alternating layers, for just one layer we aim for a bound of $\fnorm{\Delta'} = \bigO{c^2\eta \fnorm{P}}$.
+Since $P + [-\ii (H - H_0)c, P]$ is a first order approximation of $e^{-\ii(H - H_0)c} P e^{\ii (H-H_0)c} + \bigO{c^2\eta^2}$, i.e.  
+$$P + [-\ii (H - H_0)c, P] = e^{-\ii(H - H_0)c} P e^{\ii (H-H_0)c} + \bigO{c^2\eta^2},$$ the error $\Delta'$ can be interpreted as a Baker--Campbell--Hausdorff bound, relating evolution with respect to $H - H_0$ to the alternating evolution of $H$ and $-H_0$.
+Bounding $\Delta'$ amounts to understanding nested commutators through the Hadamard formula (\cref{fact:hadamard}), $e^{X} P e^{-X} = P + [X, P] + \frac12 [X, [X, P]] + \cdots$.
+Expanding the exponentials in this way, we can confirm that the zeroth and first order terms of $\Delta'$ cancel, and the second order terms are
+\begin{align*}
+    &\frac12[\ii cH, [\ii cH, P]] + [-\ii cH_0, [\ii cH, P]] + \frac12[-\ii cH_0, [-\ii cH_0, P]] \\
+    &\quad = \frac12[\ii c(H - H_0), [\ii c(H - H_0), P]] + \frac{1}{2}[[-\ii cH_0, \ii cH], P] \\
+    &\quad = \frac12\underbrace{[\ii c(H - H_0), [\ii c(H - H_0), P]]}_{\bigO{\eta^2c^2}} + \frac{1}{2}\underbrace{[[-\ii c(H - H_0), \ii cH], P]}_{\bigO{\eta c^2}} .
+\end{align*}
+Analogous arguments show that the higher-order terms also scale linearly in $\eta$.
+The full proof of \cref{lem:main} requires additional care to treat the layers of commutators: simply iterating the one-layer bound does not suffice, since one also needs to show that the error terms, i.e.\ the higher-order nested commutators, are ``locally small'' in an appropriate sense.
+Technical work also goes into proving the lemma beyond the finite-range setting, to the class of Hamiltonians $H$ with bounded $\lonorm{\cdot}$ norm.
+In particular, we prove an $L^2$ bound on commutator expansions which are typically bounded in $L^1$, so that the lemma holds in greater generality.
+
+Existing Trotter error bounds control $e^{X} e^{Y} - e^{X + Y}$ in terms of commutators like $[X, Y]$~\cite{somma16,CSTWZ19}, as well as control $e^{X} P e^{-X}$ in terms of commutators like $[X, P]$~\cite[Theorem 10]{CSTWZ19}.
+This lemma can be seen as a combination of the two, bounding $e^X e^Y P e^{-Y} e^{-X} - e^{X + Y}Pe^{-(X+Y)}$ in terms of commutators of the form $[[X, Y], P]$.
+We believe it may be of independent interest, as it allows us to achieve constant time resolution.
+
+\paragraph{Performing Hamiltonian learning with weaker locality guarantees.}
+In summary, we can take the continuous quantum control algorithm and apply the Trotterization lemma to replace the time evolution by $H - H_0$ with alternating constant-time evolutions between the unknown Hamiltonian $H$ and a known Hamiltonian $H_0$.
+This suffices to obtain our main theorem, albeit with an inefficient running time of $\qubits^{\locality}$.
+
+\begin{algorithm}[Improving an $\eta$-good estimate $H_0 = H(\lambda^{(0)})$, informal version of Lines 8 through 15 of \cref{algo:strap}]\mbox{} \label{algo:intro-boot}
+\begin{algorithmic}[1]
+    \State Let $c$ be a sufficiently small constant;
+    \State Perform the following circuit $\bigO{\log(\qubits/\delta)}$ times and record the measurements:
+    \[
+        \Qcircuit @R=.6em @C=0.65em {
+        \push{\ket{0}} & \qw & \multigate{3}{U} & \multigate{3}{e^{\ii H_0 c}} & \multigate{3}{e^{-\ii H c}} & \qw & {\cdots} & & \multigate{3}{e^{\ii H_0 c}} & \multigate{3}{e^{-\ii H c}}& \multigate{3}{V} &  \qw & \meter \\
+        %
+        \push{\vdots} &&&&&& \ddots &&&&&& {\vdots}\\
+        %
+        &&&&&&&&&&& \\
+        %
+        \push{\ket{0}} & \qw & \ghost{U} & \ghost{e^{\ii H_0 t}} & \ghost{e^{-\ii H t}} & \qw &{\cdots} & & \ghost{e^{\ii H_0 t}} & \ghost{e^{-\ii Ht}}& \ghost{V} & \qw & \meter
+        \gategroup{1}{4}{4}{10}{.5em}{_\}} \\
+        &&&&&& \floor{1/\eta} \text{ times}
+        }
+    \]
+    where $U$ and $V$ are random layers of single-qubit Clifford gates;
+    \For{$a$ from $1$ to $\terms$}
+        \State Let $P_a \in \locals_1$ be some 1-local Pauli that anticommutes with $E_a$;
+        \State Let $Q_a \leftarrow \frac{\ii}{2}[P_a,E_a] = \ii P_a E_a$;
+        \Comment{This choice of $P_a$ and $Q_a$ comes from the computation in \eqref{eq:tech-pauli-query}}
+    \EndFor
+    \State Use the circuit measurements to produce estimates $\wh{\lambda} \in [-1,1]^\terms$ to the expectation values $\mu \in [-1,1]^\terms$, where
+    \[
+        \mu_a = \frac{1}{2\dims}\tr\parens*{P_a \parens[\big]{e^{-\ii H c} e^{\ii H_0 c}}^{\floor{1/\eta}} Q_a \parens[\big]{e^{-\ii H_0 c} e^{\ii H c}}^{\floor{1/\eta}}};
+    \]
+    \Comment{The estimates $\wh{\lambda}$ will satisfy $\infnorm{\wh{\lambda} - \mu} < c/20$ with probability $\geq 1-\delta$ (\cref{lem:shadows})}
+    \State Set $\lambda^{(1)} \gets \lambda^{(0)} + \frac{1}{c\floor{1/\eta}} \wh{\lambda}$;
+    \State Set all coefficients of $\lambda^{(1)}$ smaller than $\eta/4$ to $0$;
+    \State \Output $\lambda^{(1)}$;
+\end{algorithmic}
+\end{algorithm}
+
+Throughout, we did not require knowledge of the structure of the Hamiltonian: the estimate improvement protocol proceeds by running quantum circuits with the alternating evolution to create a shadows dataset, and then using the dataset to estimate every coefficient.
+This algorithm has one minor snag: the Hamiltonian of improved estimates, $H(\lambda^{(1)})$, may be much larger than $H(\lambda)$, since it can have many non-zero coefficients: our only guarantee is that every coefficient is $\eta/10$-close to the true value.
+To apply \cref{lem:main} in the next iteration of estimation improvement, the estimate must be well-behaved, i.e.\ $\lonorm{H^{(1)}}$ must be bounded.
+So, to maintain this, we round entries smaller than $\eta/4$ in $\lambda^{(1)}$ to zero, and then proceed.
+We summarize the algorithm in \cref{algo:intro-boot}.
+Repeating this estimation improvement protocol $\log_2(1/\eps)$ times and keeping track of the relevant parameters gives \cref{thm:main-informal}, except with a worse classical overhead of $\bigThetat{\terms} = \bigThetat{\qubits^\locality}$.
+
+Next, we discuss how to make this algorithm more time-efficient.
+
+\paragraph{Time-efficient structure learning.} 
+Our goal is now to make our structure learning algorithm time-efficient, with a scaling better than $\qubits^\locality$.
+Our algorithm currently proceeds by considering a Trotterized Hamiltonian evolution $Z$ \eqref{eq:tech-z}, which we apply in circuits to get estimates of the quantity $\frac{1}{\dims}\tr(P Z Q Z^\dagger)$, where $P$ and $Q$ are Paulis with small support (\cref{algo:intro-boot}).
+Viewing $O = Z^\dagger P Z$ as an observable in $\C^{N \times N}$ (note $\norm{O} \leq 1$ and $\tr(O) = 0$), this estimator is of $\frac{1}{\dims}\tr(OQ)$.
+This is a coefficient $c_Q$ of $O$ in its Pauli decomposition, $O = \sum_{R \in \locals} c_R R$ where $c_R = \frac{1}{\dims}\tr(OR)$.
+Further, our key linear approximation \eqref{eq:intro-key} shows that $O \approx P + [-\ii \wh{H} t, P]$, so the $c_Q$'s are coefficients of $\wh{H}$ up to scaling and error.
+This follows from the computation in \eqref{eq:tech-pauli-query}.
+So, to estimate the coefficients of $\wh{H}$, it suffices to estimate the $c_Q$'s.
+This recovers the coefficients of terms that do not commute with $P$, and ranging over all choices of single-qubit $P$, we can recover all coefficients of $\wh{H}$, thereby giving our improved estimate of $H$.
+
+Upon establishing this connection to the Pauli decomposition of $O$, we can now abstract out the underlying Hamiltonian and consider structure learning for an arbitrary observable $O$.
+The problem is as follows: suppose we are given an observable $O = \sum_{Q \in \locals} c_Q Q$, which we can access by preparing a state $\rho$ and measuring the POVM\footnote{
+    For a pair of positive semi-definite matrices $O_{+1}, O_{-1}$ such that $O_{+1} + O_{-1} = \id$, its associated POVM is a quantum measurement that takes a quantum state with density matrix $\rho$ and outputs ``$+1$'' or ``$-1$'' with probability $\tr(O_{+1} \rho)$ and $\tr(O_{-1} \rho)$, respectively~\cite[Section~2.2.6]{NielsenChuang00}.
+} associated with $\{\frac{\id + O}{2}, \frac{\id - O}{2}\}$, giving a $\{\pm 1\}$-valued random variable with expectation $\tr(O \rho)$.
+Then the goal is to get an estimate of every $c_Q$, under the assumption that $O$ is ``low-degree'', in the sense that $c_Q = 0$ when $Q$ has support size greater than $\locality$, and ``sparse'', in the sense that all but $\bigO{1}$ of the $c_Q$'s are zero.\footnote{
+    The problem as described assumes that the approximation $O \approx P + [-\ii \wh{H} t, P]$ is exact and that the Hamiltonian $\wh{H}$ is geometrically local, or more generally, finite-range on a bounded-degree graph.
+}
+
+We previously described how to query Pauli coefficients of $O$ with this access model: for the state $\rho = \frac{\id + Q}{\dims}$, $\tr(O\rho) = c_Q$, so by preparing multiple copies of this state we can get an estimate of $c_Q$.
+So, to estimate all Pauli coefficients, we can query every local $Q$, costing $\bigO{\qubits^{\locality}}$ time.
+This is necessary for this strategy since we are not told which $c_Q$'s are non-zero.
+
+However, we can actually estimate the nontrivial interactions more efficiently, in $\bigO{ 2^{\locality} n^2}$ time.
+This is fixed-parameter tractable.
+To obtain a FPT runtime for structure learning, we develop quantum versions of classical machinery from boolean function learning.
+Classically, given samples of a degree-$d$ function $f: \{-1, 1\}^n \to [-1,1]$ under the uniform distribution, we can estimate all of its Fourier coefficients in time $\bigO{n^d}$.
+However, given query access to $f$, the Goldreich--Levin algorithm~\cite{gl89} can learn all of the Fourier coefficients larger than a constant in time $\bigOt{n}$, which suffices to estimate $f$ when it is Fourier-sparse.
+Analogously, in the quantum setting, while naively it takes $\bigOt{\qubits^{\locality}}$ time to estimate all $\locality$-local Pauli coefficients, our ability to choose $\rho$ gives us a sort of query access, so we can estimate its non-trivial coefficients more efficiently.
+
+We can see this with a simple example.
+Suppose $O$ only has weight on Pauli terms made up of $\id$ and $\sigma_z$, so that we can write $O = \sum_{Q \in \{\id, \sigma_z\}^{\otimes \qubits}} c_Q Q$.
+The observable $O$ then can be treated as a boolean function: consider querying for $\tr(O \rho)$ where $\rho$ is a computational basis vector, $\ket{b_1}\dots\ket{b_\qubits}$ for $b_i \in \{0,1\}$.
+Then\footnote{
+    This computation is also true without the assumption on $O$, since $\bra{b}\sigma_x\ket{b} = \bra{b}\sigma_y\ket{b} = 0$ for $b \in \{0,1\}$.
+}
+\begin{align*}
+    \tr(O \ket{b}\bra{b})
+    &= \sum_{Q \in \locals} c_Q \bra{b} Q \ket{b} \\
+    &= \sum_{Q \in \{\id,\,\sigma_Z\}^{\otimes \qubits}} c_Q \prod_{i \in \supp(Q)} (-1)^{b_i},
+\end{align*}
+so $\{c_Q\}_Q$ are the Fourier coefficients of the boolean function $b \mapsto \tr(O\ket{b}\bra{b})$.
+In this setting, we can directly run the Goldreich--Levin algorithm, with minor modifications to deal with the form of access we are given.
+In particular, we can simulate its key subroutine, where instead of estimating a single coefficient $c_Q$, we estimate the weight of coefficients $\abs{c_X}^2$ over all $X$ ``containing'' $Q$.
+We refer to this as a GL query.
+Given products of Paulis $X,Q \in \locals$, we write $Q \subseteq X$ if $X$ matches $Q$ on its support and is an arbitrary product of Paulis outside the support of $Q$ (\cref{def:pauli-order}).
+Then, following existing analyses~\cite[Proposition 3.40]{odonnell14}, for a Pauli matrix $Q$ which is $\sigma_z$ on the set of qubits $S \subset [\qubits]$ and $\id$ otherwise, we can write the weight above $Q$ as a second moment expression,
+\begin{align} \label{eq:gl-expec}
+    \expec[\Big]{b_{\overline{S}} \sim \{0,1\}^{\abs{\overline{S}}}}{\abs[\Big]{\underbrace{\expec[\Big]{b_S \sim \{0,1\}^{\abs{S}}}{\tr(O\ket{b}\bra{b})\prod_{i \in S}(-1)^{b_i}}}_{\text{Fourier coefficient of $\tr(O \ket{b}\bra{b})$ restricted to $S$}}}^2}
+    = \sum_{X \supseteq Q} c_X^2,
+\end{align}
+where $b_S$ and $b_{\overline{S}}$ are both being sampled according to the uniform distribution.
+This expression can be estimated using our access to $\tr(O \ket{b}\bra{b})$, allowing us to perform a GL query, and thereby run Goldreich--Levin.
+A straightforward generalization gives an analogous algorithm without the assumption that $O$ is boolean.
+
+Since Goldreich--Levin requires $\bigOmega{\qubits}$ GL queries, this naively translates to a linear number of queries to $O$, and thus a total evolution time linear in $\qubits$.
+This dependence come from running a separate experiment each time we answer a GL query.
+We want an evolution time logarithmic in $\qubits$.
+To get this improvement, we give an algorithm to answer all small-support GL queries with only a logarithmic number of queries to $O$.
+We show the following; see \cref{algo:structure-query} for more details.
+
+\begin{lemma}[Informal version of \cref{lem:gl-general}] \label{prop:gl-general-intro}
+    Let $O \in \mathbb{C}^{\dims \times \dims}$ be an unknown observable with $\norm{O} \leq 1$ and a Pauli decomposition of $O = \sum_{Q \in \locals} c_Q Q$.
+    Suppose we can efficiently apply the POVM $\{\frac{\id + O}{2}, \frac{\id - O}{2}\}$, and suppose we are given a natural number parameter $\locality = \bigO{1}$.
+    Then, with $\bigO{\log(\qubits)}$ queries to $O$ and $\bigO{\qubits \log(\qubits) }$ additional pre-processing time, we can output a data structure.
+    This data structure, with probability $0.99$, can correctly respond to the following type of query: given $X \in \locals_{\locality}$, output an estimate of 
+    \begin{align*}
+        \sum_{\substack{Q \in \locals \\ Q \supseteq X}} \frac{\abs{c_Q}^2}{6^{\abs{\supp(Q)}}}
+    \end{align*}
+    to $0.01$ error.
+    Answering the query takes $\bigO{\log(\qubits)}$ time on a classical computer.
+\end{lemma}
+
+This algorithm parallelizes the subroutine for answering GL queries, allowing the estimation of weights on multiple subsets simultaneously via a carefully chosen set of measurements with coupled randomness.
+Returning to our simplified setting, to estimate the expression in \eqref{eq:gl-expec}, we need to perform nested sampling: sample several copies of $b_{\overline{S}}$, and then for every copy, sample several completions $b_S$.
+Our algorithm produces a ``dataset'' of $b$'s such that, for every $S$, we can find a subset of the data which takes the above form.
+In essence, we can do this by guessing a choice of $S$, and then when we are later given a GL query, restricting to the part of the dataset where we guessed correctly.
+The probability of guessing correctly is exponentially small in the size of the support of the queried Pauli, so the estimate is good when this is small.
+Though there is no requirement that $O$ is low-degree in \cref{prop:gl-general-intro}, this is implicitly enforced by the $6^{|\supp(Q)|}$ in the denominator.
+
+
+With this, we can now explain our algorithm for efficient structure learning. 
+To estimate the interaction coefficients of $\wh{H}$, we estimate the Pauli coefficients of the observable $O = Z^\dagger P Z \approx P + [-\ii \wh{H}t, P]$.
+Our guarantees on the Hamiltonian imply that $O$ is degree $\locality$ and has $\bigO{1}$ non-zero coefficients.
+We use GL queries to iteratively learn the non-zero interaction terms.
+Specifically, we first query the Paulis of support size $1$ to learn which have non-zero weight (its weight meaning the mass of coefficients corresponding to Paulis which contain it).
+Then, for each size $1$ Pauli, we query all possible size $2$ Paulis which contain it to estimate its weight.
+Whenever the weight of a Pauli is smaller than some constant, we can delete it.
+This way, we can ensure there are only ever $\bigO{1}$ sets remaining at each level and thus we get an algorithm runs in time $\bigOt{\qubits}$.
+
+Finally, there is one additional modification we need to make to the algorithm.  Recall that we need to let $P$ range over all possible $P \in \locals_1$ to estimate all of the coefficients of $\wh{H}$.  In our full algorithm we need to parallelize this last step to only use $\bigO{\log \qubits}$ experiments.  Compared to the GL query algorithm, this parallelization step is straightforward, following from an analysis like those used for classical shadows.
+
+\subsection{Related work} \label{sec:related}
+
+\begin{figure}
+    \begin{center}\begin{tabular}{r|l l l c}
+        & $\tet$ & $\tres$ & $\# \textup{exp}$ & SL? \\
+        \hline
+        derivative estimation~\cite{zylb21} & $1/\eps^3$ & $\eps$ & $1/\eps^4$ & {\footnotesize\Checkmark} \\
+        derivative estimation~\cite{caro24} & $\qubits^4/\eps^4$ & $1/\qubits$ & $1/\eps^4$ & {\footnotesize\Checkmark} \\
+        unitary transformation~\cite{oksm24} & $\qubits^\locality/\eps$ & $\eps/\qubits^2$ & $\qubits^\locality\log^2(1/\eps)$ & {\footnotesize\Checkmark} \\
+        cluster expansion~\cite{hkt24} & $1/\eps^2$ & $1$ & $1/\eps^2$ \\
+        reshaping~\cite{htfs23} & $1/\eps$ & $\sqrt{\eps}$ & $\polylog(1/\eps)$ \\
+        \textbf{Our work} & $1/\eps$ & $1$ & $\log(1/\eps)$ & {\footnotesize\Checkmark}
+    \end{tabular}\end{center}
+    \caption{
+        A comparison of the quantum resources required by Hamiltonian learning algorithms: its total evolution time, time resolution, number of experiments used, and whether it can perform structure learning, respectively.
+        For this comparison, we suppose we have a constant-local $\qubits$-qubit Hamiltonian on a constant-dimensional lattice, and we ignore $\log(\qubits)$ and $\log\log$ dependences.
+    } \label{fig:prior}
+\end{figure}
+
+\paragraph{Hamiltonian learning.}
+We now discuss the literature on Hamiltonian learning from real-time evolution.
+This work has roots in the physics literature on quantum-enhanced sensing and quantum metrology, where the primary goal is to devise experimentally feasible Heisenberg-limited protocols for specific, simple classes of Hamiltonians~\cite{glm04,ramsey50,bb05,lkd02}.
+We will focus on algorithms for general, many-body local Hamiltonians, paying attention to their total evolution time, $\tet$, and time resolution, $\tres$.
+Such algorithms generally assume a greater degree of quantum control.
+
+Early protocols for this task~\cite{smlkr11,slp11,hbcp15,BAL19,zylb21} use time derivative estimation, which does not require locality knowledge but has poor dependence on error, both in time resolution and evolution time.
+Many of these works lack fully rigorous analyses, but rigorous versions are straightforward to prove with the randomized measurement analyses in e.g.\ \cite{hkt24}: \cref{lem:first-order-approx} with $t \gets \bigO{\eps}$ and \cref{lem:shadows} with $\eps \gets \eps^2$ together imply that learning the coefficients of $H$ to $\eps$ error can be done with $\bigO{\log(\qubits)/\eps^4}$ evolutions of $e^{-\ii H\eps}$.
+This approach also gives structure learning, since the output of the algorithm can be used to estimate $\frac{1}{\dims}\tr(H X)$ for every $X \in \locals_{\locality}$ with $\bigO{\abs{\locals_\locality}}$ classical overhead.
+With appropriate adjustments, these works can also handle non-local Hamiltonians.
+These approaches can perform learning in general settings, but do not achieve optimal performance in evolution time, time resolution, and classical overhead.
+
+There are recent works which give algorithms for these general forms of learning, but which still fall short in these figures of merit.
+Caro~\cite{caro24} uses polynomial interpolation to change the length of the time evolutions used from $\eps$ to $1/\qubits$, which is an improvement for small $\eps$.
+Odake, Kristjánsson, Soeda, and Murao~\cite{oksm24} give an algorithm for Hamiltonian learning based on quantum transformation which, notably, attains Heisenberg scaling with only very mild assumptions on the Hamiltonian.
+However, their result is best-suited for learning only one parameter of the Hamiltonian, and they must pay a factor of $n^\locality$ for structure learning to run their circuit for every parameter to be estimated.
+Others have investigated heuristic approaches to structure learning~\cite{fgw+22,gfk+21}.
+
+A subsequent line of work gives improvements when the structure is known, with the work of Haah, Kothari, and Tang~\cite{hkt24} achieving $\tet = \bigO{1/\eps^2}$ and $\tres = \bigOmega{1}$, and the work of Huang, Tong, Fang, and Su~\cite{htfs23} achieving Heisenberg scaling, $\tet = \bigO{1/\eps}$, and $\tres = \bigOmega{\sqrt{\eps}}$.
+These algorithms do not support structure learning.
+
+Algorithms with Heisenberg scaling have also been attained for bosonic~\cite{ltngy23} and fermionic~\cite{mh24,nly23} Hamiltonians, all following the strategy of \cite{htfs23} of reshaping the Hamiltonian to decouple sites of the system, and incurring a polynomial $\eps$ dependence in the time resolution.
+There is also work for learning of Lindbladians, the generalization of Hamiltonians to open quantum systems~\cite{smdwb24}.
+In this work, the authors use robust polynomial interpolation to give an improvement to time derivative estimation; this still requires knowledge of the interaction structure, though they are able to use Lieb--Robinson bounds to give algorithms for Hamiltonians with power law decay.
+\cref{rmk:power-law} gives a more detailed comparison to our work.
+
+There are Hamiltonian learning algorithms which have total evolution time $\bigO{\log(\qubits)/\eps}$ without using reshaping, but these hold under alternative access models~\cite{ku18,dos23}.
+Dutkiewicz, O'Brien, Schuster~\cite{dos23} give a simple algorithm with Heisenberg scaling under a different access model of quantum control, and show that some form of control is necessary.
+For example, experiments of the form, prepare a state, apply $e^{\ii Ht}$, and measure, are not enough to learn $H$ with Heisenberg scaling.
+Their algorithm is closely related to ours, but relies on bootstrapping the Hamiltonian learning algorithm of \cite{hkt24} which requires the Hamiltonian to be low-intersection and the structure to be known.
+Further, they assume \emph{continuous quantum control}, where circuits must take the form, prepare a state, apply $e^{-\ii (H + H_0)t}$ for $H_0$ a known Hamiltonian, and measure.
+This model is incompatible with the standard ``discrete'' access model, where one can only apply $e^{-\ii Ht}$ for various lengths of time, interleaved with other unitaries.
+Yet, our algorithm, by nature of the types of circuit used, can be implemented in both access models, continuous and discrete.
+
+\paragraph{Classical learning problems.}
+In classical settings, one can define a joint distribution on a collection of random variables in terms of their interaction structure.
+There is by now a rich and well-developed understanding of how to perform structure learning \cite{bms13, Bresler2015, VMLC16, hkm17, km17} as well as statistical \cite{sw12} and computational lower bounds \cite{km17}.
+Recent work of Gaitonde and Mossel \cite{gm23} studies the problem of structure learning, not from the Gibbs distribution, but from natural dynamics that converge to it.
+Notably, they show some settings where they can obtain better algorithms from learning from dynamics than are possible with i.i.d.\ samples from the Gibbs distribution.
+This bears some similarities to our work, in particular since we are able to obtain structure learning from real-time evolution with algorithmic guarantees that actually surpass the natural computational lower bounds when learning from the Gibbs state.
+Another conceptually related line of work studies the problem of learning linear dynamical systems from its trajectories \cite{hmr18, sbr19, blmy23a} or mixtures therein \cite{cp22, blmy23b}. 
+
+\paragraph{Estimating the Pauli spectrum.}
+There has been previous work on quantum generalizations of learning boolean functions~\cite{mo08,agy20,cny23}.
+Most relevant to our work is the setting studied by Montanaro and Osborne~\cite{mo08} and, later, Angrisani~\cite{angrisani23}, where there is some unknown unitary $U$, which we think about in terms of its Pauli decomposition, $U = \sum_{Q \in \locals} c_Q Q$, and our goal is to learn the coefficients $c_Q$ from either black-box access or statistical query access to $U$.
+The algorithms in these papers also draw connections to the classical Goldreich--Levin algorithm.
+However, this setting differs from ours in a few ways.  The unitary that we can apply is $e^{-\ii Ht}$, which does not have low-degree Pauli spectrum: we need to first leverage \eqref{eq:intro-key} to get such a spectrum.  It is also not clear how to ``parallelize" the algorithms in prior work to only require $O(\log n)$ experiments.
+Our algorithm, while tailored to Hamiltonian learning, offers several additional advantages in that it has an improved dependence on error and doesn't require entangled applications of the unitary.
+
+\subsection{Discussion}
+
+In this work, we introduce a framework for Hamiltonian learning with Heisenberg scaling, where our key departure from previous works is our use of \emph{term cancellation} to reshape the Hamiltonian instead of \emph{dynamical decoupling}.
+Such a modification was suggested in the past~\cite{hkot23,dos23}, but we showed that this can be instantiated, and has significantly more power than was initially suggested.
+The framework we present should have broad generality: the only requirement is that some version of our Trotterization lemma (\cref{lem:main}) holds, along with a protocol for Hamiltonian learning to constant error.
+Neither statement requires strong locality constraints.
+This flexibility makes this general strategy appealing, both for use in theoretical learning algorithms beyond qubit Hamiltonians (to fermionic or bosonic Hamiltonians), as well as for practical use.
+
+For example, this result can perform Hamiltonian learning for the ``sparse, non-local'' settings typically considered in Hamiltonian simulation, where $H = \sum \alpha_a E_a$ for $E_a \in \locals$ not necessarily small-support, and $\sum \abs{\alpha_a}$ is bounded.
+To learn this to constant error, one can use the approximation $e^{-\ii Ht} \approx \id - \ii Ht + \bigO{(t\sum \abs{\alpha_a})^2}$ (e.g.\ \cref{lem:first-order-approx}) for the Trotterization bound, and then use shadow tomography~\cite{aaronson20,bo24} to estimate expressions of the form $\tr(Pe^{-\ii Ht} Q e^{\ii Ht})$ which approximate the coefficients.
+We leave determining the limits of this approach for non-local Hamiltonians to future work.
+
+We now discuss some interesting future directions.
+
+\begin{enumerate}
+    \item Can one prove lower bounds on Hamiltonian learning?
+    There is a naive lower bound of $\frac{1}{\eps}$ for estimating one parameter, and \cite{htfs23} gives an improved lower bound of $\frac{1}{\eps}\log\frac{1}{\delta}$ when the algorithm must be robust to SPAM errors.
+    It is not known how the complexity of learning all parameters scales with the underlying locality or even the system size.
+    Is a dependence on effective sparsity $\sparse$ necessary?
+    What is the optimal dependence?
+    \item Is it possible to achieve $\tet = \bigO{1/\eps}$ and $\tres = \bigOmega{1}$ for the task of learning a \emph{single} coefficient, with no dependence on system size?
+    Current ``dynamical decoupling'' strategies get the time evolution but have $\tres \lesssim \sqrt{\eps}$, and our ``term cancellation'' strategies get the time resolution, but learn all parameters at once, and so have $\tet = \bigO{\log(\qubits)/\eps}$.
+    It may be that the algorithm presented here still works, in the sense that with $\tet = \bigO{1/\eps}$ every estimated parameter will be accurate with constant probability, but the analysis would need to be modified to account for errors in learning parameters.
+    \item Is efficient Hamiltonian learning possible with arbitrarily large time resolution?
+\end{enumerate}
+
+\newpage

@@ -1,0 +1,363 @@
+\section{Dynamical Fault-Tolerant Universal Computation}
+\label{sec:dynamical}
+
+In this section, we present a dynamical fault-tolerant universal computation scheme based on recent HGP constructions of QLDPC codes with transversal CCZ gates~\cite{golowich2025quantum, lin2024transversal, breuckmann2024cups,zhu2025topological, zhu2025transversal}.
+Our dynamical scheme involves a code-switching protocol that involves dimensional jumps between two different high-rate QLDPC codes to sidestep the Eastin-Knill theorem~\cite{eastin2009restrictions} and achieve fault-tolerant universal computation.
+We describe our scheme in detail for the case of hypergraph product codes, but it can very likely be generalized to other product codes that include lifted product codes and balanced product codes.
+We break down our scheme into two components: the first component is a dimensional expansion of an $D$-dimensional HGP code to a $(D+1)$-dimensional HGP code, and the second component is a dimensional contraction of an $(D+1)$-dimensional HGP code to a $D$-dimensional HGP code.
+While our scheme holds for any integer $D \geq 2$, we will focus on the case of $D=2$ for simplicity as well as to highlight the change between the Clifford and non-Clifford logical gates in the two codes.
+
+Before we describe the explicit procedures for the dimensional expansion and contraction, we first describe the general framework of our scheme. For the purpose of all Clifford gates and error correction, our code will be a 2D HGP code $\calQ$ with parameters $\llbracket n, k, d_X, d_Z \rrbracket$ constructed using classical codes with the Sipser-Spielman construction. Our construction will be very similar to the one stated by Golowich and Lin in Ref.~\cite{golowich2025quantum} and Zhu in Refs.~\cite{zhu2025topological, zhu2025transversal}. By Lemma~\ref{lem:linear-confinement-expander-codes}, $\calQ$ is amenable to single-shot error correction. With a combination of the fold-transversal logical gates~\cite{breuckmann2024fold, quintavalle2023partitioning} and the parallel Pauli-measurement-based logical gates from Ref.~\cite{xu2025fast}, we can perform addressable Clifford gates in a fault-tolerant manner.
+When we want to perform logical non-Clifford gates, we perform a dimensional expansion of the code $\calQ$ by teleporting the logical qubits of $\calQ$ into a 3D HGP code $\calQ_G$ with parameters $\llbracket n_G, k_G, d_{X,G} \cdot n_C, d_{Z,G} \rrbracket$ for integer $n_C = \min(d_X, d_Z)$. The code $\calQ_G$ has the same 2D form as $\calQ$ but its third dimension is given by the classical code $\calC_G$ i.e. the generalized repetition code. Note that $\calQ_G$ is effectively an instance of the 3D HGP code described in Section~\ref{sec:homomorphic_cnot}. We show that a careful choice for the classical codes that are used to construct $\calQ_G$ can make it amenable to inter-block transversal logical CCZ gates. We note that the dimensional expansion step is a single-shot procedure that does not require any additional rounds of syndrome measurements. After we finish performing the logical non-Clifford gates, we perform a dimensional contraction of the code $\calQ_G$ back to $\calQ$ to keep the ``non-constant'' spatial overhead limited to the time steps where we perform the logical non-Clifford gates. The dimensional contraction step is also a single-shot procedure that does not require any additional rounds of syndrome measurements. Lastly, when we want to perform state preparation, we either use the single-shot state preparation scheme developed by Bergamaschi and Liu in Ref.~\cite{bergamaschi2024fault} to prepare logical states directly in the 2D HGP code $\calQ$, or the scheme developed by Hong in Ref.~\cite{hong2024single} to prepare logical states in the 3D HGP code $\calQ_G$ depending on the dimensionality of the code block in which we hope to prepare the logical state.
+With this framework, we can perform a fault-tolerant universal computation scheme with single-shot error correction and state preparation with constant spatial overhead except for the time steps where we perform the logical non-Clifford gates and the state preparation. Most importantly, every gadget in our scheme is single-shot and takes constant time to implement. We present a schematic overview of our scheme in Figure~\ref{fig:dimensional_expansion_contraction_overview}. We now state our main theorem for this section.
+
+\begin{theorem}[Single-Shot, Universal Protocol via Code-switching]
+\label{thm:universal_FTQC}
+Let $\calQ$ be an $\llbracket n, \Theta(n), \Omega(\sqrt{n})\rrbracket$ 2D HGP code constructed from classical Sipser-Spielman codes. 
+Let $\calQ_G$ be a 3D HGP code with parameters $\llbracket \Theta(n^{3/2}), \Theta(n), \Omega(\sqrt{n})\rrbracket$ that has a chain complex $\calA_{\calQ_G}$ that is obtained from the tensor product between the chain complex $\calA_{\calQ}$ that corresponds to the HGP code $\calQ$ and a 2-term chain complex $\calA_{\calC_{G}}$ that corresponds to a classical Tanner code $\calC_{G} = T(\calG, \calC_0)$ where $\calG$ is a $\Delta$-regular spectral expander and $\calC_0$ is a $[\Delta, 1, \Delta]$ classical repetition local code for some constants $\Delta, \gamma, \alpha > 0$. Then, there exists a universal fault-tolerant quantum computation protocol implements a universal gate set using only gadgets that satisfy single-shot universality. The protocol can tolerate $\Omega(\sqrt{n})$ adversarial faults and also exhibits a threshold under local-stochastic noise. \SAM{Add local-stochastic noise model if we can show that it works.}
+\end{theorem}
+
+\begin{proof}
+  We break down the proof into several subsections that addresses each individual gadget. Similar to the proof of Theorem~\ref{thm:SSCS}, we provide some intuition for the fault-tolerance of the protocol and defer a more rigorous analysis of the fault-tolerance to Section~\ref{sec:adversarial_noise}. 
+
+\subsection{Single-Shot State Preparation}
+\label{sec:single_shot_state_preparation}
+To initialize logical states $\ket{\overline{0}}$ and $\ket{\overline{+}}$ in the 2D HGP code $\calQ$, we simply employ the single-shot state preparation scheme developed by Bergamaschi and Liu in Ref.~\cite{bergamaschi2024fault}. If we are interested in preparing logical states in the 3D HGP code $\calQ_G$, we can either use the same scheme by Bergamaschi and Liu or the state preparation scheme developed by Hong in Ref.~\cite{hong2024single} depending on the basis in which the 3D HGP code $\calQ_G$ is sound. If the 3D HGP code $\calQ_G$ is sound in the $Z$ ($X$) basis, we can use Hong's scheme to prepare $\ket{\overline{+}}$ ($\ket{\overline{0}}$) directly in $\calQ_G$. Otherwise, we can utilize the other single-shot state preparation scheme by Bergamaschi and Liu~\cite{bergamaschi2024fault} to prepare the desired logical state in $\calQ_G$.
+
+% . First, we ``thicken'' $\calQ$ into a 3D HGP code $\calQ_S$ by pairing $\calQ$ with a repetition code, and prepare the desired logical state directly on $\calQ_S$. We then collapse the third dimension using Hong's scheme~\cite{hong2024single}. This collapse leverages the soundness of the 3D construction in a chosen Pauli basis (e.g., $Z$ or $X$) so that any measurement noise during the collapse maps to a small residual error on the resulting 2D code state.
+
+% When the target is instead a logical state in a 3D HGP code whose built-in soundness is in the opposite Pauli basis, Hong's protocol cannot be applied as-is. In that case, we first use Hong's method to prepare the logical state on the 2D HGP $\calQ$, where the basis alignment is favorable. We then apply our single-shot lattice surgery (SSLS) to grow $\calQ$ into the desired 3D HGP code, choosing the Pauli basis for surgery to match the target soundness. Because our SSLS gadgets operate in either Pauli basis, this growth step preserves fault tolerance while delivering the logical state on the 3D code with the basis properties we require.
+
+\subsection{Single-Shot Error Correction}
+\label{sec:single_shot_error_correction}
+HGP codes built from classical expander codes are known to support single-shot error correction. Specifically, 2D HGP codes built from random lossless expanders admit single-shot correction under both adversarial and local-stochastic noise models \cite{fawzi2018efficient, campbell2019theory, quintavalle2021single, Hong_2025_thermal} with high probability. We now state a theorem regarding the single-shot correction capability for the 2D HGP codes that we use for our protocol.
+
+\begin{theorem}[Linear confinement of 2D HGP codes from Sipser-Spielman codes~{\cite[Restatement of result]{dinur2023good}}]
+\label{thm:linear-confinement-sipser-spielman-2D-HGP}
+Let $\calQ$ be a distance $d$ 2D HGP code constructed from two classical Sipser-Spielman codes built from spectral expanders and random local codes. Then, with high probability, $\calQ$ has $(O(d), f)$-confinement such that $f(x) = \Theta(x)$ in both Pauli bases.
+\end{theorem}
+\begin{proof}
+    The proof follows directly from the results in Ref.~\cite{dinur2023good}. The main idea is that the product of two random local codes will satisfy the product expansion property with high probability. Satisfying the product expansion property on good spectral expanders gives good boundary expansion, which in turn implies small-set coboundary expansion and linear confinement in both Pauli bases for the 2D HGP code.
+\end{proof}
+
+This shows that the 2D HGP codes built from the Sipser-Spielman codes discussed above exhibit linear confinement with high probability, which is a sufficient condition for single-shot correction under adversarial noise and local-stochastic noise models. 
+As for higher dimensional HGP codes constructed with a base 2D HGP code built from such Sipser-Spielman codes, it is still very much an open question. Campbell, Quintavalle, and co-authors \cite{quintavalle2021single} showed that higher-dimensional HGP codes from random lossless expanders achieve single-shot correction under the adversarial model in at least one Pauli basis. 
+
+For our 3D HGP codes, although single-shot correction may be available only in one Pauli basis under adversarial noise, we can postpone correction in the other basis until we return to a 2D HGP where both bases support single-shot procedures. This is adequate for our fault-tolerance analysis because all our gadgets run in constant depth, so error growth can be bounded. Moreover, we occupy the 3D code only briefly—to execute the transversal CCZ—before switching back to 2D, so additional errors in the non-corrected basis are not expected to accumulate significantly.
+
+\subsection{Single-Shot Logical Measurement}
+\label{sec:single_shot_logical_measurement}
+Logical Pauli measurements on HGP codes can be executed in one shot, i.e., with a single round of physical readout rather than repeated syndrome cycles. Using the grid Pauli product measurement (GPPM) framework of Xu et al.~\cite{xu2025fast}, we first target the desired logical by coupling the 2D data HGP code block to an ancilla 2D HGP code block that is punctured and/or augmented to expose the right operators. The ancilla code block can be prepared with the Bergamaschi and Liu scheme. This coupling is implemented via homomorphic CNOTs, which map the logical Pauli on the data into a Pauli on the ancilla. We then perform transversal single-qubit measurements of the ancilla in a Steane-style scheme. Finally, a lightweight classical postprocessing step—accounting for ancilla stabilizers and known byproducts—combines the raw outcomes to infer the logical eigenvalue fault-tolerantly. The procedure is constant-depth, avoids multiple measurement rounds, and isolates the targeted logical without disturbing others, making it compatible with standard HGP decoding pipelines. If we are planning to measure all logical qubits, we can simply perform transversal single-qubit measurements of the data HGP code block in the desired basis and perform classical postprocessing to infer the logical eigenvalues fault-tolerantly.
+
+\subsection{Logical Clifford Gates}
+\label{sec:single_shot_logical_clifford_gates}
+2D HGP codes admit several complementary strategies for realizing logical Clifford gates, many of which achieve constant depth. One route is the fold-transversal construction of Breuckmann and Burton~\cite{breuckmann2024fold}, which—together with recent partitioning techniques~\cite{quintavalle2023partitioning}—yields depth-bounded Clifford implementations. A second option is code automorphisms: permutations of qubits and checks that act as logical Cliffords~\cite{berthusen2025automorphism}. A third, measurement-driven route is Pauli-based computation~\cite{bravyi2016trading}. Here we employ the GPPM framework of Xu et al.~\cite{xu2025fast}: the data HGP block is entangled with a punctured and/or augmented HGP ancilla via homomorphic CNOTs, enabling targeted logical Pauli measurements through transversal readout of the ancilla. This allows us to perform addressable logical Clifford gates in a constant-depth circuit when coupled with fold-transversal gates and logical automorphisms. In the case when certain Clifford gates are not achievable in the 2D HGP code $\calQ$, we can temporarily switch to the 3D HGP code $\calQ_G$ to use the logical CCZ gate to descend to the CZ gate and then obtain the logical Hadamard which is sufficient to achieve universal quantum computation along with the logical CCZ gate as shown in Section~\ref{sec:static}. Alternatively, we can use the homomorphic CNOTs discussed in Remark~\ref{remark:constant-rate-homomorphic-cnot} to teleport the logical qubits from our 2D HGP code $\calQ$ to another 2D HGP code that has the necessary symmetries to implement the desired logical Clifford gates. For example, we can use the transversal homomorphic CNOT gadget to teleport the logical qubits from our 2D HGP code $\calQ = \calC_1 \times \calC_2$ to a 3D HGP code $\calC_1 \times \calC_2 \times \calC_2$ before teleporting the logical qubits again with another round of homomorphic CNOT to a 2D HGP code $\calC_2 \times \calC_2$ that has the symmetries to implement the desired logical Hadamard gate. Subsequently, we can teleport the logical qubits back to our original 2D HGP code $\calQ$ with two more rounds of homomorphic CNOTs. This addressable Clifford approach is explored in greater detail in Refs.~\cite{xu2025batched} and \cite{golowich2025constant}.
+
+\subsection{Logical CCZ Gates}
+\label{sec:single_shot_logical_ccz_gates}
+In this subsection, we describe how to choose the right spectral expanders and local codes to construct 3D HGP codes that allow us to perform logical CCZ gates across them. The construction relies on Theorem~\ref{thm:local-multiplication-ccz-property}, which imposes the local multiplication property on the corresponding local codes of three blocks of 3D HGP codes. We shall use the Tanner code notation of $T(\calG, \calC)$ to denote the Tanner code constructed from a spectral expander $\calG$ and a classical local code $\calC$. Recall that we denote the classical repetition code with a redundant check by $\calC_0$.
+
+\begin{definition}\label{def:simple_construction_3D_HGP_CCZ}
+Let $\calQ_1^{3D}$, $\calQ_2^{3D}$, and $\calQ_3^{3D}$ be three 3D HGP codes constructed as follows:
+\begin{align*}
+  \calQ_1^{3D} &= T(\calG_1, \calC_1) \otimes T(\calG_2, \calC_2^\perp) \otimes T(\calG_3, \calC_0), \\
+  \calQ_2^{3D} &= T(\calG_1, \calC_0) \otimes T(\calG_2, \calC_2) \otimes T(\calG_3, \calC_3^\perp), \\
+  \calQ_3^{3D} &= T(\calG_1, \calC_1^\perp) \otimes T(\calG_2, \calC_0) \otimes T(\calG_3, \calC_3),
+\end{align*}
+% \david{there is no transpose}
+where $\calC_i^\perp$ denotes the dual code of $\calC_i$ for $i=1,2,3$. 
+\end{definition}
+Note that the graphs $\calG_1$, $\calG_2$, and $\calG_3$ and the classical codes $\calC_1$, $\calC_2$, and $\calC_3$ need not be the same.
+In addition, each $T(\calG_i, \cdot)$ for $i=1,2,3$ can be understood as the skeleton for each of the three geometric dimensions. In other words, we can map $i = 1, 2, 3$ to the $X, Y, Z$ directions, respectively. Then, $\calQ_1^{3D}$ has $T(\calG_1, \calC_1)$, $T(\calG_2, \calC_2^\perp)$, and $T(\calG_3, \calC_0)$ oriented in the $X, Y$, and $Z$ directions respectively. All three codes $\calQ_1^{3D}$, $\calQ_2^{3D}$, and $\calQ_3^{3D}$ are different instances of the 3D HGP code $\calQ_G$. Since dimensional expansion grows a 2D HGP code into a 3D HGP code with $\calC_0$ in the new dimension, we can imagine the string-like $X$ logical operator of the 2D HGP code in the $X-Y$ plane growing into a membrane-like $X$ logical operator in the $Z$ direction. The same interpretation can be applied to $\calQ_2^{3D}$ and $\calQ_3^{3D}$ where their $X$ logical operators grow from the $Y-Z$ and $X-Z$ planes in the $X$ and $Y$ directions respectively. One can intuitively see how the three membrane-like $X$ logical operators of $\calQ_1^{3D}$, $\calQ_2^{3D}$, and $\calQ_3^{3D}$ can intersect at a single point, which is the key requirement for implementing a transversal CCZ gate. We provide a diagram to illustrate this idea in Figure~\ref{fig:ccz_construction}.
+
+\begin{figure}[htbp]
+\centering
+
+% First subfigure: Three 2D HGP codes as faces of a cube (top-left)
+\begin{subfigure}[b]{0.48\textwidth}
+\centering
+\begin{tikzpicture}[scale=1.2]
+    % Define cube vertices
+    \coordinate (O) at (0,0,0);
+    \coordinate (A) at (3,0,0);
+    \coordinate (B) at (3,3,0);
+    \coordinate (C) at (0,3,0);
+    \coordinate (D) at (0,0,3);
+    \coordinate (E) at (3,0,3);
+    \coordinate (F) at (3,3,3);
+    \coordinate (G) at (0,3,3);
+
+    % Draw the three 2D HGP planes with uniform grid patterns (no coloring)
+    
+    % Q1: Y-Z plane (bottom face) - with uniform grid
+    \foreach \x in {0,0.5,...,3} {
+        \draw[gray!50,thin] (\x,0,0) -- (\x,3,0);
+    }
+    \foreach \y in {0,0.5,...,3} {
+        \draw[gray!50,thin] (0,\y,0) -- (3,\y,0);
+    }
+    \draw[blue] (O) -- (A) -- (B) -- (C) -- cycle;
+    \draw[blue, ultra thick] (0.5, 1.5, 0) -- (2.5, 1.5, 0);
+    \node[blue, above] at (1.5, 1.5,0) {$\overline{X}_2$};
+    \node[blue,above] at (1.5,3,0) {$\mathcal{Q}_2^{2D}$ (Y-Z)};
+    
+    % Q2: X-Z plane (left face) - with uniform grid
+    \foreach \y in {0,0.5,...,3} {
+        \draw[gray!50,thin] (0,\y,0) -- (0,\y,3);
+    }
+    \foreach \z in {0,0.5,...,3} {
+        \draw[gray!50,thin] (0,0,\z) -- (0,3,\z);
+    }
+    \draw[red] (O) -- (C) -- (G) -- (D) -- cycle;
+    \draw[red, ultra thick] (0, 0.5, 1.5) -- (0, 2.5, 1.5);
+    \node[red, right] at (0, 1.5,1.5) {$\overline{X}_3$};
+    \node[red,above] at (-0.75,3,1.5) {$\mathcal{Q}_3^{2D}$ (X-Z)};
+    
+    % Q3: X-Y plane (front face) - with uniform grid
+    \foreach \x in {0,0.5,...,3} {
+        \draw[gray!50,thin] (\x,0,0) -- (\x,0,3);
+    }
+    \foreach \z in {0,0.5,...,3} {
+        \draw[gray!50,thin] (0,0,\z) -- (3,0,\z);
+    }
+    \draw[green] (O) -- (A) -- (E) -- (D) -- cycle;
+    \draw[green, ultra thick] (1.5, 0, 0.5) -- (1.5, 0, 2.5);
+    \node[green, right] at (1.75, 0,1.5) {$\overline{X}_1$};
+    \node[green,below right] at (2.5,-0.5,1) {$\mathcal{Q}_1^{2D}$ (X-Y)};
+    
+    % Draw coordinate axes
+    \draw[->] (O) -- (3.5,0,0) node[right] {Y};
+    \draw[->] (O) -- (0,3.5,0) node[above] {Z};
+    \draw[->] (O) -- (0,0,3.5) node[left] {X};
+    
+    % Highlight the common vertex
+    % \fill[black] (O) circle (2pt) node[below left] {Origin};
+\end{tikzpicture}
+\caption{Initial 2D HGP codes on orthogonal faces}
+\label{fig:2d_codes}
+\end{subfigure}
+\hfill
+% Second subfigure: Three overlapping 3D HGP codes (top-right)
+\begin{subfigure}[b]{0.48\textwidth}
+\centering
+\begin{tikzpicture}[scale=1.2]
+    % Define the full cube
+    \coordinate (O) at (0,0,0);
+    \coordinate (A) at (3,0,0);
+    \coordinate (B) at (3,3,0);
+    \coordinate (C) at (0,3,0);
+    \coordinate (D) at (0,0,3);
+    \coordinate (E) at (3,0,3);
+    \coordinate (F) at (3,3,3);
+    \coordinate (G) at (0,3,3);
+    
+    % Draw cube edges
+    \draw[gray,thin] (O) -- (A) -- (B) -- (C) -- cycle;
+    \draw[gray,thin] (D) -- (E) -- (F) -- (G) -- cycle;
+    \draw[gray,thin] (O) -- (D);
+    \draw[gray,thin] (A) -- (E);
+    \draw[gray,thin] (B) -- (F);
+    \draw[gray,thin] (C) -- (G);
+
+    % Cube labels
+    \node[green,below right] at (2.5,-0.5,1) {$\mathcal{Q}_1^{3D}$};
+    \node[red,above] at (-0.75,3,1.5) {$\mathcal{Q}_3^{3D}$};
+    \node[blue,above] at (1.5,3,0) {$\mathcal{Q}_2^{3D}$};
+
+
+    % Draw membrane-like X logical operator for Q1 (X-Y grown in Z)
+    % Membrane extends from line bisecting X-Y plane (y=1.5)
+    \fill[blue!40,opacity=0.75] (0.5,1.5,0) -- (2.5,1.5,0) -- (2.5,1.5,3) -- (0.5,1.5,3) -- cycle;
+    \draw[blue,ultra thick] (0.5,1.5,0) -- (2.5,1.5,0);
+    \node[blue, right] at (2.4,1.5,0) {$\overline{X}_2$};
+    % Draw membrane-like X logical operator for Q2 (Y-Z grown in X)
+    % Membrane extends from line bisecting Y-Z plane (z=1.5)
+    \fill[red!40,opacity=0.5] (0,0.5,1.5) -- (3,0.5,1.5) -- (3,2.5,1.5) -- (0,2.5,1.5) -- cycle;
+    \draw[red,ultra thick] (0,0.5,1.5) -- (0,2.5,1.5);
+    \node[red,above] at (0.2,2.5,1.5) {$\overline{X}_3$};
+    % Draw membrane-like X logical operator for Q3 (X-Z grown in Y)
+    % Membrane extends from line bisecting X-Z plane (x=1.5)
+    \fill[green!40,opacity=0.5] (1.5,0,0.5) -- (1.5,3,0.5) -- (1.5,3,2.5) -- (1.5,0,2.5) -- cycle;
+    \draw[green,ultra thick] (1.5,0,0.5) -- (1.5,0,2.5);
+    \node[green,right] at (1.75,0,1.75) {$\overline{X}_1$};
+    % Highlight the intersection point of all three logical operators
+    \fill[yellow,opacity=0.9] (1.5,1.5,1.5) circle (3pt);
+    \draw[black,thick] (1.5,1.5,1.5) circle (3pt);
+
+    % Draw dashed lines to indicate the intersection of the planes of the membranes
+    \draw[gray, thin, dashed] (1.5, 3, 1.5) -- (1.5, 0, 1.5);
+    \draw[gray, thin, dashed] (0, 1.5, 1.5) -- (3, 1.5, 1.5);
+    \draw[gray, thin, dashed] (1.5, 1.5, 0) -- (1.5, 1.5,3);
+    % Draw coordinate axes
+    \draw[->] (O) -- (3.5,0,0) node[right] {Y};
+    \draw[->] (O) -- (0,3.5,0) node[above] {Z};
+    \draw[->] (O) -- (0,0,3.5) node[left] {X};
+\end{tikzpicture}
+\caption{Three perfectly superimposed 3D HGP codes with intersecting membrane $X$ logical operators}
+\label{fig:3d_codes}
+\end{subfigure}
+
+% Third subfigure: Combined view showing transformation (bottom, spanning full width)
+\begin{subfigure}[b]{0.9\textwidth}
+\centering
+\begin{tikzpicture}[scale=1.0]
+    % Left side: 2D planes
+    \begin{scope}[shift={(-4,-2)}]
+        \node[above,font=\small] at (1.25,4,0) {\textbf{2D HGP Code}};
+        
+        % Coordinate system
+         \coordinate (O) at (0,0,0);
+        \coordinate (A) at (3,0,0);
+        \coordinate (B) at (3,3,0);
+        \coordinate (C) at (0,3,0);
+        \coordinate (D) at (0,0,3);
+        \coordinate (E) at (3,0,3);
+        \coordinate (F) at (3,3,3);
+        \coordinate (G) at (0,3,3);
+        
+        % % Draw three orthogonal 2D planes without coloring
+        % \draw[gray!50,thin] (O) grid[step=0.4] (2.5,2.5);
+        % \draw[blue,thick] (O) -- (A) -- (B) -- (C) -- cycle;
+        % \node[blue,font=\footnotesize] at (1.25,1.25,0) {$\mathcal{Q}_1^{2D}$};
+        
+        \foreach \y in {0,0.5,...,3} {
+            \draw[gray!50,thin] (0,\y,0) -- (0,\y,3);
+        }
+        \foreach \z in {0,0.5,...,3} {
+            \draw[gray!50,thin] (0,0,\z) -- (0,3,\z);
+        }
+        \draw[red] (O) -- (C) -- (G) -- (D) -- cycle;
+        \draw[red, ultra thick] (0, 0.5, 1.5) -- (0, 2.5, 1.5);
+        \node[red, left] at (0.05, 1.5,1.5) {{\footnotesize $\overline{X}_3$}};
+        \node[red,above] at (-0.75,3,1.5) {$\mathcal{Q}_3^{2D}$ (X-Z)};
+        
+        % \foreach \x in {0,0.4,...,2.5} {
+        %     \draw[gray!50,thin] (\x,0,0) -- (\x,0,2);
+        % }
+        % \foreach \z in {0,0.4,...,2} {
+        %     \draw[gray!50,thin] (0,0,\z) -- (2.5,0,\z);
+        % }
+        % \draw[green,thick] (O) -- (A) -- (E) -- (D) -- cycle;
+        % \node[green,font=\footnotesize] at (1.25,0,1) {$\mathcal{Q}_3^{2D}$};
+        
+        % Draw coordinate axes
+    \draw[->] (O) -- (3.5,0,0) node[right] {Y};
+    \draw[->] (O) -- (0,3.5,0) node[above] {Z};
+    \draw[->] (O) -- (0,0,3.5) node[left] {X};
+    \end{scope}
+    
+    % Arrow indicating transformation
+    \draw[->,ultra thick] (-1.5,0,0) -- (1.5,0,0);
+    \node[above] at (0,0.3,0) {\textbf{Code-switch}};
+    % \node[below] at (0,-0.3,0) {\textbf{Switching}};
+    
+    % Right side: 3D overlapping cubes
+    \begin{scope}[shift={(4,-2)}]
+        \node[above,font=\small] at (1.25,4,0) {\textbf{3D HGP Code}};
+        
+        % Coordinate system
+         \coordinate (O) at (0,0,0);
+        \coordinate (A) at (3,0,0);
+        \coordinate (B) at (3,3,0);
+        \coordinate (C) at (0,3,0);
+        \coordinate (D) at (0,0,3);
+        \coordinate (E) at (3,0,3);
+        \coordinate (F) at (3,3,3);
+        \coordinate (G) at (0,3,3);
+        
+        
+
+        % Draw cube grid
+        \foreach \x in {0,0.5,...,3} {
+          \foreach \y in {0,0.5,...,3} {
+              \draw[gray!50,thin] (\x,\y,0) -- (\x,\y,3);
+          }
+          \foreach \z in {0,0.5,...,3} {
+              \draw[gray!50,thin] (\x,0,\z) -- (\x,3,\z);
+          }
+        }
+
+        \foreach \y in {0, 0.5,...,3} {
+          \foreach \z in {0,0.5,...,3} {
+              \draw[gray!50,thin] (0,\y,\z) -- (3,\y,\z);
+          }
+        }
+
+        % Draw cube outline
+        \draw[red] (O) -- (A) -- (B) -- (C) -- cycle;
+        \draw[red] (D) -- (E) -- (F) -- (G) -- cycle;
+        \draw[red] (O) -- (D);
+        \draw[red] (A) -- (E);
+        \draw[red] (B) -- (F);
+        \draw[red] (C) -- (G);
+        
+
+        % Draw membrane logical operator
+    \fill[red!40,opacity=0.5] (0,0.5,1.5) -- (3,0.5,1.5) -- (3,2.5,1.5) -- (0,2.5,1.5) -- cycle;
+    \draw[red,ultra thick] (0,0.5,1.5) -- (0,2.5,1.5);
+    \node[red, left] at (0.05, 1.5,1.5) {{\footnotesize $\overline{X}_3$}};           
+    \node[red,above] at (-0.75,3,1.5) {$\mathcal{Q}_3^{3D}$};
+     
+    % Draw repetition code marker
+    \draw[red,<->] (0, 3.2, 0) -- (3, 3.2, 0);
+    \node[red, above] at (1.5, 3.2, 0) {\footnotesize $T(\calG_2, \calC_0)$};
+        
+        % Draw coordinate axes
+    \draw[->] (O) -- (3.5,0,0) node[right] {Y};
+    \draw[->] (O) -- (0,3.5,0) node[above] {Z};
+    \draw[->] (O) -- (0,0,3.5) node[left] {X};
+    \end{scope}
+\end{tikzpicture}
+\caption{Single-shot code-switching from 2D to 3D HGP code}
+\label{fig:transformation}
+\end{subfigure}
+
+\caption{Construction of 3D hypergraph product codes for transversal logical CCZ gates. (a) Three 2D HGP codes $\mathcal{Q}_1^{2D}$ (X-Y), $\mathcal{Q}_2^{2D}$ (Y-Z), and $\mathcal{Q}_3^{2D}$ (X-Z) positioned on orthogonal faces of a cube. Note that $\mathcal{Q}_1^{2D}$ (X-Y) is simply $\mathcal{Q}_1^{3D}$ but without the generalized repetition code component in the $Z$ direction. The other 2D HGP codes can be defined in the same way. (b) After code-switching, each 2D HGP code grows into a 3D HGP code. The three 3D HGP codes can be perfectly superimposed on each other. The now membrane-like logical $X$ operators $\overline{X}_1$, $\overline{X}_2$, and $\overline{X}_3$ intersect at a single point (yellow), enabling transversal CCZ implementation. (c) Schematic of the single-shot code-switching from 2D to 3D HGP code for $\calQ_3$. The generalized repetition code component $T(\calG_2, \calC_0)$ in the $Y$ direction is indicated. The $X$ logical operator grows from a string to a membrane. The same procedure applies to $\calQ_1$ and $\calQ_2$.}
+\label{fig:ccz_construction}
+\end{figure}
+
+Now, we state the following lemma that shows how the above simple construction satisfies the local multiplication property.
+
+\begin{theorem}[Satisfaction of the Local Multiplication Property]\label{thm:satisfaction_of_local_multiplication_property}
+  Given arbitrary spectral expanders $\calG_1$, $\calG_2$, and $\calG_3$ as well as arbitrary classical local codes $\calC_1$, $\calC_2$, and $\calC_3$, the 3D HGP codes $\calQ_1$, $\calQ_2$, and $\calQ_3$ constructed above in Definition~\ref{def:simple_construction_3D_HGP_CCZ} satisfy the local multiplication property required for Theorem~\ref{thm:local-multiplication-ccz-property}.
+\end{theorem}
+
+\begin{proof}
+  We need to show that the local codes of $\calQ_1$, $\calQ_2$, and $\calQ_3$ satisfy the local multiplication property. This follows from the structure of the local codes and their relationships.
+  Specifically, we need to verify that for any three copies of Tanner codes $T(\calG_i, \,\cdot\,)$ that corresponds to any $i \in \{1, 2, 3\}$, the local codes $\calC_{1,\mathrm{loc}}$, $\calC_{2,\mathrm{loc}}$, $\calC_{3,\mathrm{loc}} \subseteq \F_2^\Delta$ corresponding to $\calQ_1$, $\calQ_2$, and $\calQ_3$ satisfy the following condition:
+  \[
+  \sum_i^\Delta (\mbf{c}_1)_i (\mbf{c}_2)_i (\mbf{c}_3)_i = 0 \mod 2, \quad \forall \mbf{c}_1 \in \calC_{1,\mathrm{loc}}, \mbf{c}_2 \in \calC_{2,\mathrm{loc}}, \mbf{c}_3 \in \calC_{3,\mathrm{loc}}.
+  \]
+  This can be shown by analyzing the structure of the local codes and their interactions. Let us do that for $\calG_1$ and the same argument applies to $\calG_2$ and $\calG_3$.
+  In this case, the three local codes that we have to check are given by $\calC_1, \calC_0, \calC_1^\perp$ respectively. By the definition of the dual code, we have
+  \[\sum_i^\Delta (\mbf{c}_1)_i (\mbf{c}_3)_i = 0 \mod 2, \quad \forall \mbf{c}_1 \in \calC_1, \mbf{c}_3 \in \calC_1^\perp.\]
+  Because the codewords of $\calC_0$ are either $0^{\Delta}$ or $1^{\Delta}$, we have
+  \[\sum_i^\Delta (\mbf{c}_1)_i (\mbf{c}_2)_i (\mbf{c}_3)_i = 0 \mod 2, \quad \forall \mbf{c}_1 \in \calC_1, \mbf{c}_2 \in \calC_0, \mbf{c}_3 \in \calC_1^\perp.\]
+  This completes the proof for $\calG_1$. The same argument applies to $\calG_2$ and $\calG_3$.
+\end{proof}
+
+The lemma above provides the foundation for implementing transversal CCZ gates in the described construction. The local multiplication property ensures compatibility between the local codes, which is critical for fault-tolerant CCZ computation. This construction is inspired by the ideas in Zhu's paper~\cite{zhu2025topological} and can be viewed as a vastly simpler and cleaner version of the construction used in Ref.~\cite{golowich2025quantum}, where much more advanced techniques were used to achieve better code parameters with punctured Reed-Solomon local codes on a special expander graph at the expense of the LDPC property. Similar to the construction in Ref.~\cite{zhu2025topological}, our construction offers great flexibility in the choice of the expander graphs and local codes, allowing for a wide range of code parameters and properties. This flexibility is particularly useful for finding interesting finite size examples that may have useful logical gates and code automorphisms~\cite{berthusen2025automorphism}.
+We note that Theorem~2 in Ref.~\cite{zhu2025topological} provides a concrete way to identify the necessary cohomology classes that give rise to non-trivial logical CCZ gates. By using Zhu's result, it is possible to find the number of logical CCZ gates that can be implemented transversally for a given choice of the expander graphs and local codes. 
+
+We now proceed to show how the construction defined in Definition~\ref{def:simple_construction_3D_HGP_CCZ} can satisfy the rate scaling described in Theorem~\ref{thm:universal_FTQC}.
+
+\begin{lemma}\label{lem:3D_HGP_code_rate}
+  The following 2D HGP codes constructed using the Sipser-Spielman codes built from spectral expander graphs $\calG_i$ and classical local codes $\calC_i$ for $i=1,2,3$ have constant rate:
+  \begin{itemize}
+    \item $\calQ_1^{2D} = T(\calG_1, \calC_1) \otimes T(\calG_2, \calC_2^\perp)$
+    \item $\calQ_2^{2D} = T(\calG_2, \calC_2) \otimes T(\calG_3, \calC_3^\perp)$
+    \item $\calQ_3^{2D} = T(\calG_1, \calC_1^\perp) \otimes T(\calG_3, \calC_3)$
+  \end{itemize}
+    if the classical local codes $\calC_1$, $\calC_2$, and $\calC_3$ have rates $r_1$, $r_2$, and $r_3$, respectively with $r_1, r_2, r_3 > 1/2$.
+\end{lemma}
+\begin{proof}    
+    It is known that the rate of a Sipser-Spielman code is at least $2r - 1$ where $r$ is the rate of the classical local code~\cite{sipser2002expander}.
+    Thus, when we define $\calC_i$ to have rate greater than 1/2, the Sipser-Spielman code $T(\calG_i, \calC_i)$ has positive rate, implying that the first homology group associated with its chain complex has dimension that scales linearly with the number of physical bits. On the other hand, $T(\calG_i, \calC_i^\perp)$ would have a vanishing rate but its transpose would have positive rate, implying that the zeroth homology group associated with its chain complex has dimension that scales linearly with the number of physical bits.     
+    % We now proceed to show that the rate of the transposed Sipser-Spielman code is at least $(1-2r)/(2-2r)$ for the same local code. Given an expander graph $\calG_i$ with $|V_i|$ vertices, the number of checks in the tranposed Sipser-Spielman code is given by $|E_i| = \Delta |V_i|/2$ and the number of bits $|B_i|$ is given by $|V_i| \cdot \Delta \cdot (1-r)$. Then, the rate of the transposed Sipser-Spielman code is lower bounded by
+    % \[ \frac{|B_i| - |E_i|}{|B_i|} = 1 - \frac{|E_i|}{|B_i|} = 1 - \frac{\Delta |V_i|}{2|V_i|\Delta(1-r)} = 1 - \frac{1}{2(1-r)} \].    
+    % Therefore, if the classical local codes $\calC_1$, $\calC_2$, and $\calC_3$ have rates $r_1$, $r_2$, and $r_3$ respectively such that $r_1, r_2, r_3 > 1/2$, then the Sipser-Spielman codes $T(\calG_i, \calC_i)$ have positive rates $2r_i - 1 > 0$ for $i=1,2,3$. On the other hand, the dual codes $\calC_i^\perp$ have rates $1 - r_i < 1/2$ by the rank-nullity theorem. This implies that the Sipser-Spielman codes $T(\calG_i, \calC_i^\perp)^\top$ have positive rates $(1 - 2r_i)/(2 - 2r_i) > 0$ for $i=1,2,3$. 
+    By the K\"unneth formula stated in Proposition~\ref{prop:kunneth-formula}, the 2D HGP codes $\calQ_1^{2D}$, $\calQ_2^{2D}$, and $\calQ_3^{2D}$ would achieve constant rate. 
+\end{proof}
+
+The rate of the 3D HGP codes $\calQ_1^{3D}$, $\calQ_2^{3D}$, and $\calQ_3^{3D}$ constructed in Definition~\ref{def:simple_construction_3D_HGP_CCZ} can be derived from the rate of the corresponding 2D HGP codes $\calQ_1^{2D}$, $\calQ_2^{2D}$, and $\calQ_3^{2D}$ and the rate of the generalized repetition code $T(\calG_i, \calC_0)$ using the K\"unneth formula stated in Proposition~\ref{prop:kunneth-formula}. Thus, we have proven the theorem statement.
+\end{proof}

@@ -1,0 +1,1003 @@
+\documentclass[lettersize,journal]{IEEEtran}
+% \usepackage{amsmath,amsfonts}
+% \usepackage{algorithmic}
+% \usepackage{algorithm}
+% \usepackage{array}
+% \usepackage[caption=false,font=normalsize,labelfont=sf,textfont=sf]{subfig}
+% \usepackage{textcomp}
+% \usepackage{stfloats}
+% \usepackage{url}
+% \usepackage{verbatim}
+% \usepackage{graphicx}
+% \usepackage{cite}
+\hyphenation{op-tical net-works semi-conduc-tor IEEE-Xplore}
+% updated with editorial comments 8/9/2021
+\input{pretex}
+\usepackage{authblk} % package for author list
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{tikzit}
+\usepackage{tikzscale}
+\newcommand{\red}[1]{\textcolor{red}{#1}}
+\newcommand{\CR}[1]{\textcolor{magenta}{(CR: #1)}}
+
+
+\begin{document}
+
+\title{Distilling Unitary Operations: A No-Go Theorem and Minimal Realization}
+
+\author[1]{Jiayi Zhao}
+\author[1]{Yu-Ao Chen}
+\author[1]{Guocheng Zhen}
+\author[1]{Chengkai Zhu}
+\author[2]{Ranyiliu Chen\thanks{Corresponding author: Ranyiliu Chen. email: chenranyiliu@quantumsc.cn.}}
+\author[1]{Xin Wang\thanks{Corresponding author: Xin Wang. email: felixxinwang@hkust-gz.edu.cn.}}
+\affil[1]{\small Thrust of Artificial Intelligence, Information Hub,\par The Hong Kong University of Science and Technology (Guangzhou), Guangdong 511453, China}
+\affil[2]{Quantum Science Center of Guangdong-Hong Kong-Macao Greater Bay Area, Shenzhen 518045, China}
+
+
+% The paper headers
+\markboth{}%
+{Shell \MakeLowercase{\textit{et al.}}: A Sample Article Using IEEEtran.cls for IEEE Journals}
+
+\IEEEpubid{}
+% Remember, if you use this you must call \IEEEpubidadjcol in the second
+% column for its text to clear the IEEEpubid mark.
+
+\maketitle
+
+\begin{abstract}
+Quantum gates executed on physical hardware are inevitably degraded by environmental noise. While state purification effectively distills static quantum resources, the dynamic execution of quantum algorithms requires a higher-order approach to mitigate errors on the operations themselves. In this work, we investigate \emph{universal unitary purification}: the task of utilizing a quantum higher-order operation to partially restore the ideal action of an unknown unitary corrupted by a known noise model. Focusing on canonical depolarizing noise, we first reveal a fundamental operational obstruction. We prove that within the indefinite causal order framework, no nontrivial 2-slot higher-order operation can universally purify the set of single-qubit unitaries. Overcoming this strict limitation, we establish that a 3-slot parallel architecture provides the minimal realization for non-trivial purification. We analytically derive the optimal average fidelity within the parallel 3-slot class, demonstrating that it strictly surpasses trivial strategies by systematically utilizing ancillary qubits as a quantum memory to absorb errors. Furthermore, we provide a concrete quantum circuit construction attaining this parallel optimum. Our results establish the strict theoretical boundaries of distilling clean operations from noisy gates, offering immediate architectural insights for robust gate design.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Unitary Purification, Higher-order Quantum Operation, Depolarizing Noise, Semidefinite Programming.
+\end{IEEEkeywords}
+
+\section{Introduction}
+\IEEEPARstart{T}{he} pursuit of quantum technologies with superior performance is central to the advancement of quantum information processing, promising massive speedups for complex computational problems \cite{shor1997,biamonte2017quantum,Cao2019}. However, the intrinsic susceptibility of quantum devices to environmental disturbances significantly hinders their operational integrity. In practice, quantum systems inevitably interact with their environment, leading to deviations from the ideal scenario of pure states and unitary dynamics \cite{Nielsen2000,Preskill2018}.
+
+To address this challenge, several approaches have been developed, including quantum error correction \cite{steane1996error} and error mitigation \cite{cai2023quantum}. Alongside these techniques, quantum state purification \cite{cirac1999optimal,keyl2001rate,fiuravsek2004optimal,childs2025streaming,yao2025protocols,he2026no,zhao2026power} has emerged as a vital strategy. When multiple copies of a noisy quantum state are available, state purification protocols can be applied to  `distill' a state with a higher fidelity to the initial ideal pure state. State-of-the-art quantum state purification has evolved from foundational global operations, such as the Cirac-Ekert-Macchiavello (CEM) protocol \cite{cirac1999optimal}, to highly specialized and resource-efficient methods. Recent advancements include streaming purification \cite{childs2025streaming} and generalized semidefinite programming (SDP) frameworks that map fidelity-probability trade-offs while minimizing ancilla overhead via parameterized quantum circuits \cite{yao2025protocols}. Moving into the operationally constrained regimes, recent findings establish no-go theorems under classically simulatable \cite{he2026no} or local (LOCC) \cite{zhao2026power} conditions for certain symmetric state sets.
+
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=1\linewidth]{fig/up.png}
+    \caption{Conceptual illustration of unitary purification. Multiple copies of a noisy unitary channel (depicted as the jagged $U$ blocks on the left) are processed through a purification mechanism to produce a single output channel approximating the ideal $U$.} 
+    \label{fig:up}
+\end{figure}
+
+
+While state purification successfully mitigates noise for static quantum resources, quantum computation fundamentally relies on the dynamic execution of quantum operations. In practice, processors are tasked with applying specific gates that are inevitably degraded by noise. If one simply applies the noisy operation and subsequently performs state purification on the resulting output, then state purification acts strictly as a \emph{post-processing} step. Framing the error mitigation problem at the operational level, however, inherently allows for \emph{pre-processing}. By interacting with the system before it is subjected to the noisy dynamics, we can proactively protect the input information from anticipated errors—akin to noisy channel encoding. Furthermore, this dynamic perspective introduces profound new theoretical dimensions: in standard state purification, it is a well-established result that adaptive, sequential strategies provide no advantage over parallel ones. Yet, when manipulating operations rather than static states, temporal ordering may become a non-trivial resource, raising the fundamental question of whether a performance gap exists between parallel and sequential architectures. Together, these considerations point toward a fundamental question: If we are given multiple access to an unknown, polluted quantum channel, can we distill an operation that more closely approximates the ideal, clean unitary? 
+
+Motivated by this question, in this work we elevate the concept of state purification to the level of quantum channels, investigating the power and limitations of unitary purification (see Fig.~\ref{fig:up}). This would provide a strictly more general and physically encompassing framework than state purification alone. Formally, we model this scenario using the framework of quantum higher-order operations (higher-order maps that transform quantum channels into quantum channels) in the language of quantum strategies \cite{Chiribella2008PRL,Chiribella2009PRA}. Given $n$ uses of an unknown channel representing a polluted version of an ideal unitary channel $\mathcal{U}$ under noise $\mathcal{N}$, we seek to find a universal higher-order operation (or quantum strategy) $\mathcal{C}$ that outputs a purified channel. The condition for this higher-order operation $\mathcal{C}$ being a \emph{universal purification} is that the output channel achieves a higher channel fidelity with the ideal unitary channel $\mathcal{U}$ than the original noisy implementation $\mathcal{N}\circ\mathcal{U}$ for all possible unitary channels $\mathcal{U}$.
+
+Applying this framework, we investigate the feasibility of universal unitary purification under depolarizing noise, a canonical quantum error model. We first reveal a fundamental obstruction: no nontrivial 2-slot strategy can universally purify the set of single-qubit unitaries affected by depolarizing noise, even for indefinite causal order (ICO) ones. Specifically, we show that the optimal strategy trivially reduces to completely discarding one input and applying the identity operation to the other. Going beyond this limitation, we fully characterize the optimal parallel 3-slot higher-order operation. For this regime, we derive the achievable fidelity in closed form, explicitly demonstrating that it surpasses the limits of trivial strategies, and we construct an explicit quantum circuit implementation to realize the protocol. Overall, our results establish both the strict boundaries and the operational capabilities of distilling clean operations from noisy quantum gates in the qubit case with the canonical depolarizing noise model.
+
+
+
+
+
+\section{Notation and Definitions}
+
+\subsection{Quantum strategy framework}
+
+Let $d$ denote the dimension of the Hilbert space on which the unknown ideal unitary $U$ acts. We represent quantum operations using the Choi-Jamio{\l}kowski isomorphism~\cite{Choi1975}.
+The unnormalised maximally entangled state is denoted as $\dket{I}=\sum_i|ii\rangle$,
+such that the Choi vector of a unitary $U$ is given by $\dket{U}=(U\ox I)\dket{I}$. For a general quantum channel $\mathcal{A}$, its corresponding Choi operator is denoted by $J^{\mathcal{A}}$.
+
+Quantum higher-order operations that map quantum channels to quantum channels are described as quantum strategies~\cite{Chiribella2008PRL,Chiribella2009PRA}. An $n$-slot quantum strategy $\cC$ is mathematically represented by its Choi-Jamio{\l}kowski operator $C_{P I^n O^n F}$, where $I^n O^n = I_1 O_1 I_2 O_2 \cdots I_n O_n$ denotes the internal slot systems, $P$ is the initial preparation (past) system, and $F$ is the final output (future) system. Link products~\cite{Chiribella2009PRA}, denoted by $*$, compose operations by contracting the tensor factors of operators sharing a common subsystem.
+
+
+\begin{figure}[!t]
+\centering
+\scalebox{0.55}{\tikzfig{fig/seq1}}
+\caption{Illustration of the $n$-slot sequential strategy structure $\cC$, where operations are applied in a strictly fixed causal order.}
+\label{fig:seq1}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\scalebox{0.7}{\tikzfig{fig/ico1}}
+\caption{Illustration of the $n$-slot indefinite causal order (ICO) strategy structure $\cC$, relaxing fixed temporal ordering while prohibiting causal loops.}
+\label{fig:ico1}
+\end{figure}
+
+The fundamental distinction among different routing strategies manifests entirely in the linear constraints imposed on their Choi-Jamio{\l}kowski operators. To rigorously generalise these constraints to $n$ slots, we formalise the notation ${}_{X} C := \frac{I_X}{d_X} \ox \tr_X[C]$ to denote the operation of taking the partial trace over a subsystem $X$ and replacing it with the normalised identity matrix, where $d_X$ is the dimension of system $X$. While a parallel strategy simply requires that no output system $O_i$ can signal to any input system $I_j$ or the final output $F$ (meaning the operations are executed simultaneously and independently), the sequential and indefinite causal order (ICO) strategies demand more complex structural constraints. We use $\mathrm{Par}$, $\mathrm{Seq}$, and $\mathrm{ICO}$ as shorthand labels for the parallel, sequential, and indefinite-causal-order strategy classes, respectively.
+
+In a sequential strategy, the operations follow a strict, predetermined causal order, meaning the action of the first operation causally precedes the second, progressing linearly up to the $n$-th operation, illustrated in Fig.~\ref{fig:seq1}. The principle of causality dictates that the operation at slot $k$ cannot depend on the outputs of any future slots $k'>k$. In the Choi representation, a sequential strategy must satisfy the following linear conditions:
+\begin{equation}
+\begin{cases}
+    C \ge 0 \\
+    {}_{F} C = {}_{O_n F} C \\
+    {}_{I_k O_k \cdots I_n O_n F} C = {}_{O_{k-1} I_k O_k \cdots I_n O_n F} C \quad \forall k \in \{2, \dots, n\} \\
+    {}_{I^n O^n F} C = {}_{P I^n O^n F} C \\
+    \tr[C] = d_P \prod_{i=1}^n d_{I_i}
+\end{cases}
+\end{equation}
+
+In contrast, an ICO strategy relaxes the assumption of a globally fixed causal order while strictly prohibiting causal loops to prevent logical paradoxes (such as signalling backwards in time). This general structure is illustrated in Fig.~\ref{fig:ico1}. For an $n$-slot ICO strategy, the core requirement is that tracing out any subset of slots must yield a valid ICO strategy on the remaining systems. Let $S \subseteq \{1, \dots, n\}$ be a non-empty subset of slots, and let $\bar{S} = \{1, \dots, n\} \setminus S$ denote its complement. The overarching $n$-slot ICO constraints can be compactly formulated as:
+\begin{equation}\label{eq:ico1}
+\begin{cases}
+    C \ge 0 \\
+    \sum_{S' \subseteq S} (-1)^{|S'|} {}_{I_{\bar{S}} O_{\bar{S}} O_{S'} F} C = 0 \quad \forall S \subseteq \{1, \dots, n\}, \ S \neq \emptyset \\
+    {}_{I^n O^n F} C = {}_{P I^n O^n F} C \\
+    \tr[C] = d_P \prod_{i=1}^n d_{I_i}
+\end{cases}
+\end{equation}
+This subset-summation formula generalises the lower-slot constraints. For example, evaluating the sum for a 2-slot scenario where $S=\{1,2\}$ enforces the global non-signalling condition ${}_{F} C + {}_{O_1 O_2 F} C = {}_{O_1 F} C + {}_{O_2 F} C$, while setting $S=\{1\}$ and $S=\{2\}$ yields the marginal valid-strategy causality conditions ${}_{I_2 O_2 F} C = {}_{O_1 I_2 O_2 F} C$ and ${}_{I_1 O_1 F} C = {}_{I_1 O_1 O_2 F} C$, respectively.
+
+
+
+\subsection{Problem formulation}
+
+The noise corrupting a quantum gate is modelled by a completely positive and trace-preserving (CPTP) quantum channel $\cN$. Given an unknown ideal (noiseless) unitary channel $\cU(\cdot)=U(\cdot)U^\dagger$, the corresponding physical implementation is the noisy gate $\cN\circ\cU$. The fundamental task of unitary purification is to recover a higher-fidelity approximation of the ideal unitary $\cU$ given $n$ uses of the noisy gate $\cN\circ\cU$, potentially adaptively.
+
+Suppose we are given a noisy operation $\cN\circ\cU$, represented by its Choi operator $J^{\cN\circ\cU} \coloneqq J^{\cN} * \dketbra{U}{U}$ where $U$ is the target pure unitary and $\cN$ is a given noise channel. Inserting $n$ copies of this noisy operation into the slots of the comb $\mathcal{C}$ yields an effective channel from $P$ to $F$, denoted by $\mathcal{E}_U$. The corresponding Choi operator is given by
+\begin{equation}
+    J^{\mathcal{E}_U} \coloneqq C_{PI^nO^nF} * \left(J^{\mathcal{N}\circ\mathcal{U}}\right)_{I^nO^n}^{\otimes n}. 
+    \label{eq:output_choi}
+\end{equation}
+Given the Choi operator in~\eqref{eq:output_choi}, the channel fidelity with respect to the target unitary $\cU$ is evaluated as $F(J^{\mathcal{E}_U}, \dketbra{U}{U}) := \tr[J^{\mathcal{E}_U}\,\dketbra{U}{U}]/d^2$. For a purification strategy to be considered effective, this output fidelity must strictly exceed the baseline fidelity of the bare noisy channel $\cN\circ\cU$ to the ideal unitary.
+
+If the strategy $\cC$ can increase the channel fidelity to $\cU$ for every $U\in SU(d)$, then $\cC$ is a \emph{universal} purification protocol for the noisy channel $\cN$:
+
+\begin{definition}[Universal unitary purification protocol]
+\label{def:purification_protocol}
+A $n$-slot quantum strategy $\cC$ is a \emph{universal unitary purification protocol} for a noisy channel $\cN$ if it increases the channel fidelity for every $U\in SU(d)$, i.e.,
+\begin{equation}
+    F\!\left(J^{\mathcal{E}_U}, \dketbra{U}{U}\right)
+    \;\geq\;
+    F\!\left(J^{\cN\circ\cU},\, \dketbra{U}{U}\right),
+    \label{eq:purification_condition}
+\end{equation}
+for all $U \in SU(d)$.
+\end{definition}
+
+We remark that the \emph{trivial} purification protocol, which
+preserves the fidelity for every $U$, also fits the above definition (equality holds
+in~\eqref{eq:purification_condition} for all $U\in SU(d)$.) On the contrary, a \emph{nontrivial} purification protocol is defined as a protocol that strictly increases the fidelity for at least one unitary. 
+
+To quantify and rigorously compare the performance of different purification higher-order operations, we define the \emph{average fidelity} over all possible target unitaries as
+\begin{equation}
+    F_{\mathrm{ave}}(\cN, \cC)
+    \coloneqq \int \mathrm{d}U\;
+       \tr\!\left[
+           J^{\mathcal{E}_U} \,\dketbra{U}{U}/d^2
+       \right],
+    \label{eq:avg_fidelity}
+\end{equation}
+where the integral is over the Haar measure $\mathrm{d}U$ on $SU(d)$. With the shorthand labels above, let $\mathcal{S}_n^{\mathsf{R}}$ denote the set of $n$-slot strategies in class $\mathsf{R}\in\{\mathrm{Par},\mathrm{Seq},\mathrm{ICO}\}$. We write
+\begin{equation}
+    F_{\max}^{\mathsf{R}}(n;\cN)
+    \coloneqq
+    \max_{\cC\in\mathcal{S}_n^{\mathsf{R}}}
+    F_{\mathrm{ave}}(\cN,\cC)
+    \label{eq:max_avg_fidelity}
+\end{equation}
+for the corresponding optimal average fidelity. It is then evident from the definition that the average fidelity provides a witness of \emph{non-universality}: if a purification protocol yields zero improvement in the average fidelity defined in~\eqref{eq:avg_fidelity}, then the protocol fails to be non-trivially universal.
+
+Finally, in this work we will primarily focus on the qubit depolarizing channel $\cN_{\gamma}$, defined as $\mathcal{N}_\gamma(\rho)=(1-\gamma)\rho+\gamma I/d$, where $\gamma\in(0,1)$ parametrizes the noise level and $d=2$ is the Hilbert-space dimension.
+
+
+\section{Fundamental Limits of 2-Slot Architectures}
+\label{sec:nogo}
+%====================================================================
+
+Our first main result reveals that no nontrivial universal $2$-slot purification strategy exists for qubit depolarizing noise:
+
+% From the definition, the performance of a purification strategy depends on the noise model. The most natural noise model is the depolarizing channel $\cN_{\gamma}$ with noise level $\gamma \in (0,1)$. Our following main result reveals that no nontrivial $2$-slot purification strategy exists in this setting.
+
+\begin{theorem}[No-go for $2$-slot purification]
+\label{thm:nogo}
+For all $\gamma\in(0,1)$, the depolarizing channel $\cN_{\gamma}$ admits no nontrivial $2$-slot ICO
+strategy satisfying the universal purification
+condition~\eqref{eq:purification_condition}. In fact,
+\begin{equation}
+    F_{\max}^{\mathrm{ICO}}(2;\cN_\gamma)=1-\frac{3}{4}\gamma.
+\end{equation}
+\end{theorem}
+\noindent\underline{\emph{Proof sketch.}} We prove that no $2$-slot ICO strategy can achieve any non-trivial fidelity improvement by showing that the optimal average fidelity improvement over all such protocols is bounded by zero. 
+
+To quantify the average fidelity advantage of a general strategy $\mathcal{C}$ over a trivial purification protocol, we evaluate the objective via a trace expression $\operatorname{Tr}[C\Omega]$. In this formulation, the performance operator $\Omega$ absorbs all components independent of the optimization variable $C$ representing the strategy $\mathcal{C}$ (see Appendix~\ref{app:proof_universal_no-go} for the explicit expression).  
+
+Suppose, by contradiction, that there exists a $2$-slot ICO strategy $\check{\mathcal{C}}$ strictly exceeding the trivial bound. We first note that $\Omega$ possesses a symmetry, as it is invariant under the unitary action parameterized by $V,W\in\mathrm{SU}(2)$. Because the objective is evaluated via this trace, the invariance of $\Omega$ can be directly transferred to $\check{C}$ without loss of optimality. Thus, we may enforce that $\check{C}$ remains invariant under the mapping
+\begin{equation}
+    \check{C} \;\mapsto\; U_{V,W} \,\check{C}\, U_{V,W}^\dagger,\quad V,W\in\mathrm{SU}(2),
+\end{equation}
+where $U_{V,W} = V_P\otimes V^{*\otimes 2}_{I^2}\otimes W^{*\otimes 2}_{O^2}\otimes W_F$ in this case. Therefore, we can twirl the Choi operator over the Haar measure to obtain a symmetrized strategy:
+\begin{equation} \label{eq:twirl1}
+    \bar{C} = \mathbb{E}_{V,W}\bigl[ U_{V,W} \,\check{C}\, U_{V,W}^\dagger \bigr],
+\end{equation}
+ where $\bar{C}$ remains a valid ICO strategy that strictly exceeds the trivial bound. Furthermore, it explicitly commutes with the group action, satisfying $[\bar{C},\,U_{V,W}]=0$ for all $V,W\in\mathrm{SU}(2)$.
+
+Next, we apply the Clebsch-Gordan decomposition to the representation of $\mathrm{SU}(2) \times \mathrm{SU}(2)$. Invoking Schur's lemma, the commutation relation forces $\bar{C}$ to be block-diagonal in the irreducible decomposition basis. Specifically, there exists a unitary transformation $\tilde{G}$ such that $\bar{C}$ reduces to a handful of scalar parameters labeling the blocks:
+\begin{equation} \label{eq:block_diag}
+    \tilde{G} \bar{C} \tilde{G}^\dagger = \operatorname{diag}(H_0,\, H_1\otimes I_2,\, H_2\otimes I_2,\, h_3 I_4) \otimes I_4,
+\end{equation}
+where $H_0 \in \mathbb{C}^{4\times 4}$, $H_1, H_2 \in \mathbb{C}^{2\times 2}$, and $h_3 \in \mathbb{C}$ are all positive semidefinite matrices or scalars. 
+
+This structural constraint drastically reduces the intractable optimization over the full ICO set into a low-dimensional SDP. The ICO linear feasibility constraints trace out to a set of elementary relations among the blocks. By analyzing the feasible region of this SDP (see Appendix for full constraint substitutions), we identify that the objective function reaches its boundary maximum only when $H_{200}=0$, $H_{000}=3H_{033}$, and $H_{022}=3 H_{011}$. 
+
+The optimization is ultimately simplified to maximizing a quadratic form of a $2\times 2$ matrix $M$:
+\begin{equation} \label{eq:reduced_sdp}
+    \max \quad \vec{v}^T M \vec{v} - \frac{5}{2}(1-\gamma),
+\end{equation}
+subject to the trace constraint $\|\vec{v}\|^2 \le \frac{1}{2}$, where we define the vector $\vec{v} = (\sqrt{H_{011}}, \sqrt{H_{033}})^T$ and the matrix $M$ is given by
+\begin{equation} \label{eq:matrix_M}
+    M = (1-\gamma) \begin{pmatrix}
+        -1 & 2\sqrt{3} \\
+        2\sqrt{3} & 3
+    \end{pmatrix}.
+\end{equation}
+The maximal eigenvalue of $M$ can be analytically computed as $5(1-\gamma)$, with the corresponding normalized eigenstate $\frac{1}{2}(1, \sqrt{3})^T$. Substituting this maximal eigenvalue and the upper bound $\|\vec{v}\|^2 = \frac{1}{2}$ into Eq.~\eqref{eq:reduced_sdp}, the maximum achievable value is exactly:
+\begin{equation}
+    5(1-\gamma) \times \frac{1}{2} - \frac{5}{2}(1-\gamma) = 0.
+\end{equation}
+This indicates that the initially assumed strictly positive fidelity improvement is impossible and is bounded below by zero. This contradicts the assumption that $\check{\mathcal{C}}$ exceeds the trivial bound, completing the proof. \hfill$\square$
+
+The detailed proof of Theorem~\ref{thm:nogo} is provided in Appendix~\ref{app:proof_universal_no-go}.
+
+% ~\ref{app:proof_universal_no-go}. 
+
+\begin{remark}
+    We note that this fundamental no-go result extends beyond the full unitary group to subsets exhibiting sufficient symmetry. For example, Theorem~\ref{thm:nogo} applies to any unitary subset forming a unitary 3-design (\emph{e.g.,} the Clifford group), as the SDP performance evaluation involves terms up to the third tensor power of $U$. However, this structural obstruction vanishes when restricting target operations to less symmetric gate sets. For the specific gate set $\{X,Y,Z,I,H,S\}$, we conduct numerical experiments to compute the optimal average fidelity after purification across different strategies. The SDPs are solved by MATLAB~\cite{MATLAB} with the interpreters CVX~\cite{cvx,gb08} and QETLAB~\cite{qetlab}. We observe distinct performance gaps between parallel, sequential, and indefinite causal order strategies under depolarizing noise (see Fig.~\ref{fig:causalorder}), indicating that the relaxation of symmetry constraints enables indefinite causal order strategies to substantially outperform conventional approaches, thereby indicating a potential regime where causal structures could yield advantages for mitigating error.
+\end{remark}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=1\linewidth]{fig/fidelity_plot.png}
+    \caption{Optimal average fidelity for purification of $\{X,Y,Z,I,H,S\}$ against depolarizing noise under parallel, sequential, and indefinite causal order strategies.}
+    \label{fig:causalorder}
+\end{figure}
+
+
+
+%====================================================================
+
+\section{Analytic Optimal Fidelity and Circuit Realization of the 3-Slot Architecture}
+
+Having established the fundamental impossibility of universal unitary purification with a 2-slot architecture, we now turn our attention to the next minimal realization: the 3-slot parallel strategy. Since a 2-slot strategy is strictly obstructed from providing any non-trivial fidelity gain, the 3-slot protocol represents the most resource-efficient architecture we can hope to employ. 
+
+In this section, we provide a fully analytical derivation of the optimal achievable average fidelity for the parallel 3-slot regime and a concrete quantum circuit construction that explicitly realizes this theoretical maximum.
+
+
+
+
+\begin{theorem}[Go for $3$-slot purification]
+\label{thm:go}
+For all $\gamma\in(0,1)$, the depolarizing channel $\cN_{\gamma}$ admits a nontrivial $3$-slot parallel strategy satisfying the universal purification
+condition~\eqref{eq:purification_condition}.
+Furthermore, the optimal average fidelity in the parallel $3$-slot class is
+\begin{equation}\label{eq:fidelity}
+    F_{\max}^{\mathrm{Par}}(3;\cN_\gamma)
+    =
+    \frac{1}{24}(2 - \gamma)\bigl[12 + (8\sqrt{2} - 9)\gamma + (3 - 8\sqrt{2})\gamma^2\bigr],
+\end{equation}
+where $\gamma \in (0, 1)$.
+
+\end{theorem} 
+
+\noindent\underline{\emph{Proof sketch.}}
+Following a similar rationale to the first proof sketch, we begin by exploiting the unitary invariance inherent in the average fidelity objective. The symmetry of the underlying performance operator naturally translates to the optimization variable, allowing us to enforce invariance under the group action
+\begin{equation}
+    \check{C} \;\mapsto\; U_{V,W}\,\check{C}\,U_{V,W}^\dagger,\quad V,W\in\mathrm{SU}(2),
+\end{equation}
+where $U_{V,W} = V_P\otimes V^{*\otimes 3}_{I^3}\otimes W^{*\otimes 3}_{O^3}\otimes W_F$. Analogously to Eq.~\eqref{eq:twirl1}, we twirl the Choi operator over the Haar measure to obtain a symmetrized strategy $\bar{C}$ that commutes with $U_{V,W}$ for all $V,W\in\mathrm{SU}(2)$, while preserving both validity and the achieved fidelity.
+
+
+
+
+
+We further observe that the performance operator of the optimization objective is invariant under any permutation $\pi\in S_3$ of the slots $(I_k,O_k)$. Since the feasible set of parallel strategies is closed under this slot permutation, the parallel optimum can be attained by an $S_3$-symmetric comb. Denoting the unitary representation of $\pi$ by $P_\pi$, we may therefore enforce $\bar{C} = P_\pi\,\bar{C}\,P_\pi^\dagger$ for all $\pi\in S_3$ without loss of generality for the parallel optimization.
+
+Next, we apply the Clebsch-Gordan decomposition to the representation $(V,W)\mapsto V\otimes V^{*\otimes 3}\otimes W^{*\otimes 3}\otimes W$ of $\mathrm{SU}(2)\times\mathrm{SU}(2)$, which decomposes into nine irreducible sectors. By Schur's lemma, the commutation relation $[\bar{C},U_{V,W}]=0$ forces $\bar{C}$ to be block-diagonal in the corresponding irreducible decomposition basis. Specifically, there exists a unitary $G\in\mathrm{SU}(256)$ such that
+\begin{equation}
+    G^\dagger\,\bar{C}\,G = \bigoplus_{k=0}^{8}\bigl(H_k\otimes I_{d_k}\bigr),
+\end{equation}
+where $H_k$ are positive semidefinite matrices and $d_k$ are the multiplicities of each sector.
+
+This structure, combined with the $S_3$ symmetry and a relaxation of the parallel causality constraints to one fixed sequential order, gives a finite SDP upper bound over the blocks $\{H_k\}$. We then construct an analytic certificate on the full affine constraint system whose value is exactly Eq.~\eqref{eq:fidelity}, certifying the corresponding upper bound for the original parallel class. For achievability, we construct an explicit parallel 3-slot strategy.  An encoder isometry \(V_{\mathrm{enc}}\) maps the input system \(P\) to the three channel inputs \(I_1,I_2,I_3\) and a one-qubit memory register \(R\).  The three uses of \(\cN_\gamma\circ\cU\) are then applied in parallel, producing outputs \(O_1,O_2,O_3\).  A decoder isometry \(V_{\mathrm{dec}}\) processes \(R,O_1,O_2,O_3\), outputs a single system qubit \(F\), and discards four ancillary output qubits\footnote{The explicit isometries of encoder and decoder can be found at our GitHub repository \url{https://github.com/jyzhau/Unitary-Purification}.}.  This finite-dimensional construction, illustrated in Fig.~\ref{fig:par}, attains the value in Eq.~\eqref{eq:fidelity}.  We also provide the circuit implementation in Appendix~\ref{sec:cir}. Together, these two arguments establish the expression in Eq.~\eqref{eq:fidelity} as the exact value of $F_{\max}^{\mathrm{Par}}(3;\cN_\gamma)$.
+\hfill$\square$
+
+
+\begin{figure}[t]
+    \centering
+    \scalebox{0.75}{\tikzfig{fig/par}}
+    \caption{Schematic decomposition of the parallel 3-slot purification strategy.  The encoder isometry \(V_{\mathrm{enc}}\) maps the input system \(P\) to the three channel inputs \(I_1,I_2,I_3\) and a one-qubit memory register \(R\).  The three noisy channels \(\cN_\gamma\circ\cU\) are then applied in parallel, producing outputs \(O_1,O_2,O_3\).  The decoder isometry \(V_{\mathrm{dec}}\) processes \(R,O_1,O_2,O_3\) and outputs the final system qubit \(F\), while four ancillary qubits are traced out.}
+    \label{fig:par}
+\end{figure}
+
+
+When $\gamma \in (0, 1)$, the value in Equation \eqref{eq:fidelity} is strictly greater than the fidelity achieved by a trivial strategy $F\!\left(J^{\cN\circ\cU},\, \dketbra{U}{U}\right)$, which is $1-\frac{3}{4}\gamma$. The details of this proof can be seen in Appendix~\ref{app:proof_universal_go}.
+
+
+
+
+\section{Discussion}
+\label{sec:discussion}
+%====================================================================
+We have proved that no nontrivial $2$-slot indefinite causal order strategy can universally purify the set of single-qubit unitaries under depolarizing noise. For the minimal nontrivial case of a 3-slot, we present an analytical derivation of the achievable fidelity. This derivation serves as a rigorous proof that the 3-slot parallel strategy strictly outperforms the standard trivial strategy on the unitary purification task. Furthermore, we provide a concrete circuit construction for this scenario.
+
+{While our current analysis primarily focuses on deterministic purification protocols, extending this framework to probabilistic cases represents a compelling direction for future research. Unlike the state case, the success probability in this context is governed by both the input noisy unitaries and the input state. Consequently, establishing a rigorous theoretical framework for probabilistic unitary purification and developing novel methodologies to analyze it remain important open problems.}
+Furthermore, the scalability and composability of these quantum strategies remain intriguing open questions for future research. For instance, it is yet to be determined how the optimality of smaller strategies scales; specifically, whether concatenating two optimal $n$-slot strategies (e.g., $n=3$) inherently yields an optimal $2n$-slot strategy.
+
+\section*{Acknowledgments}
+This work was partially supported by the National Key R\&D Program of China (Grant No.~2024YFB4504004), the National Natural Science Foundation of China (Grant No.~12447107, 92576114), the Guangdong Provincial Quantum Science Strategic Initiative (Grant No.~GDZX2403008, GDZX2503001), the CCF-Tencent Rhino-Bird Open Research Fund, and the Guangdong Provincial Key Lab of Integrated Communication, Sensing and Computation for Ubiquitous Internet of Things (Grant No.~2023B1212010007). 
+
+%====================================================================
+%  References
+%====================================================================
+
+\newpage
+\bibliographystyle{unsrt}
+\bibliography{ref}
+
+
+\clearpage
+\appendices
+
+
+\setcounter{subsection}{0}
+\setcounter{table}{0}
+\setcounter{figure}{0}
+
+% \vspace{2cm}
+% \onecolumngrid
+% \vspace{2cm}
+
+\begin{center}
+\large{\textbf{Appendix for
+`Distilling Unitary Operations: A No-Go Theorem and Minimal Realization'}}
+\end{center}
+\renewcommand{\theequation}{S\arabic{equation}}
+% \numberwithin{equation}{section}
+\renewcommand{\thesubsection}{\normalsize{Supplementary Note \arabic{subsection}}}
+\renewcommand{\theproposition}{S\arabic{proposition}}
+\renewcommand{\thedefinition}{S\arabic{definition}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\setcounter{equation}{0}
+\setcounter{table}{0}
+\setcounter{section}{0}
+\setcounter{proposition}{0}
+\setcounter{definition}{0}
+\setcounter{figure}{0}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+\section{Proof of Theorem~\ref{thm:nogo}}\label{app:proof_universal_no-go}
+
+
+
+We prove Theorem \ref{thm:nogo} by showing that for depolarizing noise with noise level $\gamma$, the optimal channel fidelity after purification is $1-\frac{3}{4}\gamma$, the same as that of a trivial purification.
+
+
+\begin{theorem}\label{theo:no-go_universal}
+For the $2$-dimensional depolarizing noise channel $\cN_{\gamma}$ with noise level $\gamma\in(0,1)$ and any $2$-slot ICO
+strategy, we have
+\begin{align}
+    &\max_{\cC\in\{ICO\}}\mathbb E_{U}C_{P I^2 O^2 F}*(J^{\cN_{\gamma}}*\dketbra{U}{U})^{\otimes 2}*(\dketbra{U}{U})^T/4\nonumber\\
+    =&1-\frac{3}{4}\gamma.\label{eq:no-go_max}
+\end{align}
+\end{theorem}
+
+\begin{proof}
+Firstly, we find
+\begin{equation}
+    J^{\cN_{\gamma}}*\dketbra{U}{U}=(1-\gamma)\dketbra{U}{U}+\frac{\gamma}{2}I_4
+\end{equation}
+and
+\begin{equation}
+    J^{\cN_{\gamma}}*\dketbra{U}{U}*(\dketbra{U}{U})^T=4-3\gamma.
+\end{equation}
+Consider a $2$-slot general ICO strategy $\cC$. $C_{P I^2 O^2 F}*(J^{\cN_{\gamma}}*\dketbra{U}{U})^{\ox2}$ is a qubit channel and have trace $d=2$, so \eqref{eq:no-go_max} is equivalent to
+\begin{align}
+    &\max_{\cC}\mathbb E_{U}
+    C_{P I^2 O^2 F}*(J^{\cN_{\gamma}}*\dketbra{U}{U})^{\otimes 2}*(\dketbra{U}{U})^T\nonumber\\
+    -&\frac{4-3\gamma}{2}\tr\left[C_{P I^2 O^2 F}*(J^{\cN_{\gamma}}*\dketbra{U}{U})^{\ox2})\right]
+    =0.\label{eq:no-go_max_2}
+\end{align}
+
+
+After rewriting the left hand of \eqref{eq:no-go_max_2} as
+\begin{align*}
+    &\max_{\cC}\mathbb E_{U}C_{P I^2 O^2 F}*(J^{\cN_{\gamma}}*\dketbra{U}{U})^{\otimes 2}*(\dketbra{U}{U})^T\\
+    -&\frac{4-3\gamma}{2}\tr\left[C_{P I^2 O^2 F}*(J^{\cN_{\gamma}}*\dketbra{U}{U})^{\ox2})\right]\\
+    =&\max_{\cC}\mathbb E_{U}C_{P I^2 O^2 F}*((1-\gamma)\dketbra{U}{U}+\frac{\gamma}{2}I_4)^{\otimes 2}*((\dketbra{U}{U})^T\\
+    -&\frac{4-3\gamma}{2}I_4)\\
+    =&\max_{\cC}\mathbb E_{U}\tr[C_{P I^2 O^2 F}\cdot(\left((1-\gamma)\dketbra{U}{U}+\frac{\gamma}{2}I_4\right)^{T\otimes 2}_{I^2 O^2}\\
+    \ox&\left(\dketbra{U}{U}-\frac{4-3\gamma}{2}I_4\right)_{PF})]\\
+    =&\max_{\cC}\mathbb E_{U}\tr[C_{P I^2 O^2 F}\cdot(\left((1-\gamma)\dketbra{U^*}{U^*}+\frac{\gamma}{2}I_4\right)^{\otimes 2}_{I^2 O^2}\\
+    \ox&\left(\dketbra{U}{U}-\frac{4-3\gamma}{2}I_4\right)_{PF})]\\
+    =&\max_{\cC}\tr[C_{P I^2 O^2 F}\cdot\mathbb E_{U}[\left((1-\gamma)\dketbra{U^*}{U^*}+\frac{\gamma}{2}I_4\right)^{\otimes 2}_{I^2 O^2}\\
+    \ox&\left(\dketbra{U}{U}-\frac{4-3\gamma}{2}I_4\right)_{PF}]],
+\end{align*}
+we have another equivalent equation of \eqref{eq:no-go_max}:
+\begin{align}
+    &\max_{\cC}\tr[C_{P I^2 O^2 F}\cdot\mathbb E_{U}[\left((1-\gamma)\dketbra{U^*}{U^*}+\frac{\gamma}{2}I_4\right)^{\otimes 2}_{I^2 O^2}\nonumber\\
+    \ox&\left(\dketbra{U}{U}-\frac{4-3\gamma}{2}I_4\right)_{PF}]]=0.\label{eq:no-go_max_3}
+\end{align}
+{\bf Suppose} that there exists a $2$-slot general strategy $\check{\cC}$ that satisfies
+\begin{align}
+    &\tr[\check{C}_{P I^2 O^2 F}\cdot\mathbb E_{U}[\left((1-\gamma)\dketbra{U^*}{U^*}+\frac{\gamma}{2}I_4\right)^{\otimes 2}_{I^2 O^2}\nonumber\\
+    \ox&\left(\dketbra{U}{U}-\frac{4-3\gamma}{2}I_4\right)_{PF}]]>0.\label{eq:asumpt}
+\end{align}
+Notice that for any $V,W\in\operatorname{SU}(2)$, $V_P\ox V^{*\ox2}_{I_1 I_2}\ox W^{*\ox2}_{O_1 O_2}\ox W_F$ and 
+\begin{align*}
+    \mathbb E_{U}\left[\left((1-\gamma)\dketbra{U^*}{U^*}+\frac{\gamma}{2}I_4\right)^{\otimes 2}_{I^2 O^2}\ox\left(\dketbra{U}{U}-\frac{4-3\gamma}{2}I_4\right)_{PF}\right]
+\end{align*}
+commute. Then \eqref{eq:asumpt} still holds after replacing $\check{C}_{P I^2 O^2 F}$ with 
+\begin{equation}
+    (V_P\ox V^{*\ox2}_{I_1 I_2}\ox W^{*\ox2}_{O_1 O_2}\ox W_F)\cdot \check{C}_{P I^2 O^2 F}\cdot(V_P^\dag\ox V^{T\ox2}_{I_1 I_2}\ox W^{T\ox2}_{O_1 O_2}\ox W^\dag_F)
+\end{equation}
+for any $V,W\in\operatorname{SU}(2)$, or their expectation
+\begin{align*}
+    &\bar{C}_{P I^2 O^2 F}\\
+    :=&\mathbb E_{V,W}(V_P\ox V^{*\ox2}_{I_1 I_2}\ox W^{*\ox2}_{O_1 O_2}\ox W_F)\\
+    &\cdot \check{C}_{P I^2 O^2 F}\cdot(V_P^\dag\ox V^{T\ox2}_{I_1 I_2}\ox W^{T\ox2}_{O_1 O_2}\ox W^\dag_F).
+\end{align*}
+Thus we have obtained $\bar{C}_{P I^2 O^2 F}$ that satisfies
+\begin{equation}\label{eq:asumpt_1}
+\begin{cases}
+    \begin{aligned}
+        &\tr[\bar{C}_{P I^2 O^2 F}\cdot\mathbb E_{U}[\left((1-\gamma)\dketbra{U^*}{U^*}+\frac{\gamma}{2}I_4\right)^{\otimes 2}_{I^2 O^2}\\
+        \ox&\left(\dketbra{U}{U}-\frac{4-3\gamma}{2}I_4\right)_{PF}]]>0
+    \end{aligned}\\
+    \left[V_P\ox V^{*\ox2}_{I_1 I_2}\ox W^{*\ox2}_{O_1 O_2}\ox W_F,\bar{C}_{P I^2 O^2 F}\right]=0
+\end{cases}
+\end{equation}
+for all $V,W\in\operatorname{SU}(2)$. By the irreducible representation decomposition of 
+\begin{equation}
+    \operatorname{SU}(2)\rightarrow \operatorname{SU}(8):\ U\mapsto U^{*\ox 2}\ox U=2U\oplus f_{4}(U),
+\end{equation}
+there exist $G\in\operatorname{SU}(8)$ such that for all $U\in\operatorname{SU}(2)$
+\begin{equation}
+    \ G(U^{*\ox 2}\ox U)G^\dag=
+    \begin{pmatrix}
+        I_2\ox U\\&f_{4}(U)
+    \end{pmatrix},
+\end{equation}
+where $f_4$ is a $4$-dimensional irreducible representation of $\operatorname{SU}(2)$. Moreover by the irreducible representation decomposition of $\operatorname{SU}(2) \times \operatorname{SU}(2) \rightarrow \operatorname{SU}(64)$, we have:
+\begin{align*}
+    (V,W) \mapsto &V\ox V^{*\ox 2}\ox W^{*\ox2}\ox W\\
+    =&4V\ox W \oplus 2f_{4}(V)\ox W\oplus 2f_{4}(W)\ox V\oplus f_{4}(V)\ox f_4(W).
+\end{align*}
+
+The following computation is based on a specific $ G\in\operatorname{SU}(64)$. Applying a permutation matrix $P$ on the left and $P^T$ on the right could induce a permutation of the tensor factors, mapping $V \otimes V^{* \otimes 2} \otimes W^{* \otimes 2} \otimes W \mapsto V \otimes (V \otimes W)^{* \otimes 2} \otimes W$. We then set $\tilde{G} = G P$\footnote{The explicit unitary $\tilde{G}$ can be found at our GitHub repository \url{https://github.com/jyzhau/Unitary-Purification}.} s.t. $\forall\,V,W\in\operatorname{SU}(2)$,
+\begin{align*}
+    &\tilde G\cdot(V\ox V^{*\ox 2}\ox W^{*\ox2}\ox W)\cdot\tilde G^\dag\\
+    =&\operatorname{diag}(I_4\ox V\ox W,I_2\ox V\ox f_{4}(W),\\
+    &I_2\ox W\ox f_{4}(V),f_{4}(V)\ox f_{4}(W))
+\end{align*}
+%
+Since $ \bar{C}_{P I^2 O^2 F}$ is always commutative with 
+$V_P\ox V^{*\ox2}_{I_1 I_2}\ox W^{*\ox2}_{O_1 O_2}\ox W_F$
+for any $V,W\in\operatorname{SU}(2)$, 
+by Schur's lemma, $\bar{C}_{P I^2 O^2 F}$ takes the form
+\begin{align*} %\label{eq:Gp_con}
+    \tilde G\cdot \bar{C}_{P I^2 O^2 F}\cdot\tilde G^\dag
+    =\begin{pmatrix}
+        H_0\ox I_4\\&H_1\ox I_8\\&&H_2\ox I_8\\&&&h_3I_{16}
+    \end{pmatrix}\\
+    =\begin{pmatrix}
+        H_0\\&H_1\ox I_2\\&&H_2\ox I_2\\&&&h_3I_{4}
+    \end{pmatrix}\ox I_4,
+\end{align*}
+where $H_0=\{H_{0jk}\}_{jk}\in \mathbb C^{4\times4}$, $H_1=\{H_{1jk}\}_{jk},H_2=\{H_{2jk}\}_{jk}\in \mathbb C^{2\times2}$, $h_3\in \mathbb C$.
+Denoting $\tr_d$ as the partial trace on the last $d$-dimensional system, and 
+\begin{align*}
+    &\tr_4[\tilde G\cdot\mathbb E_{U}[\left((1-\gamma)\dketbra{U^*}{U^*}+\frac{\gamma}{2}I_4\right)^{\otimes 2}_{I^2 O^2}\\
+    \ox&\left(\dketbra{U}{U}-\frac{4-3\gamma}{2}I_4\right)_{PF}]\cdot\tilde G^\dag]\\
+    =&\sum_{jk=0}^3\ketbra{j}{k}\ox \Omega_{jk},
+\end{align*}
+we have
+\begin{align*}
+    &\tr[\bar{C}_{P I^2 O^2 F}\cdot\mathbb E_{U}[\left((1-\gamma)\dketbra{U^*}{U^*}+\frac{\gamma}{2}I_4\right)^{\otimes 2}_{I^2 O^2}\\
+    \ox&\left(\dketbra{U}{U}-\frac{4-3\gamma}{2}I_4\right)_{PF}]] \\
+    =&\tr[H_0\Omega_{00}]+\tr[H_1\tr_2[\Omega_{11}]]+\tr[H_2\tr_2[\Omega_{22}]]+h_3\tr[\Omega_{33}],
+\end{align*}
+where
+$\Omega_{00,11,22,33}$ are matrices depending only on $\gamma$.
+
+% \begin{align}
+%     \Omega_{00}&=\left(
+%         \begin{array}{cccc}
+%          -\frac{1}{6} (1-\gamma)  \left(3 (1-\gamma) ^2+1\right) & -(1-\gamma)  (2-\gamma) \\
+%          -(1-\gamma)  (2-\gamma) & -\frac{3}{2}(1-\gamma)  \left(3 (1-\gamma) ^2+1\right)  \\
+%          &  & -\frac{3}{2} \gamma^3 +\frac{9}{2} \gamma^2 -3\gamma & (1-\gamma) \gamma \\
+%           &  & (1-\gamma) \gamma  & -\frac{3}{2} \gamma^3 +\frac{9}{2} \gamma^2 -3\gamma
+% \\
+%         \end{array}
+%     \right),\\
+%     \tr_2[\Omega_{11}]&=\tr_2[\Omega_{22}]=\left(
+%         \begin{array}{cc}
+%          -\frac{1}{3} (1-\gamma)  \left(3 (1-\gamma) ^2+13\right)\\
+%           & -3(1-\gamma)(1-(1-\gamma)^2) \\
+%         \end{array}
+%     \right),\\
+%     \tr[\Omega_{33}]&=-\frac{2}{3}(1-\gamma)  \left(3 (1-\gamma) ^2+7\right).
+% \end{align}
+
+An indefinite causal order (ICO) strategy $\bar{\cC}$ is valid if and only if its corresponding Choi operator $\bar{C}$ on the joint system $P I^2 O^2 F$ satisfies the following conditions:
+\begin{equation}
+\begin{cases}
+    \bar{C} \ge 0 \\
+    {}_{I_1 O_1 F} \bar{C} = {}_{I_1 O_1 O_2 F} \bar{C} \\
+    {}_{I_2 O_2 F} \bar{C} = {}_{O_1 I_2 O_2 F} \bar{C} \\
+    {}_{I^2 O^2 F} \bar{C} = {}_{P I^2 O^2 F} \bar{C} \\
+    {}_{F} \bar{C} + {}_{O_1 O_2 F} \bar{C} = {}_{O_1 F} \bar{C} + {}_{O_2 F} \bar{C} \\
+    \tr[\bar{C}] = 8
+\end{cases}
+\end{equation}
+which is equivalent to
+\begin{equation}
+\begin{cases}
+    H_0,H_1,H_2,h_3\ge0\\   
+    H_{100}=\frac{1}{2} \left(3 H_{033}-H_{000}\right)\\
+    H_{101}=\frac{1}{2} \left(3 H_{013}^*-H_{002}\right)\\
+    H_{111}=\frac{1}{2} \left(3 H_{011}-H_{022}\right)\\
+    H_{211}=\frac{1}{4} \left(-2 H_{011}-2 H_{033}+1\right)\\
+    h_3=\frac{1}{8} \left(-6 H_{011}-6 H_{033}-4 H_{200}+3\right)
+\end{cases}
+\end{equation}
+We have the original SDP
+% \begin{subequations}\label{eq:sdp_first}
+% \begin{align}
+%     \max\; & \tr\left[\bar{C}_{P I^2 O^2 F}\cdot\mathbb E_{U}\left[\left((1-\gamma)\dketbra{U^*}{U^*}+\frac{\gamma}{2}I_4\right)^{\otimes 2}_{I^2 O^2}\ox\left(\dketbra{U}{U}-\frac{4-3\gamma}{2}I_4\right)_{PF}\right]\right]\\
+%     \text{s.t.}\; & \tilde G\cdot \bar{C}_{P I^2 O^2 F}\cdot\tilde G^\dag
+%     =\begin{pmatrix}
+%         H_0\\
+%         &H_1\ox I_2\\
+%         &&H_2\ox I_2\\
+%         &&&h_3I_{4}
+%     \end{pmatrix}\ox I_4;\\  
+%     &\bar{C}_{P I^2 O^2 F}\in\{ICO\}
+% \end{align}
+% \end{subequations}
+is equivalent to the following:
+\begin{align*}
+    \max\; & \tr[H_0\Omega_{00}]+\tr[H_1\tr_2[\Omega_{11}]]+\tr[H_2\tr_2[\Omega_{22}]]+h_3\tr[\Omega_{33}]\\
+    \text{s.t.}\; 
+    &H_0,H_1,H_2,h_3\ge0\\   
+    &H_{100}=\frac{1}{2} \left(3 H_{033}-H_{000}\right)\\
+    &H_{101}=\frac{1}{2} \left(3 H_{013}^*-H_{002}\right)\\
+    &H_{111}=\frac{1}{2} \left(3 H_{011}-H_{022}\right)\\
+    &H_{211}=\frac{1}{4} \left(-2 H_{011}-2H_{033}+1\right)\\
+    &h_3=\frac{1}{8} \left(-6 H_{011}-6 H_{033}-4 H_{200}+3\right)
+\end{align*}
+which can be further expanded as
+\begin{equation}\label{eq:sdp_7+}
+\begin{aligned}
+    \max\; & \tr\left[\begin{pmatrix}
+         H_{000} & H_{001} \\H_{001}^* & H_{011}
+    \end{pmatrix}\begin{pmatrix}
+        2 (1-\gamma)  & -(1-\gamma)  (2-\gamma) \\ -(1-\gamma)  (2-\gamma) & -(1-\gamma)
+    \end{pmatrix}\right]\\
+    +&\tr\left[\begin{pmatrix}
+         H_{022} & H_{023} \\ H_{023}^* & H_{033}
+    \end{pmatrix}\begin{pmatrix}
+        0 & (1-\gamma)\gamma \\ (1-\gamma)\gamma & -3 (1-\gamma)
+    \end{pmatrix}\right]\\
+    -&\frac{1}{2}(1-\gamma) \left(4 H_{200}+5\right)\\
+    \text{s.t.}\; &H_0\ge0\\  
+    &\begin{pmatrix}
+         \frac{1}{2} \left(3 H_{033}-H_{000}\right) & \frac{1}{2} \left(3 H_{013}^*-H_{002}\right) \\
+         \frac{1}{2} \left(3 H_{013}^*-H_{002}\right)^* & \frac{1}{2} \left(3 H_{011}-H_{022}\right)
+    \end{pmatrix}\ge0\\
+    &\begin{pmatrix}
+         H_{200} & H_{201} \\ 
+         H_{201}^* & \frac{1}{4} \left(-2 H_{011}-2H_{033}+1\right)
+    \end{pmatrix}\ge0\\
+    &-6 H_{011}-6 H_{033}-4 H_{200}+3\ge0.
+\end{aligned}
+\end{equation}
+For any optimal solution of \eqref{eq:sdp_7+}, maintaining the values of $\{H_{000},H_{001},H_{011},H_{022},H_{023},H_{033},H_{200}\}$ and replacing the values of any other variables (that is, in $\{H_{002},H_{003},H_{012},H_{013},H_{201}\}$) by $0$, we will obtain another optimal solution because it is an easily checked feasible solution with the same objective function value with the optimal solution of the origin. 
+The new optimal solution could be described by the following SDP:
+\begin{equation}\label{eq:sdp_7}
+\begin{aligned}
+    \max\; & \tr\left[\begin{pmatrix}
+         H_{000} & H_{001} \\ H_{001}^* & H_{011}
+    \end{pmatrix}\begin{pmatrix}
+        2 (1-\gamma)  & -(1-\gamma)  (2-\gamma) \\
+        -(1-\gamma)  (2-\gamma) & -(1-\gamma)  \\
+    \end{pmatrix}\right]\\
+    +&\tr\left[\begin{pmatrix}
+         H_{022} & H_{023} \\ H_{023}^* & H_{033}
+    \end{pmatrix}\begin{pmatrix}
+        0 & (1-\gamma)\gamma \\ (1-\gamma)\gamma & -3 (1-\gamma)  \\
+    \end{pmatrix}\right]\\
+    -&\frac{1}{2}(1-\gamma) \left(4 H_{200}+5\right)\\
+    \text{s.t.}\; 
+    &\begin{pmatrix}
+         H_{000} & H_{001} \\ H_{001}^* & H_{011}
+    \end{pmatrix},\begin{pmatrix}
+         H_{022} & H_{023} \\ H_{023}^* & H_{033}
+    \end{pmatrix}\ge0\\  
+    &3 H_{033}-H_{000},3 H_{011}-H_{022}\ge0\\
+    &H_{200},-2 H_{011}-2H_{033}+1\ge0\\
+    &-6 H_{011}-6 H_{033}-4 H_{200}+3\ge0.
+    \end{aligned}
+\end{equation}
+Firstly, we could find the above SDP reaches its maximum only if $H_{200}=0$, and simplify it as
+ 
+\begin{equation}\label{eq:sdp_6}
+    \begin{aligned}
+    \max\; & \tr[\left(
+        \begin{array}{cc}
+         H_{000} & H_{001} \\
+         H_{001}^* & H_{011}
+        \end{array}
+    \right)\\
+    \cdot&\left(
+\begin{array}{cc}
+ 2 (1-\gamma)  & -(1-\gamma)  (2-\gamma) \\
+ -(1-\gamma)  (2-\gamma) & -(1-\gamma)  \\
+\end{array}
+\right)]\\
+    +&\tr\left[\left(
+        \begin{array}{cc}
+         H_{022} & H_{023} \\
+         H_{023}^* & H_{033}
+        \end{array}
+    \right)\left(
+\begin{array}{cc}
+ 0 & (1-\gamma)\gamma \\
+ (1-\gamma)\gamma & -3 (1-\gamma)  \\
+\end{array}
+\right)\right]\\
+-&\frac{5}{2}(1-\gamma)\\
+    \text{s.t.}\; &\left(
+        \begin{array}{cc}
+         H_{000} & H_{001} \\
+         H_{001}^* & H_{011}
+        \end{array}
+    \right),\left(
+        \begin{array}{cc}
+         H_{022} & H_{023} \\
+         H_{023}^* & H_{033}
+        \end{array}
+    \right)\ge0\\  
+    &3 H_{033}-H_{000},3 H_{011}-H_{022},-2 H_{011}-2H_{033}+1\ge0.
+    \end{aligned}
+\end{equation}
+Secondly, due to the constraints of \eqref{eq:sdp_6}, we have at least
+$H_{000},\, H_{011},\, H_{022},\, H_{033} \geq 0$
+and $H_{011} + H_{033} \leq \tfrac{1}{2}$,
+hence $H_{011},\, H_{033} \in [0, \tfrac{1}{2}]$.
+By the remaining constraints, we further obtain
+$H_{000},\, H_{022} \in [0, \tfrac{3}{2}]$.
+Moreover, the positive semidefiniteness conditions imposed by the constraints imply
+that the feasible region of the SDP is a bounded closed set,
+and the objective function is non-constant;
+therefore, any optimal solution must be attained on the boundary.
+It follows that
+$
+|H_{001}|^2 = H_{000} \cdot H_{011}.
+$
+Since we seek the maximum value and $-(1-\gamma)(2-\gamma) < 0$ for $\gamma \in (0,1)$,
+we choose
+$
+H_{001} = -\sqrt{H_{000} \cdot H_{011}}.
+$ 
+
+It further holds that the above programming reaches its maximum  only if $H_{000}=3H_{033}$,$H_{022}=3 H_{011}$.
+
+
+
+Since the maximal eigenvalue of $\left(\begin{array}{cc}
+ -(1-\gamma) & 2 \sqrt{3}(1-\gamma) \\
+ 2\sqrt{3}(1-\gamma) & 3(1-\gamma) \\
+\end{array}\right)$ is $5(1-\gamma)$ with eigenstate $(\frac{1}{2},\frac{\sqrt{3}}{2})^T$, \eqref{eq:sdp_6} reaches is maximum $0$ if and only if $(\sqrt{H_{011}},\sqrt{H_{033}})=\frac{1}{\sqrt{2}}(\frac{1}{2},\frac{\sqrt{3}}{2})$.
+
+As a result, the optimal value of original SDP is $0$, which contradicts the existence of $\bar{\cC}$ in \eqref{eq:asumpt_1}. Thus, the origin assumption \eqref{eq:asumpt} is false, which leads to
+\begin{equation}
+    \max_{\cC\in\{ICO\}}\mathbb E_{U}C_{P I^2 O^2 F}*(J^{\cN_{\gamma}}*\dketbra{U}{U})^{\otimes 2}*\dketbra{U}{U}^T/4\le1-\frac{3}{4}\gamma.
+\end{equation}
+\end{proof}
+
+
+
+
+\section{Proof of Theorem~\ref{thm:go}}\label{app:proof_universal_go}
+
+\begin{theorem}[Go for $3$-slot purification]
+\label{thm:go2}
+For all $\gamma\in(0,1)$, the depolarizing channel $\cN_{\gamma}$ admits a nontrivial $3$-slot parallel strategy satisfying the universal purification
+condition~\eqref{eq:purification_condition}.
+Furthermore, the optimal average fidelity in the parallel $3$-slot class is
+\begin{equation}\label{eq:fideopt}
+    F_{\max}^{\mathrm{Par}}(3;\cN_\gamma)
+    =
+    \frac{1}{24}(2 - \gamma)\bigl[12 + (8\sqrt{2} - 9)\gamma + (3 - 8\sqrt{2})\gamma^2\bigr],
+\end{equation}
+where $\gamma \in (0, 1)$.
+\end{theorem}
+
+
+
+
+
+
+
+\begin{proof}
+First, we prove the optimality of Eq.~\eqref{eq:fideopt}. Suppose that there exists a $3$-slot parallel strategy $\check{\cC}$ satisfying
+\begin{equation}\label{eq:asumpt2}
+    \begin{aligned}
+        &\tr[\check{C}_{P I^3 O^3 F}\cdot\mathbb E_{U}[\left((1-\gamma)\dketbra{U^*}{U^*}+\frac{\gamma}{2}I_4\right)^{\otimes 3}_{I^3 O^3}\\
+\ox&\left(\dketbra{U}{U}\right)_{PF}]] = F    \end{aligned},
+\end{equation}
+for some $F\in[0,1]$. Considering any $V,W\in\operatorname{SU}(2)$ such that:$V_P\ox V^{*\ox3}_{I_1 I_2 I_3}\ox W^{*\ox3}_{O_1 O_2 O_3}\ox W_F$ commutes with
+\begin{equation}
+    \mathbb E_{U}\left[\left((1-\gamma)\dketbra{U^*}{U^*}+\frac{\gamma}{2}I_4\right)^{\otimes 3}_{I^3 O^3}\ox\left(\dketbra{U}{U}\right)_{PF}\right],
+\end{equation}
+we find \eqref{eq:asumpt2} still holds after replacing $\check{C}_{P I^3 O^3 F}$ with 
+\begin{align*}
+    &(V_P\ox V^{*\ox3}_{I_1 I_2 I_3}\ox W^{*\ox3}_{O_1 O_2 O_3}\ox W_F)\\
+    \cdot&\check{C}_{P I^3 O^3 F}\cdot(V_P^\dag\ox V^{T\ox3}_{I_1 I_2 I_3}\ox W^{T\ox3}_{O_1 O_2 O_3}\ox W^\dag_F)
+\end{align*}
+for any $V,W\in\operatorname{SU}(2)$, and so does it with its expectation
+\begin{equation}\label{eq:twirl}
+    \begin{aligned}
+        &\bar{C}_{P I^3 O^3 F}=\mathbb E_{V,W}[(V_P\ox V^{*\ox3}_{I_1 I_2 I_3}\ox W^{*\ox3}_{O_1 O_2 O_3}\ox W_F)\\
+        &    \cdot\check{C}_{P I^3 O^3 F}\cdot(V_P^\dag\ox V^{T\ox3}_{I_1 I_2 I_3}\ox W^{T\ox3}_{O_1 O_2 O_3}\ox W^\dag_F)].
+    \end{aligned}
+\end{equation}
+Thus we have obtained $\bar{C}_{P I^3 O^3 F}$ satisfies
+\begin{equation}\label{eq:asumpt_2}
+\begin{cases}
+    \begin{aligned}
+        &\tr[\bar{C}_{P I^3 O^3 F}\\
+        &\cdot\mathbb E_{U}[\left((1-\gamma)\dketbra{U^*}{U^*}+\frac{\gamma}{2}I_4\right)^{\otimes 3}_{I^3 O^3}\\
+        &\ox\left(\dketbra{U}{U}\right)_{PF}]]>0
+    \end{aligned}\\
+    \left[V_P\ox V^{*\ox3}_{I_1 I_2 I_3}\ox W^{*\ox3}_{O_1 O_2 O_3}\ox W_F,\bar{C}_{P I^3 O^3 F}\right]=0
+\end{cases}
+\end{equation}
+for all $V,W\in\operatorname{SU}(2)$. By the irreducible representation decomposition of 
+\begin{equation}
+    \operatorname{SU}(2)\rightarrow \operatorname{SU}(16):\ U\mapsto U^{*\ox 3}\ox U=2f_1(U)\oplus 3f_3(U)\oplus f_5(U),
+\end{equation}
+there exists $G\in\operatorname{SU}(16)$ such that for all $U\in\operatorname{SU}(2)$,
+\begin{equation}
+    G^\dag(U^{*\ox 3}\ox U)G=
+    \begin{pmatrix}
+        I_2\ox f_1(U)\\&I_3\ox f_3(U)\\&&f_5(U)
+    \end{pmatrix},
+\end{equation}
+where $f_d$ is the $d$-dimensional irreducible representation of $\operatorname{SU}(2)$. Moreover by the irreducible representation decomposition of $\operatorname{SU}(2) \times \operatorname{SU}(2) \rightarrow \operatorname{SU}(256)$:
+\begin{equation}
+\begin{aligned}
+    (V,W) \mapsto &V\ox V^{*\ox 3}\ox W^{*\ox3}\ox W\\
+    &=\, 4 f_1(V)\ox f_1(W) \oplus 6 f_1(V)\ox f_3(W) \oplus 2 f_1(V)\ox f_5(W) \\
+    &\oplus 6 f_3(V)\ox f_1(W) \oplus 9 f_3(V)\ox f_3(W) \oplus 3 f_3(V)\ox f_5(W) \\
+    &\oplus 2 f_5(V)\ox f_1(W) \oplus 3 f_5(V)\ox f_3(W) \oplus f_5(V)\ox f_5(W),
+\end{aligned}
+\end{equation}
+
+By employing the Clebsch-Gordan decomposition, we construct a specific unitary $G \in \operatorname{SU}(256)$(provided in our GitHub repository) such that for any $V,W \in \operatorname{SU}(2)$,
+
+\begin{align*}
+    &G^\dag\cdot(V\ox V^{*\ox 3}\ox W^{*\ox3}\ox W)\cdot G\\
+    =&\operatorname{diag}(I_4\ox f_1(V)\ox f_1(W),I_6\ox f_1(V)\ox f_3(W),\\
+    &I_2\ox f_1(V)\ox f_5(W),I_6\ox f_3(V)\ox f_1(W),\\
+    &I_9\ox f_3(V)\ox f_3(W),I_3\ox f_3(V)\ox f_5(W),\\
+    &I_2\ox f_5(V)\ox f_1(W),I_3\ox f_5(V)\ox f_3(W),\\
+    &f_5(V)\ox f_5(W)).
+    % \resizebox{1.03\hsize}{!}{$
+    % \begin{pmatrix}
+    %     I_4\ox f_1(V)\ox f_1(W)\\
+    %     &I_6\ox f_1(V)\ox f_3(W)\\
+    %     &&I_2\ox f_1(V)\ox f_5(W)\\
+    %     &&&I_6\ox f_3(V)\ox f_1(W)\\
+    %     &&&&I_9\ox f_3(V)\ox f_3(W)\\
+    %     &&&&&I_3\ox f_3(V)\ox f_5(W)\\
+    %     &&&&&&I_2\ox f_5(V)\ox f_1(W)\\
+    %     &&&&&&&I_3\ox f_5(V)\ox f_3(W)\\
+    %     &&&&&&&&f_5(V)\ox f_5(W)
+    % \end{pmatrix}
+    % $}.
+\end{align*}
+
+Since $ \bar{C}_{P I^3 O^3 F}$ is always commutative with 
+$V_P\ox V^{*\ox3}_{I_1 I_2 I_3}\ox W^{*\ox3}_{O_1 O_2 O_3}\ox W_F$
+for any $V,W\in\operatorname{SU}(2)$, 
+by Schur's lemma, we have $\bar{C}_{P I^3 O^3 F}$ is of form
+\begin{align*} %\label{eq:Gp_con}
+    &G^\dag\cdot \bar{C}_{P I^3 O^3 F}\cdot G\\
+    =&\operatorname{diag}(H_0\ox I_1,H_1\ox I_3,H_2\ox I_5,H_3\ox I_3, H_4\ox I_9,\\
+    &H_5\ox I_{15},H_6\ox I_5,H_7\ox I_{15},h_8 I_{25})
+    % =\begin{pmatrix}
+    %     H_0\ox I_1\\
+    %     &H_1\ox I_3\\
+    %     &&H_2\ox I_5\\
+    %     &&&H_3\ox I_3\\
+    %     &&&&H_4\ox I_9\\
+    %     &&&&&H_5\ox I_{15}\\
+    %     &&&&&&H_6\ox I_5\\
+    %     &&&&&&&H_7\ox I_{15}\\
+    %     &&&&&&&&h_8 I_{25}
+    % \end{pmatrix},
+\end{align*}
+where $H_0=\{H_{0jk}\}_{jk}\in \mathbb{C}^{4\times4}$, $H_1=\{H_{1jk}\}_{jk}, H_3=\{H_{3jk}\}_{jk}\in \mathbb{C}^{6\times6}$, $H_2=\{H_{2jk}\}_{jk}, H_6=\{H_{6jk}\}_{jk}\in \mathbb{C}^{2\times2}$, $H_4=\{H_{4jk}\}_{jk}\in \mathbb{C}^{9\times9}$, $H_5=\{H_{5jk}\}_{jk}, H_7=\{H_{7jk}\}_{jk}\in \mathbb{C}^{3\times3}$, and $h_8\in \mathbb{C}$.
+
+
+Furthermore, the performance operator in our objective function, $\operatorname{Tr}(\Omega \bar{C}_{P I^3 O^3 F})$, where
+\begin{equation}
+    \Omega = \mathbb E_{U}\left[\left((1-\gamma)\dketbra{U^*}{U^*}+\frac{\gamma}{2}I_4\right)^{\otimes 3}_{I^3 O^3}\ox\left(\dketbra{U}{U}\right)_{PF}\right],
+\end{equation}
+is completely invariant under any permutation of the three physical slots $(I_1, O_1)$, $(I_2, O_2)$, and $(I_3, O_3)$. Let $P_\pi$ denote the unitary representation of a permutation $\pi \in S_3$ acting on these physical slots, such that $P_\pi^\dagger \Omega P_\pi = \Omega$. Because the feasible set of parallel strategies is closed under these slot permutations, this objective symmetry allows us to enforce exact $S_3$ permutation symmetry for the parallel optimization, restricting the search to $\bar{C}_{P I^3 O^3 F} = P_\pi \bar{C}_{P I^3 O^3 F} P_\pi^\dagger$ without changing the parallel optimum.
+
+Since the symmetric group $S_3$ is generated by two transpositions---swapping the first and second slots ($P_{12}$) and swapping the second and third slots ($P_{23}$)---we simply extract the homogeneous linear constraints directly in the physical basis:
+\begin{align}
+    \bar{C}_{P I^3 O^3 F} - P_{12} \bar{C}_{P I^3 O^3 F} P_{12}^\dagger &= 0, \\
+    \bar{C}_{P I^3 O^3 F} - P_{23} \bar{C}_{P I^3 O^3 F} P_{23}^\dagger &= 0.
+\end{align}
+
+To obtain an analytically tractable upper bound for the parallel problem, we then enlarge the feasible set by replacing the parallel causality constraints with the causality constraints of one fixed sequential order, while retaining the $S_3$ symmetry conditions derived above. Thus every $S_3$-symmetric parallel comb is feasible for the following relaxed problem, whose Choi operator $\bar{C}$ satisfies:
+\begin{equation}
+\begin{cases}
+    \bar{C} \ge 0 \\
+    {}_{F} \bar{C} = {}_{O_3 F} \bar{C} \\
+    {}_{I_3 O_3 F} \bar{C} = {}_{O_2 I_3 O_3 F} \bar{C} \\
+    {}_{I_2 O_2 I_3 O_3 F} \bar{C} = {}_{O_1 I_2 O_2 I_3 O_3 F} \bar{C} \\
+    {}_{I^3 O^3 F} \bar{C} = {}_{P I^3 O^3 F} \bar{C} \\
+    \tr[\bar{C}] = 16\\
+    \bar{C}_{P I^3 O^3 F} - P_{12} \bar{C}_{P I^3 O^3 F} P_{12}^\dagger = 0 \\
+    \bar{C}_{P I^3 O^3 F} - P_{23} \bar{C}_{P I^3 O^3 F} P_{23}^\dagger = 0
+\end{cases}
+\end{equation}
+which is equivalent to
+\begin{equation}\label{eq:full_constraints}
+\begin{cases}
+    H_0, H_1, \dots, h_8 \ge 0\\   
+    \mathcal{L}_{\text{sym \& causal}}(H_0, H_1, \dots, h_8) = 0
+\end{cases}
+\end{equation}
+where $\mathcal{L}_{\text{sym \& causal}}$ represents the exact algebraic linear constraints. Specifically, this constraint system consists of 196 real variables and 171 independent equality constraints, leaving 25 free affine degrees of freedom. The computation of these linear constraints and the certificate check used below are available in our GitHub repository.
+
+Given the performance operator $\Omega$, we map it into the Schur-Weyl basis using the transformation matrix $G$. Since $\Omega$ has the same $\operatorname{SU}(2)$ symmetries as the twirled strategy, the transformed operator $G^\dag \Omega G$ has the same block structure:
+\begin{align*}
+    &G^\dag\cdot\mathbb E_{U}\left[\left((1-\gamma)\dketbra{U^*}{U^*}+\frac{\gamma}{2}I_4\right)^{\otimes 3}_{I^3 O^3}\ox\left(\dketbra{U}{U}\right)_{PF}\right]\cdot G\\ 
+    = &\bigoplus_{k=0}^{8} \left( \Omega_k \otimes I_{d_k} \right),
+\end{align*}
+where $I_{d_k}$ is the identity on the multiplicity space of the $k$-th sector. Writing
+\begin{equation}
+    M=G^\dag \bar{C}_{P I^3 O^3 F}G
+    =\bigoplus_{k=0}^{8}\left(H_k\otimes I_{d_k}\right),
+\end{equation}
+we obtain
+\begin{align}
+    \operatorname{Tr}(\Omega \bar{C}_{P I^3 O^3 F}) 
+    &= \operatorname{Tr}\left( (G^\dag \Omega G) M \right) \nonumber \\
+    &= \operatorname{Tr}\left[ \left( \bigoplus_{k=0}^{8} \Omega_k \otimes I_{d_k} \right) \left( \bigoplus_{k=0}^{8} H_k \otimes I_{d_k} \right) \right] \nonumber \\
+    &= \sum_{k=0}^{8} d_k \operatorname{Tr}(\Omega_k H_k).
+\end{align}
+
+We write $W_k=d_k\Omega_k$ for the multiplicity-weighted performance blocks. The upper-bound certificate uses only the first two Schur blocks. Introduce Hermitian matrices $Y_0 \in \mathbb{C}^{4 \times 4}$ and $Y_1 \in \mathbb{C}^{6 \times 6}$. Defining $y_{00} = -y_1 - 2y_2 + y_3 + y_4 + 2y_5$, the matrices are explicitly constructed as:
+
+\begin{equation}
+    Y_0 = \frac{1}{3}
+    \begin{pmatrix}
+        y_{00} & y_6 & y_{11} & y_7 \\
+        y_6^* & y_1 & y_8 & y_{10} \\
+        y_{11}^* & y_8^* & y_3 & y_9 \\
+        y_7^* & y_{10}^* & y_9^* & y_4
+    \end{pmatrix},
+\end{equation}
+
+\begin{equation}
+    Y_1 = 
+    \begin{pmatrix}
+        y_{00} & y_6 & 0 & y_{11} & y_7 & 0 \\
+        y_6^* & y_1 & 0 & y_8 & y_{10} & 0 \\
+        0 & 0 & y_2 & 0 & 0 & -\frac{y_{10}+y_{11}}{2} \\
+        y_{11}^* & y_8^* & 0 & y_3 & y_9 & 0 \\
+        y_7^* & y_{10}^* & 0 & y_9^* & y_4 & 0 \\
+        0 & 0 & -\frac{y_{10}^*+y_{11}^*}{2} & 0 & 0 & y_5
+    \end{pmatrix}.
+\end{equation}
+
+We choose the symmetry-tied parameters $y_3 = y_1$, $y_5 = y_2$, $y_{11} = y_6$, and $y_9 = y_{10} = -y_6$, with $y_6, y_7, y_8 \in \mathbb{R}$. The independent certificate variables are:
+
+\begin{align*}
+    y_1(\gamma) &= \frac{8\sqrt{2}-25}{128}\gamma^3 + \frac{105-24\sqrt{2}}{128}\gamma^2 + \frac{8\sqrt{2}-73}{64}\gamma + \frac{9}{16}, \\
+    y_2(\gamma) &= \frac{4\sqrt{2}+5}{64}\gamma^3 - \frac{6\sqrt{2}+9}{32}\gamma^2 + \frac{\sqrt{2}+2}{8}\gamma, \\
+    y_4(\gamma) &= \frac{8\sqrt{2}-7}{128}\gamma^3 + \frac{27-24\sqrt{2}}{128}\gamma^2 + \frac{8\sqrt{2}-19}{64}\gamma + \frac{3}{16}, \\
+    y_6(\gamma) &= \frac{3\sqrt{3}}{128}(3\gamma^3 - 13\gamma^2 + 18\gamma - 8), \\
+    y_7(\gamma) &= \frac{8\sqrt{2}+29}{128}\gamma^3 - \frac{24\sqrt{2}+75}{128}\gamma^2 + \frac{8\sqrt{2}+35}{64}\gamma - \frac{3}{16}, \\
+    y_8(\gamma) &= -\frac{8\sqrt{2}+47}{128}\gamma^3 + \frac{24\sqrt{2}+153}{128}\gamma^2 - \frac{8\sqrt{2}+89}{64}\gamma + \frac{9}{16}.
+\end{align*}
+
+For this choice, a direct symbolic spectral check shows that the required slack matrices satisfy
+\begin{equation}
+    Y_0-W_0\succeq0,\qquad Y_1-W_1\succeq0
+\end{equation}
+for all $\gamma\in(0,1)$.
+
+The corresponding certificate value is
+\begin{equation}
+    F_{\mathrm{ub}}
+    =\frac{1}{24}(2 - \gamma)(12 + (8\sqrt{2} - 9)\gamma + (3 - 8\sqrt{2})\gamma^2).
+\end{equation}
+The certificate is checked on the full affine slice by verifying the following symbolic identity for every block collection satisfying the complete linear system in Eq.~\eqref{eq:full_constraints}:
+\begin{equation}\label{eq:full_remainder_identity}
+\begin{aligned}
+    &F_{\mathrm{ub}}-\sum_{k=0}^{8}\operatorname{Tr}(W_kH_k)\\
+    &\qquad=\operatorname{Tr}[(Y_0-W_0)H_0]
+    +\operatorname{Tr}[(Y_1-W_1)H_1].
+\end{aligned}
+\end{equation}
+Concretely, after solving the 171 independent linear constraints and substituting the resulting 25 free affine parameters into the difference between the two sides of Eq.~\eqref{eq:full_remainder_identity}, the constant term and all coefficients of the free parameters vanish identically. Since $H_0,H_1\succeq0$ and $Y_0-W_0,Y_1-W_1\succeq0$, Eq.~\eqref{eq:full_remainder_identity} proves
+\begin{equation}
+    \sum_{k=0}^{8}\operatorname{Tr}(W_kH_k)\le F_{\mathrm{ub}}
+\end{equation}
+for the complete fixed-order, $S_3$-symmetric relaxation, and hence for the original parallel 3-slot class. On the other hand, this bound can be achieved by our protocol in Appendix~\ref{sec:cir}.
+
+Finally, to show the universality, i.e., that the strategy yields a fidelity improvement for every unitary in $\mathrm{SU}(2)$, recall that the twirled comb $\bar{C}_{P I^3 O^3 F}$ in Eq.~\eqref{eq:twirl} remains feasible. Crucially, when a unitary $U\in SU(2)$ is fed into the slots of $\bar{C}$, this is mathematically equivalent to viewing the twirl as acting on both sides of $U$, rather than on the comb itself. Consequently, the output fidelity becomes entirely independent of the specific choice of the input unitary $U$. Therefore, any improvement in the average fidelity directly guarantees an improvement for every individual $U$, which establishes this universality. The explicit comb we construct in Appendix~\ref{sec:cir} satisfies exactly this property.
+\end{proof}
+
+\section{The Circuit Decomposition of 3-Slot Unitary Purification Protocol}\label{sec:cir}
+
+
+This appendix gives the gate-level realization of the parallel 3-slot strategy used in the achievability part of Theorem~\ref{thm:go}.  The notation follows the schematic in Fig.~\ref{fig:par}: the encoder isometry
+\begin{equation}
+    V_{\mathrm{enc}}:\mathcal{H}_{P}\longrightarrow
+    \mathcal{H}_{R}\otimes\mathcal{H}_{I_1}\otimes\mathcal{H}_{I_2}\otimes\mathcal{H}_{I_3}
+\end{equation}
+maps the input qubit $P$ to the three channel inputs $I_1,I_2,I_3$ and a one-qubit memory register $R$.  After the three noisy channels act in parallel, the decoder isometry
+\begin{equation}
+\begin{aligned}
+    V_{\mathrm{dec}}&:\mathcal{H}_{R}\otimes\mathcal{H}_{O_1}\otimes\mathcal{H}_{O_2}\otimes\mathcal{H}_{O_3}
+    \\
+    &\longrightarrow
+    \mathcal{H}_{F}\otimes\mathcal{H}_{\mathrm{Ancilla}_1}\otimes\mathcal{H}_{\mathrm{Ancilla}_2}\otimes\mathcal{H}_{\mathrm{Ancilla}_3}\otimes\mathcal{H}_{\mathrm{Ancilla}_4}
+\end{aligned}
+\end{equation}
+outputs the purified qubit $F$, while the four ancillary output systems $\mathrm{Ancilla}_1,\mathrm{Ancilla}_2,\mathrm{Ancilla}_3,\mathrm{Ancilla}_4$ are traced out.
+
+The circuits below are drawn as unitary circuits on a larger register, but only fixed-ancilla columns are used to define the isometries.  For the encoder circuit in Fig.~\ref{fig:parallel_encoder_circuit}, the three channel-input wires are initialized as
+\begin{equation}
+    \ket{0}_{I_1}\ket{0}_{I_2}\ket{0}_{I_3}.
+\end{equation}
+The top wire is the input $P$ and becomes the memory qubit $R$ at the encoder output.  The displayed top-to-bottom wire order is
+\begin{equation}
+    P\to R,\quad I_3,\quad I_2,\quad I_1,
+\end{equation}
+which is only a drawing convention; the slot labels are the same $I_1,I_2,I_3$ as in Fig.~\ref{fig:par}.
+
+\begin{figure*}[!t]
+    \centering
+    \includegraphics[width=0.68\textwidth]{fig/encoder.png}
+    \caption{Gate-level encoder circuit for the parallel 3-slot strategy.  The circuit realizes $V_{\mathrm{enc}}$ by applying the displayed four-qubit unitary to the input qubit $P$ together with three fixed ancillary inputs $\ket{0}_{I_1}\ket{0}_{I_2}\ket{0}_{I_3}$.  The output systems are the memory qubit $R$ and the three channel inputs $I_1,I_2,I_3$.}
+    \label{fig:parallel_encoder_circuit}
+\end{figure*}
+
+For the decoder circuit in Fig.~\ref{fig:parallel_decoder_circuit}, the input register consists of $O_1,O_2,O_3$ together with the memory qubit $R$, and the final-output wire is initialized as $\ket{0}_{F}$.
+The circuit is displayed in the top-to-bottom order
+\begin{equation}
+\begin{aligned}
+    O_3&\to \mathrm{Ancilla}_4,\quad O_2\to \mathrm{Ancilla}_3,\\
+    O_1&\to \mathrm{Ancilla}_2,\quad R\to \mathrm{Ancilla}_1,
+    \quad F.
+\end{aligned}
+\end{equation}
+Thus the first four wires are the decoder inputs, while their outputs are precisely the four ancillary systems that are discarded after decoding.  The bottom wire carries the initialized qubit $F$ and becomes the final output system of the protocol.
+
+\begin{figure*}[!t]
+    \centering
+    \includegraphics[width=0.97\textwidth]{fig/decoder.png}
+    \caption{Gate-level decoder circuit for the parallel 3-slot strategy.  The circuit realizes $V_{\mathrm{dec}}$ by applying the displayed five-qubit unitary with the final-output wire initialized to $\ket{0}_{F}$.  At the output, $F$ is retained as the purified system qubit, while $\mathrm{Ancilla}_1,\mathrm{Ancilla}_2,\mathrm{Ancilla}_3,\mathrm{Ancilla}_4$ are traced out.}
+    \label{fig:parallel_decoder_circuit}
+\end{figure*}
+
+Open control dots in Figs.~\ref{fig:parallel_encoder_circuit} and~\ref{fig:parallel_decoder_circuit} denote control on $\ket{0}$, while filled control dots denote control on $\ket{1}$.  All rotation labels are exact analytic angles.  Extracting the encoder columns corresponding to $\ket{0}_{I_1}\ket{0}_{I_2}\ket{0}_{I_3}$, extracting the decoder columns corresponding to $\ket{0}_{F}$, and tracing out $\mathrm{Ancilla}_1,\mathrm{Ancilla}_2,\mathrm{Ancilla}_3,\mathrm{Ancilla}_4$ gives the Choi comb $C_{P I^3 O^3 F}$ used in the achievability proof.
+
+
+
+
+\vfill
+
+\end{document}
+
+

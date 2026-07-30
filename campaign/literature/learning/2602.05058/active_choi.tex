@@ -1,0 +1,75 @@
+\section{Improved query complexity using Choi states}\label{sec:cubic_choi_alg}
+
+Here we present an active FLO learner with query complexity $\Ot(n^3 / \varepsilon)$, matching that of our passive algorithm up to a logarithmic factor. The caveat is that we require an auxiliary quantum memory of $n$ modes to prepare so-called fermionic Choi states. We borrow the definition from \cite{iyer2025mildly}, modifying it to ensure even parity.
+
+\begin{definition}
+    Consider a Fock space of $2n$ fermion modes, where we regard the first $n$ as the system modes and the last $n$ as auxiliary modes. The \emph{fermionic EPR state} is a pure state $\ket{\fermEPR}$ such that
+    \begin{equation}\label{eq:fEPR_def}
+        \op{\fermEPR}{\fermEPR} = \prod_{j=1}^{2n} \l( \frac{\I + (-1)^{j+1} i \gamma_j \gamma_{j+2n}}{2} \r),
+    \end{equation}
+    and we say that $\mathcal{U} \ket{\fermEPR}$ is the \emph{fermionic Choi state} of a unitary $\mathcal{U}$ on $2n$ modes, provided that it obeys $[\mathcal{U}, \gamma_{j+2n}] = 0$ for all $j \in [2n]$.
+\end{definition}
+
+\begin{claim}\label{claim:fEPR_gauss}
+    $\ket{\fermEPR}$ is a Gaussian state with even parity.
+\end{claim}
+
+\begin{proof}
+    Write the vacuum state as
+    \begin{equation}
+        \op{\vac{2n}}{\vac{2n}} = \prod_{j=1}^n \l( \frac{\I - i \gamma_j \gamma_{j + n}}{2} \r) \l( \frac{\I - i \gamma_{j+2n} \gamma_{j + 3n}}{2} \r).
+    \end{equation}
+    Graphically, this is corresponds to a perfect matching on $[4n]$, as is \cref{eq:fEPR_def}. Let $\pi \in \Sym_{4n}$ be the permutation that maps between the two perfect matchings via $j+n \leftrightarrow j+2n$. This consists of $n$ swaps, so if $P_\pi \in \Orth(4n)$ is the matrix representation of $\pi$, then the corresponding unitary is $\act(P_\pi)$ with $\det(P_\pi) = (-1)^n$. To ensure even parity for all $n$, we can additionally flip every other matching by another introducing another permutation $\sigma \in \Sym_{4n}$ that performs $j \leftrightarrow j+2n$ if and only if $j$ is odd. This is equivalent to the staggered sign appearing in \cref{eq:fEPR_def} since Majoranas anticommute. Overall, this implies that $\act(P_\sigma P_\pi) \ket{\vac{2n}} = \ket{\fermEPR}$ where $\det(P_\sigma P_\pi) = (-1)^{2n} = 1$.
+\end{proof}
+
+\begin{claim}\label{claim:choi_covmat}
+    For an FLO $\act(Q)$ on $n$ system modes, define
+    \begin{equation}
+        \ket{\fermEPR(Q)} \coloneqq \act(\widetilde{Q}) \ket{\fermEPR} \quad \text{where } \widetilde{Q} \coloneqq \begin{pmatrix}
+            Q & 0\\
+            0 & \I
+        \end{pmatrix}.
+    \end{equation}
+    Its covariance matrix $\covmat$ takes the form
+    \begin{equation}
+        \covmat = \begin{pmatrix}
+            0 & QS\\
+            -(QS)^\T & 0
+        \end{pmatrix} \quad \text{where } S = \diag(-1, 1, -1, \ldots, 1).
+    \end{equation}
+\end{claim}
+
+\begin{proof}
+    Let $1 \leq j < k \leq 2n$. Use the fact that $\widetilde{Q}$ acts trivially on the auxiliary modes and that Majorana monomials are trace-orthogonal to get
+    \begin{equation}
+        \covmat_{j,k+2n} = -i \ev{\gamma_j \gamma_{k+2n}}{\fermEPR(Q)} = \frac{(-1)^{k}}{2^{2n}} \tr\l( \gamma_j \act(\widetilde{Q}) \gamma_k \act(\widetilde{Q})^\dagger \r) = (-1)^k Q_{jk}.
+    \end{equation}
+    Meanwhile the diagonal blocks of $\covmat$ vanish because $\ket{\fermEPR(Q)}$ is pure Gaussian, so $\covmat$ must be orthogonal.
+\end{proof}
+
+The Choi-state algorithm is simple:~learning the covariance matrix of $\ket{\fermEPR(Q)}$ via \cref{alg:gauss} yields a constant-error estimate of $Q$ using only $\Ot(n^2)$ copies. This can then be bootstrapped into an $\Ot(n^3 / \varepsilon)$-query protocol.
+
+\begin{lemma}\label{lem:learning_from_choi}
+    There is an efficient algorithm that consumes $\O(n^2 \log(n/\delta) / \varepsilon^2)$ copies of $\ket{\fermEPR(Q)}$ and outputs some $\widehat{\bm{Q}} \in \Orth(2n)$ such that
+    \begin{equation}\label{eq:choi_Q_guarantee}
+        \Pr\l( \|\widehat{\bm{Q}} - Q\| \leq \varepsilon \r) \geq 1 - \delta.
+    \end{equation}
+\end{lemma}
+
+\begin{proof}
+    Use \cref{thm:intermediate_covmat} to get an $(\varepsilon/2)$-estimate $\overline{\bm{\covmat}}$ of the covariance matrix $\covmat$ of $\ket{\fermEPR(Q)}$. This uses $N = \l\lceil \frac{128 n^2 \log(8n/\delta)}{\varepsilon^2} \r\rceil$ copies. By \cref{claim:matrix_rounding_lemma}, if we extract the top-right block of $\overline{\bm{\covmat}}$, round it to a nearby orthogonal matrix (e.g., by taking the SVD), and right-multiply by $S$, then the solution satisfies \cref{eq:choi_Q_guarantee}.
+\end{proof}
+
+The bootstrap argument is by now standard.
+
+\begin{theorem}
+    There is an efficient algorithm that uses $\O(n^3 \log(n/\delta) / \varepsilon)$ queries to $\act(Q)$ and $n$ ancillary modes to produce $\widehat{\bm{Q}} \in \Orth(2n)$ such that
+    \begin{equation}
+        \Pr\l( \diamdist(\act(\widehat{\bm{Q}}), \act(Q)) \leq \varepsilon \r) \geq 1 - \delta.
+    \end{equation}
+    All operations are Gaussian and parity-conserving.
+\end{theorem}
+
+\begin{proof}
+    Run $\bootstrap(\alg; \frac{\varepsilon}{n}, \delta)$ as in \cref{alg:bootstrap_process}, where $\alg$ is the algorithm described in \cref{lem:learning_from_choi}. By \cref{prop:bootstrap_FLO}, the base cost for constant error $\frac{1}{10}$ and failure probability $\delta_t = \frac{\delta}{2^{T+1-t}}$ is $\O(n^2 \log(n/\delta_t))$ queries, so the entire procedure uses $\O(n^3 \log(n/\delta) / \varepsilon)$ queries. That all operations are parity-conserving Gaussian follows from the fact that the unitary which prepares $\ket{\fermEPR}$ is an $\SO(4n)$ FLO (\cref{claim:fEPR_gauss}).
+\end{proof}

@@ -1,0 +1,497 @@
+\section{Preliminaries}
+\label{sec:preliminaries}
+This section provides the necessary notation and preliminaries for the paper.
+
+\subsection{Notation}
+\label{subsec:notation}
+For a positive integer $n$, let $[n] = \{1, 2, \ldots, n\}$.
+For a prime power $q$, let $\F_q$ denote the finite field of order $q$.
+Given a vector $\mbf{v} \in \F_q^n$, let $\|\mbf{v}\| = \left|\set{i \in [n]: \mbf{v}_i \neq 0}\right|$ denote the Hamming weight  of $\mbf{v}$, i.e., the number of nonzero coordinates in the standard basis.
+We use boldface uppercase letters (e.g., $\mbf{H}$) to denote matrices and boldface lowercase letters (e.g., $\mbf{v}$) to denote vectors.
+We denote the standard basis vector as $\mbf{e}_i \in \F_q^n$, which has a 1 in the $i$-th position and 0s elsewhere.
+We also assume that all $\F_q$-vector spaces in our note are finite-dimensional which implies that all Hamming weights are finite. We provide a summary for the notation and conventions that we use in our paper in Table~\ref{tab:notation}.
+
+\begin{table}[htbp]
+\centering
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}>{$}l<{$} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}X@{}}
+\toprule
+\text{Symbol} & Meaning & Type / domain & Notes \\
+\midrule
+q & prime power (field size) & $\Z_{>0}$ & Field $\F_q$ \\[2pt]
+\F_q^{n} & length-$n$ vector space & vector space & Standard basis unless stated \\[2pt]
+\mbf{e}_i & standard basis vector & vector & $i$-th entry is 1, others 0 \\[2pt]
+\|\mbf{v}\| & Hamming weight & $\N$ & Number of nonzeros in $\mbf{v}$ \\[2pt]
+\calC \subseteq \F_q^{n} & classical linear code $[n,k,d]_q$ & code & Dual $\calC^{\perp}$, $\rho=k/n$ \\[2pt]
+\mbf{G},\,\mbf{H} & generator / parity-check of $\calC$ & matrices & $\mbf{H}\mbf{G}^{\top}=0$ \\[2pt]
+\mathcal{Q} & quantum CSS code $\llbracket n,k,d \rrbracket$ & quantum code & $\mbf{H}_X \mbf{H}_Z^{\top}=0$ \\[2pt]
+d_X,\, d_Z,\, d & X/Z distances;  $d=\min(d_X,d_Z)$ & $\N$ & — \\[2pt]
+w & LDPC locality (max row/col weight) & $\N$ & — \\[2pt]
+\overline{X}_i,\ \overline{Z}_{i} & logical Paulis & operators & $i$-indexed logical qubits\\[2pt]
+\mathcal{A} & chain complex & complex & $\cdots \to A_{i+1} \xrightarrow{\partial_{i+1}} A_i \xrightarrow{\partial_i} A_{i-1} \to \cdots$ \\[2pt]
+\partial_i, \delta_i & boundary and coboundary maps & linear map & $\delta_i=\partial_{i+1}^{\top}$ \\[2pt]
+Z_i(\calA),\, B_i(\calA),\, H_i(\calA) & cycles, boundaries, homology & subspaces & — \\[2pt]
+d_i(\calA),\, d^{\,i}(\calA) & systolic and cosystolic distance & $\N$ & Min.\ weight $Z$ and $X$ logical operators \\[2pt]
+\mathrm{HGP}(\mbf{H}_1,\mbf{H}_2) & hypergraph product (HGP) code & construction & — \\[2pt]
+\calG=(L,R,E) & biregular bipartite graph & graph & Degrees \ $(\ell,r)$,\ neighbors \ N($\cdot$) \\[2pt]
+(\gamma,\alpha)  & expansion parameters & reals & Vertex/edge expansion \\[2pt]
+T(\calG,\calC) & Tanner code with local code \ $\calC$ & classical code & — \\[2pt]
+\mbf{M}_Z & Z-metacheck matrix & matrix & Syndrome repair \\[2pt]
+\mathrm{C}^{(\ell)}\mathrm{Z} & multi-controlled-Z gates & gates & Level \ $\ell{+}1$ \ of Clifford hierarchy \\[2pt]
+\mathcal{Q}',\ \tilde{\mathcal{Q}} & thickened / expanded code & quantum codes & — \\
+\bottomrule
+\end{tabularx}
+\caption{Symbols and conventions used throughout the paper.\SAM{CHECK EXPANSION PARAMS}\label{tab:notation}}
+\end{table}
+
+\subsection{Graphs and Expansion Parameters}
+\label{subsec:graphs_and_expansion_parameters}
+In this section, we introduce the necessary graph-theoretic concepts and expansion parameters used in our paper. We will be interested in regular graphs with uniform degree $\Delta$. We begin by first reciting the definition of a spectral expander.
+
+\begin{definition}[Spectral expander] \label{def:spectral-expander}
+    Given a simple graph $\calG = (V,E)$ with adjacency matrix $A(\calG) \in \F^{\abs{G}\times\abs{G}}_2$. We say that $\calG$ is a $\lambda$-spectral expander when $\lambda$ is the second-largest eigenvalue of $A(\calG)$.
+\end{definition}
+
+For a $\Delta$-regular, $\lambda$-spectral expander graph $\calG = (V,E)$, the Cheeger inequalities tell us that the edge expansion constant
+\begin{align}
+    h(\calG) = \min_{S \subset V: \abs{S}\leq\abs{V}/2} \frac{\abs{\partial S}}{\abs{S}} \, ,
+\end{align}
+where $\partial S \subset E$, obeys $\frac{1}{2}(\Delta-\lambda) \leq h(\calG) \leq \sqrt{2\Delta(\Delta-\lambda)}$ \cite{hoory06}. Thus, if we desire large edge-expansion, then we want $\lambda$ to be as small as possible. Explicit constructions of regular graphs with such optimal spectral expansion are known \cite{lubotzky2014ramanujan}.
+
+
+% \begin{definition}[$(n, m, \Delta_\ell, \Delta_r, \gamma, \alpha)$ Left Expander]\label{def:left-expander}
+% Let us define a $(n, m, \Delta_\ell, \Delta_r, \gamma, \alpha)$ left expander to be a $(\Delta_\ell,\Delta_r)$-biregular bipartite graph $\calG=(L, R, E)$ with $|L| = n$, $|R| = m$, such that $\forall S \subseteq L$ with $|S| \leq \gamma n$, $\gamma > 0, 0 < \alpha < 1$, and positive constants $\Delta_\ell$ and $\Delta_r$, we have $|N(S)| \geq (1-\alpha) \Delta_\ell |S|$ where $N(S)$ is the set of neighbors of $S$ in $R$.
+% \end{definition}
+
+% We can define a $(n, m, \Delta_\ell, \Delta_r, \gamma, \alpha)$-right expander in a similar manner.
+% However, we typically are interested in expander graphs that are expanding in both directions. Expansion in both directions gives the associated classical code and its transpose the necessary properties for our construction.
+
+% \begin{definition}[$(n, m, \Delta_\ell, \Delta_r, \gamma, \alpha)$ Left-Right Expander]\label{def:left-right-expander}
+% Let us define a $(n, m, \Delta_\ell, \Delta_r, \gamma, \alpha)$-left-right expander to be a bipartite graph $\calG=(L, R, E)$ that is both a $(n, m, \Delta_\ell, \Delta_r, \gamma, \alpha)$-left expander and a $(n, m, \Delta_\ell, \Delta_r, \gamma, \alpha)$-right expander. In other words, for every subset $S \subseteq R$ with $|S| \leq \gamma |R|$, we have $|N(S)| \geq (1-\alpha) \Delta_r |S|$ for some constants $\gamma > 0$ and $0 < \alpha < 1$, where $N(S)$ is the set of neighbors of $S$ in $L$. In addition, for every subset $S \subseteq L$ with $|S| \leq \gamma |L|$, we have $|N(S)| \geq (1-\alpha) \Delta_\ell |S|$ for some constants $\gamma > 0$ and $0 < \alpha < 1$, where $N(S)$ is the set of neighbors of $S$ in $R$.
+% \end{definition}
+
+% In addition to the expansion properties, we typically assert that these graphs are connected. It is perhaps not too difficult to see that a graph that is sufficiently expanding must also be connected, as any disconnected component would not be able to satisfy the expansion properties. We now state a useful theorem that tells us that an efficient randomized construction of connected bipartite expanders can be achieved with high probability even though finding explicit constructions is known to be computationally hard.
+
+% \begin{theorem}[Randomized Construction of $(n, m, \Delta_\ell, \Delta_r, \gamma, \alpha)$ Left-Right Expanders~{\cite[Theorem 8.7]{richardson2008modern}}]
+%   Given integers $\Delta_\ell > 1/\alpha$ and $\Delta_r > 1/\alpha$ for positive constants $\gamma > 0$ and $0 < \alpha < 1$, there exists a randomized algorithm that, given parameters $(n, m, \Delta_\ell, \Delta_r, \gamma, \alpha)$, constructs a $(n, m, \Delta_\ell, \Delta_r, \gamma, \alpha)$ connected bipartite expander graph $\calG = (L, R, E)$ with high probability.
+% \end{theorem}
+
+The spectral expander graph is a useful tool for constructing Tanner codes with good distance properties.
+
+\subsection{Classical Linear Codes}
+\label{subsec:classical-codes}
+This section states the basic definition for classical linear codes that anchor classical coding theory. 
+We also briefly define the dual code of a classical linear code.
+
+\begin{definition}[Classical Linear Code]
+  \label{def:classical-linear-code}
+  For a finite field $\F_q$, a classical linear code of length $n$ and dimension $k$ over $\F_q$ is a $k$-dimensional linear subspace $\calC \subseteq \F_q^n$.
+  The rate of $\calC$ is $\rho \coloneqq k/n$. 
+  The distance $d$ of $\calC$ is the minimum Hamming weight of a nonzero element of $\calC$, that is $d = \min_{\mbf{c} \in \calC \setminus \{0\}}\|\mbf{c}\|$.
+  In general, we refer to $\calC$ as an $[n, k, d]_q$ code.
+  The dual code $\calC^\perp \subseteq \F_q^n$ of $\calC$ is defined by $\calC^\perp = \left\{\mbf{x} \in \F_q^n : \mbf{x}\cdot \mbf{y} = 0\; \forall \mbf{y} \in \calC\right\}$, where $\mbf{x} \cdot \mbf{y} = \sum_{i \in [n]}\mbf{x}_i \mbf{y}_i$ denotes the standard bilinear form. 
+\end{definition}
+
+\subsection{Classical Tanner Codes on Spectral Expanders}
+\label{subsec:classical-tanner-codes-on-left-right-expanders}
+In this section, we introduce the classical Tanner codes defined on spectral expanders that we introduced in Definition~\ref{def:spectral-expander}. 
+These classical Tanner codes have good error-correcting capabilities that are inherited from the spectral expanders. These classical codes are then used as ingredients in our quantum code constructions.
+
+\begin{definition}
+\label{def:tanner_code}
+Given a $(\Delta_\ell,\Delta_r)$-biregular bipartitite graph $\calG = (L, R, E)$ where $|L| = n$ and $|R| = m$, and a code $\calC_0 \subseteq \F_2^{\Delta_r}$, we define the Tanner code of $\calG$ and $\calC_0$ as
+\[T(\calG, \calC_0) = \set{\mbf{c} \in \F_2^n\;|\; \forall u \in R, \mbf{c}|_{N(u)} \in \calC_0}\]
+where $\mbf{c}|_{N(u)} \in \F_2^{\Delta_r}$ denotes the subsequence of $\mbf{c}$ formed by the bits corresponding to the neighbors of $u \in L$ in the graph $\calG$.
+\end{definition}
+
+When $\calC_0$ is the regular parity check code, then $T(\calG, \calC_0)$ is simply a classical code whose parity check matrix $H$ is given by the graph adjacency matrix of the graph $\calG$. When $\calC_0$ is linear, the Tanner code $T(\calG, \calC_0)$ is also a classical linear code.
+This means that the Tanner code $T(\calG, \calC_0)$ can be described by a parity check matrix $H$ that is constructed from the graph adjacency matrix of the graph $\calG$ and the parity check matrix of the code $\calC_0$. 
+For the sake of concreteness, let us suppose that $\calC_0$ is a $[n_0 = \Delta_r, k_0, d_0]$ code with $m_0$ checks. The parity check matrix $H_T(\calG, \calC_0)$ which we abbreviate as $H_T$ of the Tanner code $T(\calG, \calC_0)$ can be constructed as follows:
+\begin{enumerate}
+  \item Initialize an empty matrix with a number of rows equal to $m \cdot m_0$ and $n$ columns (one for each node in $L$).
+  \item For each check node $w_i \in R$ for $i \in [m]$:
+  \begin{enumerate}
+    \item Take the matrix $H_0 \in \F_2^{m_0 \times n_0}$ of the local code $\calC_0$ which acts only on $v \in L$ such that $v \in N(w_i)$.
+    \item Embed each row of $H_0$ into the global matrix $H_T$ by placing the coefficients at the columns corresponding to $N(w_i)$ and zeros elsewhere. 
+  \end{enumerate}
+\end{enumerate}
+\SAM{Restriction to Sipser-Spielman codes should only be done in the CCZ section. Change it later.}
+For our work, we are interested in Tanner codes defined on $\Delta$-regular spectral expanders and a linear local code of length $\Delta$. In particular, we can position the bits of the Tanner code on the edges of a $\Delta$-regular graph whereas the checks are the vertices of the graph. Each check imposes the local code's constraints on the $\Delta$ edges incident to it. This class of codes are referred to as Sipser-Spielman codes or classical expander codes. We shall refer to these classical codes as classical expander codes, Tanner codes, and Sipser-Spielman codes interchangeably in this paper. Building the codes with spectral expanders and short linear codes gives us classical expander codes with asymptotically good parameters and efficient, linear-time decoding algorithms~\cite{sipser2002expander}.
+
+\subsection{Quantum Codes}
+\label{subsec:quantum-codes}
+This section states the basic definitions in quantum coding theory.
+In particular, we pay close attention to quantum CSS codes.
+
+\begin{definition}[Quantum CSS Codes]
+  \label{def:quantum-css-codes}
+  For a finite field $\F_q$, a quantum CSS code of length $n$ over $\F_q$ is specified by a pair of classical codes $\calC_X, \calC_Z \subseteq \F_q^n$ such that $\calC_X^\perp \subseteq \calC_Z$.
+  Let $\calQ$ denote the resulting CSS code. Its dimension is $k\coloneqq \dim(\calC_Z) - \dim(\calC_X^\perp)$, and its rate is $\rho \coloneqq k/n$.
+  The distance of $\calQ$ is 
+  \[d \coloneqq \min\left\{\min_{\mbf{c} \in \calC_X \setminus \calC_Z^\perp}\|\mbf{c}\|,\ \min_{\mbf{c} \in \calC_Z \setminus \calC_X^\perp}\|\mbf{c}\|\right\}.\]
+  Sometimes, we differentiate between the $X$ and $Z$ distances of the code and define them as follows:
+  \[d_X \coloneqq \min_{\mbf{c} \in \calC_X \setminus \calC_Z^\perp}\|\mbf{c}\|,\quad\quad d_Z \coloneqq \min_{\mbf{c} \in \calC_Z \setminus \calC_X^\perp}\|\mbf{c}\|.\]
+  The locality $w$ of $\calQ$ is the maximum number of nonzero entries in any row or column of the parity-check matrices $\mbf{H}_X$ and $\mbf{H}_Z$ of $\calC_X$ and $\calC_Z$.
+\end{definition}
+
+For qLDPC codes, the locality $w$ is a constant that is independent of the code length $n$. This implies that each stabilizer generator checks at most a constant number of qubits and each qubit is checked by at most a constant number of stabilizer generators. 
+
+\subsection{Chain Complexes}
+\label{subsec:chain-complexes}
+This section states the basic definitions in homological algebra.
+
+\begin{definition}[Chain Complexes]\label{def:chain-complexes}
+  A chain complex $\calA_\ast$ over a field $\F_q$ consists of a sequence of $\F_q$-vector spaces $\left(A_i\right)_{i \in \Z}$ and linear boundary maps $\left(\partial_i^\calA: A_i \to A_{i-1}\right)_{i \in \Z}$ satisfying $\partial_{i-1}^\calA \circ \partial_i^\calA = 0$ for all $i \in \Z$.
+  When clear from context, we omit the superscript and subscript and write $\partial = \partial_i = \partial^\calA = \partial_i^\calA$. 
+  Assuming that each $A_i$ has a fixed basis, then the locality $w^\calA$ of $\calA_\ast$ is the maximum number of nonzero entries in any row or column of any matrix $\partial_i$ in this fixed basis.
+  If there exist bounds $\ell < m \in \Z$ such that for all $i < \ell$ and $i > m$ we have $A_i = 0$, then we may truncate the sequence and say that $\calA_\ast$ is the $(m-\ell + 1)$-term chain complex
+  \[\calA_\ast = \left(A_m \xrightarrow[]{\partial_m} A_{m-1} \xrightarrow[]{\partial_{m-1}} \ldots \xrightarrow[]{\partial_{\ell + 1}} A_\ell\right).\]
+  We furthermore define the following (standard) vector spaces for $i \in \Z$:
+  \begin{align}
+    \text{the space of } i\text{-cycles: } Z_i\left(\calA\right) &\coloneqq \ker\left(\partial_i\right) \subseteq A_i,\\
+    \text{the space of } i\text{-boundaries: } B_i\left(\calA\right) &\coloneqq \mathrm{im}\left(\partial_{i+1}\right) \subseteq A_i,\\
+    \text{the space of } i\text{-homology: } H_i\left(\calA\right) &\coloneqq Z_i\left(\calA\right)/B_i\left(\calA\right).
+  \end{align}
+
+  The cochain complex $\calA^\ast$ associated to $\calA_\ast$ has vector spaces $\left(A^i \coloneqq A_i\right)_{i \in \Z}$ and boundary maps given by the coboundary maps $\left(\delta_i = \partial_{i+1}^{\top} : A^i \to A^{i+1}\right)_{i \in \Z}$ obtained by transposing all the boundary maps of $\calA_\ast$. 
+  Thus, the cochain complex is defined as such:
+  \[\calA^\ast = \left(A^m \xleftarrow[]{\delta_{m-1}} A^{m - 1} \xleftarrow[]{\delta_{m-2}} \ldots \xleftarrow[]{\delta_{\ell}} A^\ell\right).\]
+  We can analogously define the spaces of cohomology $H^i\left(\calA\right) = Z^i(\calA)/B^i(\calA)$, cocycles $Z^i\left(\calA\right) = \ker\left(\delta_i\right)$, and coboundaries $B^i\left(\calA\right) = \mathrm{im}\left(\delta_{i-1}\right)$.
+  We typically refer to the chain complex instead of the cochain complex. We therefore often denote the chain complex by $\calA$ and omit the $\ast$ for notational convenience.
+\end{definition}
+
+\begin{definition}
+  For a chain complex $\calA$, the $i$-systolic distance $d_i(\calA)$ and the $i$-cosystolic distance $d^{\,i}(\calA)$ are defined as
+  \[d_i(\calA) = \min_{\mbf{c} \in Z_i(\calA)\setminus B_i(\calA)}\|\mbf{c}\|,\quad\quad d^{\,i}(\calA) = \min_{\mbf{c} \in Z^i(\calA)\setminus B^i(\calA)}\|\mbf{c}\|.\]
+\end{definition}
+
+It is well-known that classical linear codes can be described by 2-term chain complexes where the two vector spaces are the spaces of bits and checks respectively. These two vector spaces are connected by a linear boundary map that can be written as the check matrix $\mbf{H}$.
+Quantum CSS codes can be described with a 3-term chain complex by associating the $X$ stabilizers, qubits, and $Z$ stabilizers with the three vector spaces in a 3-term chain complex. 
+The condition ``the boundary of a boundary is trivial'' is compatible with the CSS orthogonality condition i.e.,  $\partial_{i-1} \circ \partial_i = 0$ and $\mbf{H}_X \mbf{H}_Z^\top = 0$.
+To see how the Pauli logical operators fit in the chain complex picture, we associate the $X$ stabilizers, qubits, and $Z$ stabilizers to the $\F_2$-vector spaces $A_0, A_1$, and $A_2$, then the $X$ and $Z$ logical operator representatives are given by the basis elements of the $1$-cohomology space and $1$-homology space respectively. The $X$ and $Z$ distances of the quantum code are then $d^{\,1}(\calA)$ and $d_1(\calA)$.
+
+\subsection{Homological Product}
+\label{subsec:homological-product}
+This section states the basic notions of the homological product.
+
+\begin{definition}[Homological Product]\label{def:homological-product}
+  For chain complexes $\calA$ and $\calB$, the homological product $\calD = \calA \otimes \calB$ is the chain complex given by the vector spaces
+  \[D_i \coloneqq \bigoplus_{j \in \Z} A_j \otimes B_{i-j}\]
+  and the boundary maps
+  \begin{align}\partial_i^\calD \coloneqq \bigoplus_{j \in \Z}\left(\partial_j^\calA \otimes I + (-1)^j I \otimes \partial_{i-j}^\calB\right).\label{eq:boundary-map}\end{align}
+  Because we typically work with $\F_2$, the $(-1)^j$ signs can be ignored.
+\end{definition}
+
+We now state a well-known result about the homological product.
+
+\begin{proposition}[K\"unneth Formula]\label{prop:kunneth-formula}
+  Let $\calA$ and $\calB$ be chain complexes over a field $\F_q$, each with a finite number of nonzero terms.
+  Then for every $i \in \Z$,
+  \begin{align}H_i(\calA \otimes \calB) \cong \bigoplus_{j \in \Z} H_j(\calA) \otimes H_{i -j}(\calB).\label{eq:kunneth-formula}\end{align}
+  Furthermore, for $\mbf{a} \in Z_j(\calA)$ and $\mbf{b} \in Z_{i-j}(\calB)$, the isomorphism above maps
+  \[\mbf{a} \otimes \mbf{b} + B_i(\calA \otimes \calB) \mapsto \left(\mbf{a}+B_j(\calA)\right)\otimes \left(\mbf{b}+B_{i-j}(\calB)\right).\]
+\end{proposition}
+
+\subsection{Hypergraph Product Codes and Higher-Dimensional Variants}
+\label{subsec:hypergraph-product-codes}
+The hypergraph product (HGP) code is one of the first constructions of quantum CSS codes that has constant rate and large distance~\cite{tillich2014quantum}. 
+The HGP construction is essentially the same as taking the homological product of two 2-term chain complexes that correspond to two classical linear codes.
+Let parity-check matrices $\mbf{H}_1 \in \F_2^{m_1 \times n_1}$ and $\mbf{H}_2 \in \F_2^{m_2 \times n_2}$ correspond to two classical linear codes with parameters $[n_1,k_1,d_1]$ and $[n_2, k_2, d_2]$. By taking a homological product of their chain complexes, we obtain the product complex
+
+The hypergraph product (HGP) construction is among the earliest families of CSS quantum codes achieving constant rate together with large distance~\cite{tillich2014quantum}.
+Conceptually, HGP is realized by taking the homological product of two 2-term chain complexes associated with a pair of classical linear codes.
+Let $\mbf{H}_1 \in \F_2^{m_1 \times n_1}$ and $\mbf{H}_2 \in \F_2^{m_2 \times n_2}$ correspond to two classical linear codes with parameters $[n_1,k_1,d_1]$ and $[n_2, k_2, d_2]$. Forming the homological product of their chain complexes yields the product complex \yifan{Need to rewrite to match Kunneth formula convention}
+
+\begin{equation}\label{eq:HGP complex}
+    \begin{quantikz}[wire types={n,n},nodes={inner sep=2pt}, mystyle]
+        & {S_1 \otimes S_2} &&& {S_Z} \\
+        {B_1 \otimes S_2} && {S_1 \otimes B_2} && Q \\
+        \setwiretype{n} & {B_1 \otimes B_2} &&& {S_X}
+        \arrow["{\mbf{H}^{}_1 \otimes \ident}", from=2-1, to=1-2]
+        \arrow["{\ident \otimes \mbf{H}^{}_2}"', from=2-3, to=1-2]
+        \arrow["{\mbf{H}^{}_Z}", from=2-5, to=1-5]
+        \arrow["{\ident \otimes \mbf{H}^{}_2}", from=3-2, to=2-1]
+        \arrow["{\mbf{H}^{}_1 \otimes \ident}"', from=3-2, to=2-3]
+        \arrow["{\mbf{H}^\top_X}", from=3-5, to=2-5]
+    \end{quantikz}
+\end{equation}
+where $S_X, Q, S_Z$ denote, respectively, the binary spaces of $X$-syndromes, qubit errors, and $Z$-syndromes. If we split the columns so that the left block corresponds to $B_1 \otimes S_2$ and the right block to $S_1 \otimes B_2$, then from \eqref{eq:HGP complex} the CSS parity-check matrices of the HGP code are
+\begin{subequations}\label{eq:HGP H_X, H_Z}
+\begin{align}
+    \mbf{H}_X &= \big( \ident_{n_1} \otimes \mbf{H}^{\top}_2 \;\big|\;  \mbf{H}^\top_1 \otimes \ident_{n_2} \big)  \label{eq:HGP H_X} \\
+    \mbf{H}_Z &= \big(\mbf{H}^{}_1 \otimes \ident_{m_2} \;\big|\; \ident_{m_1} \otimes \mbf{H}^{}_2 \big) \, . \label{eq:HGP H_Z}
+\end{align}
+\end{subequations}
+Commutation of X and Z stabilizers is immediate, since $\mbf{H}^{}_X \mbf{H}^\top_Z = 2\mbf{H}^{\top}_1 \otimes \mbf{H}^\top_2 = 0$. The quantum code $\mathrm{HGP}(\mbf{H}_1,\mbf{H}_2)$ thus obtained has parameters
+\begin{subequations}\label{eq:HGP code parameters}
+\begin{align}
+    n &= n_1m_2 + m_1n_2  \\
+    k &= k^{}_1k^{\top}_2 + k^\top_1k_2  \\
+    d_Z &= \min\big(d^{\top}_1,d^\top_2\big)  \\
+    d_X &= \min\big(d^{}_1, d_2\big) \, ,
+\end{align}
+\end{subequations}
+with $d_i^\top$ the distance of the dual code defined by $\mbf{H}_i$ for $i \in \{1,2\}$. As usual, we have the quantum code distance $d = \min(d_X,d_Z)$.
+
+Given $\mbf{H}_1,\mbf{H}_2$, choose generator matrices $\mbf{G}_1,\mbf{G}_2$ (so that $\mbf{H}\mbf{G}^{\top} = 0$) whose rows span the respective classical code spaces. In the HGP setting—and mirroring the data-qubit decomposition—the logical qubits split into $k_1k_2^\top$ ``left'' and $k_1^\top k_2$ ``right'' logicals. A convenient canonical basis for the left logical $\overline{X}$ and $\overline{Z}$ operators is \cite{quintavalle2022reshape, quintavalle2023partitioning}
+\begin{subequations}\label{eq:HGP G_X, G_Z}
+\begin{align}
+    \mathbf{G}_{Z,\text{L}} &= \big( \{ \mbf{e}_i \}  \otimes \mbf{G}_2^\top \;|\; \mbf{0} \big)  \label{eq:HGP G_Z}  \\
+    \mathbf{G}_{X,\text{L}} &= \big( \mbf{G}_1 \otimes \{ \mbf{e}_j \}  \;|\; \mbf{0} \big)  \label{eq:HGP G_X}  \, ,
+\end{align}
+\end{subequations}
+where $\mbf{e_i} \notin \im(\mbf{H}_1^{\top})$ and $\mbf{e_j} \notin \im(\mbf{H}_2)$ are unit vectors. This guarantees that distinct logical operators are not stabilizer-equivalent. By placing $\mbf{G}$ in standard form, $\mbf{G} = (\ident_k \;|\; A)$, one can arrange that each pair of logical $\overline{X}/\overline{Z}$ either has disjoint support or intersects in exactly one qubit indexed by $(i,j)$ in \eqref{eq:HGP G_X, G_Z}; this single-site intersection can be used to label the left logicals. This refinement is optional: for any row of \eqref{eq:HGP G_X}, there exists a linear combination of rows of \eqref{eq:HGP G_Z} that anticommutes with it and commutes with the rest. In this canonical choice, left logical $\overline{Z}$ operators occupy single columns of the left block and left logical $\overline{X}$ operators occupy single rows of the left block; the same statements hold for the right sector on the right block. Moreover, left logicals have minimum weight $\min(d_1^\top,d_2)$, while right logicals have minimum weight $\min(d_1,d_2^\top)$. If the right logicals are treated as gauge and ignored, the distance reduces to $d = \min(d_1^\top,d_2)$. A precise justification follows from examining the stabilizer structure of the left/right blocks.
+% For the classical inputs of interest, typically $d^\top < d$. Consequently, discarding the right logical sector can preserve a larger distance at the expense of rate. Unless specified otherwise, we therefore restrict attention to the left logical qubits in what follows.
+
+\subsection{Higher-Dimensional Hypergraph Product Codes}
+\label{subsec:higher-dimensional-hypergraph-product-codes}
+In this section, we discuss the construction of higher-dimensional hypergraph product codes as well as review some of their well-known facts. Let $D$ denote the dimension of the HGP code we wish to construct. In particular, we consider the case where $D \geq 3$ and let $\set{\mbf{H}^{(a)} \in \F_2^{m_a \times n_a}}_{a \in [D]}$ be parity-check matrices of $D$ classical linear codes. For each $a \in [D]$, let $\calA^{(a)}$ be the 2-term chain complex associated with $\mbf{H}^{(a)}$ and vector spaces $A^{(a)}_0 = B_a$ and $A^{(a)}_1 = S_a$ correspond to the bit and check vector spaces of the classical code respectively. Then, consider the $D$-fold tensor product complex:
+\[\calA = \calA^{(1)} \otimes \calA^{(2)} \otimes \cdots \otimes \calA^{(D)}\]
+with degree-$s$ cell spaces given by
+\[A_s = \bigoplus_{\substack{J \subseteq [D] \\ |J| = s}}\left(\bigotimes_{i \in J} S_i \otimes \bigotimes_{j \in [D]\setminus J} B_j\right)\]
+for $s \in \{0,1,\ldots,D\}$. This is the chain complex that corresponds to the $D$-dimensional hypergraph product code constructed from the $D$ classical codes. To obtain a valid CSS code, we can choose any interior degree $s \in \{1,2,\ldots,D-1\}$ and associate the vector space $A_s$ with the qubits, $A_{s-1}$ with the $X$ checks, and $A_{s+1}$ with the $Z$ checks. The resulting CSS parity-check matrices are given by
+\begin{subequations}\label{eq:D-HGP H_X, H_Z}
+\begin{align}
+    \mbf{H}_X &= \partial_s\,:\,A_S \to A_{s-1}   \\
+    \mbf{H}_Z &= \partial_{s+1}\,:\,A_{s+1} \to A_s \, .
+\end{align}
+\end{subequations}
+where the boundary operators can be derived from Equation~\eqref{eq:boundary-map}. 
+With a consistent choice of degree labeling, we see that $s = 1$ reproduces the usual $D = 2$ formulas above for the HGP code. We will adopt this convention throughout so that the 2D case is recovered by substitution and the 3D case is given by the $D = 3$ instance of the same construction.
+
+  The logical operators of the $D$-dimensional HGP code can be derived from the K\"unneth formula in Proposition~\ref{prop:kunneth-formula}. In particular, the $X$ and $Z$ logical operators correspond to the basis elements of the $s$-cohomology space $H^s(\calA)$ and $s$-homology space $H_s(\calA)$ respectively which can be derived from Equation~\eqref{eq:kunneth-formula}. 
+  \begin{align}
+    H_s(\calA) \cong \bigoplus_{t_1 + \ldots + t_D = s} \bigotimes_{a \in [D]} H_{t_a}(\calA^{(a)}) \\
+    H^s(\calA) \cong \bigoplus_{t_1 + \ldots + t_D = s} \bigotimes_{a \in [D]} H^{t_a}(\calA^{(a)})
+  \end{align}
+
+  The $X$ and $Z$ distances of the code are then given by $d^{\,s}(\calA)$ and $d_s(\calA)$, i.e., the $s$-cosystolic and $s$-systolic distances of the chain complex $\calA$ respectively.
+
+Because we mainly work with 2D and 3D HGP codes in our paper, we provide some concrete details regarding the construction of a 3D HGP code. For an input CSS code $\llbracket n_Q, k_Q, (d_X, d_Z) \rrbracket$ with parity-checks $\mbf{H}_X, \mbf{H}_Z \in \F_2^{m_Q \times n_Q}$ and a classical code $[n_c, k_c, d_c]$ with parity-check $\mbf{H} \in \F_2^{m_c \times n_c}$, we can form the Kronecker (tensor) product of their underlying chain complexes and associate the result with a homological product code \cite{freedman2013quantum, bravyi2014homological, zeng2019higher, campbell2019theory}. This construction generalizes the usual hypergraph product to higher ``dimensions''/folds in the algebraic—not strictly topological—sense (though several higher-dimensional topological codes fit this framework).
+As an illustration, the 3D surface code can be viewed either as the homological product of the 2D surface code with a 1D repetition code, or equivalently as a 3-fold hypergraph product of classical repetition codes, i.e., a 3D HGP code. Mirroring the 3D surface code's freedom over which Pauli type becomes a membrane, the homological product admits two choices. Without loss of generality, we take the version that extends the quantum code's logical $Z$-type; the $X$ case follows by reversing the product-complex orientation. The tensor-product complex is
+\begin{equation}\label{eq:3D HGP complex}
+\begin{quantikz}[wire types={n,n},nodes={inner sep=2pt}, mystyle]
+      & {(S_Z,A_1)} &&& {\tilde{R}_{Z}} \\
+      {(S_Z,A_0)} && {(Q,A_1)} && {\tilde{S}_{Z}} \\
+      \setwiretype{n}{(Q,A_0)} && {(S_X,A_1)} && \tilde{Q} \\
+      \setwiretype{n}& {(S_X, A_0)} &&& {\tilde{S}_{X}}
+      \arrow["{\ident \otimes \mbf{H}}", from=2-1, to=1-2]
+      \arrow["{\mbf{H}_Z \otimes \ident}"', from=2-3, to=1-2]
+      \arrow["{\tilde{\mbf{M}}_{Z}}", from=2-5, to=1-5]
+      \arrow["{\mbf{H}_Z \otimes \ident}", from=3-1, to=2-1]
+      \arrow["{\ident \otimes \mbf{H}}", from=3-1, to=2-3]
+      \arrow["{\mbf{H}_X^\top \otimes \ident}"', from=3-3, to=2-3]
+      \arrow["{\tilde{\mbf{H}}_{Z}}", from=3-5, to=2-5]
+      \arrow["{\mbf{H}^\top_X \otimes \ident}", from=4-2, to=3-1]
+      \arrow["{\ident \otimes \mbf{H}}", from=4-2, to=3-3]
+      \arrow["{\tilde{\mbf{H}}^\top_{X}}", from=4-5, to=3-5]
+  \end{quantikz}
+\end{equation}
+where $A_0$ and $A_1$ are the bit and check vector spaces of the classical code respectively. The new CSS parity-check matrices are given by
+\begin{subequations}\renewcommand*{\arraystretch}{1.3}
+\label{eq:3D HGP H_X,H_Z}
+\begin{align}
+    \tilde{\mbf{H}}_X &= \big(\, \mbf{H}_X \otimes \ident \;\big|\; \ident \otimes \mbf{H}^\top \,\big)  \label{eq:3D HGP H_X}  \\
+    \tilde{\mbf{H}}_Z &= \left(\begin{array}{c|c}
+        \mbf{H}_Z \otimes \ident \;\; & \mathbf{0}  \\
+        \ident \otimes \mbf{H} & \; \mbf{H}^\top_X \otimes \ident
+    \end{array}\right) \, .   \label{eq:3D HGP H_Z}
+\end{align}
+\end{subequations}
+Geometrically, the Tanner graph looks like the Euclidean graph product of the inputs, with nodes relabeled as in \eqref{eq:3D HGP complex}. When the input parity-checks are full rank, homology yields the parameters \cite{zeng2019higher}:
+\begin{subequations}\label{eqn:homological_classical_code_params}
+\begin{align} 
+    \tilde{n} &= n_{\rm Q}n_{\rm c} + m_Zm_{\rm c}  \\
+    \tilde{k} &\geq k_{\rm Q}k_{\rm c} \label{eqn:kunneth_example_1}  \\
+    \tilde{d}_X &= d_X d_{\rm c} \\
+    \tilde{d}_Z &= d_Z \, .
+\end{align}
+\end{subequations}
+
+In \eqref{eqn:kunneth_example_1}, we used the K\"unneth formula (Proposition~\ref{prop:kunneth-formula}) to compute $\tilde{k}$. Let us write the (co)homologies of the quantum and classical codes as $H[{\calQ}]$ and $H[{\calC}]$ respectively. Adopting the convention that logical $\overline{X}$ operators of the CSS code correspond to $H^1[{\calQ}]$, while the classical code's codespace is $H^0[{\calC}]$ (bits/checks placed on the 0/1-cells of its 2-term complex), K\"unneth gives
+\[\tilde{H}^1 \cong H^1[{\calQ}] \otimes H^0[{\calC}].\]
+Since the rank of $\tilde{H}^1$ counts the logical qubits of the product code, summing the products of ranks of the constituent groups yields \eqref{eqn:kunneth_example_1}.
+
+From \eqref{eq:3D HGP H_X,H_Z} we also see, as in HGP, a left/right decomposition of qubits. With full-rank inputs, only the left sector carries logical qubits. For these, a canonical basis of logical $\overline{X}$ and $\overline{Z}$ operators is 
+\begin{subequations}\label{eq:3D HGP G_X,G_Z}
+\begin{align}
+    \tilde{\mbf{G}}_{Z,{\rm L}} &= \left(\, \mbf{G}_Z \otimes \{ \mathbf{e}_i \} \;\big|\; \mathbf{0} \,\right) \label{eq:3D HGP G_Z} \\
+    \tilde{\mbf{G}}_{X,{\rm L}} &= \left(\, \mbf{G}_X \otimes \mbf{G} \;\big|\; \mathbf{0} \,\right)  \, , \label{eq:3D HGP G_X}
+\end{align}
+\end{subequations}
+with $\mbf{G}_X$ and $\mbf{G}_Z$ a symplectic logical basis for the input quantum code, $\{ \mathbf{e}_i \} \notin \mathrm{rs}(h)$, and $\mbf{G}$ is the generator matrix for the classical code $\calC$. If the input CSS code is itself HGP, we may take $\mbf{G}_Z$ and $\mbf{G}_X$ from the canonical basis \eqref{eq:HGP G_X, G_Z} and index logicals by triples $(i,j,k)$.
+
+% The foregoing description implicitly assumed the quantum CSS code arises from a 3-term complex and that the classical code's parity-check matrix $\mbf{H}$ is full rank. More generally, a CSS code may be extracted from any three consecutive terms of a longer chain complex (and a classical code from any two). A notable case is Campbell's single-shot-friendly constructions \cite{Campbell_2019}, built from the middle three terms of a 5-term complex:
+% \[\mathcal{A} = \left(R_Z \xrightarrow[]{\partial_3 = \mbf{M}_Z^\top} S_Z \xrightarrow[]{\partial_2 = \mbf{H}_Z^\top} Q \xrightarrow[]{\partial_1 = \mbf{H}_X} S_X \xrightarrow[]{\partial_{0} = \mbf{M}_X} R_X\right)\]
+% where $A_3, A_2, A_1, A_0, A_{-1}$ correspond to $R_Z, S_Z, Q, S_X, R_X$ (relations on $Z$-checks; $Z$-checks; qubits; $X$-checks; relations on $X$-checks). Longer complexes introduce “metacheck” matrices $M_Z, M_X$, interpretable as extra codes on the syndromes to detect/correct measurement errors.
+% Taking the homological product of such a CSS code with a classical code yields a 6-term complex. Applying Proposition~\ref{prop:kunneth-formula} to $\tilde{H}^1$ now produces contributions beyond $\tilde{H}^1[Q] \otimes \tilde{H}^0[c]$, including
+% \begin{align}
+%     H^0[{\calQ}] \otimes H^1[{\calC}] = \frac{\ker \delta_0[{\calQ}]}{\im \delta_{-1}[{\calQ}]} \otimes \frac{\ker \delta_1[{\calC}]}{\im \delta_0[{\calC}]} = \frac{\ker \mbf{H}_X^\top}{\im \mbf{M}_X^\top} \otimes \frac{\ker \mbf{H}^\top}{\im m^\top} \, .
+% \end{align}
+% Previously, $M_X^\top$ was absent for 3-term complexes, and $\im \mbf{m}^\top$ was trivial for classical codes without redundant checks. These extra summands generate additional logical qubits—“spurious” cohomologies—whose cosystolic distances depend on redundancy in the quantum and classical checks. By choosing canonical bases for both the target cohomologies $\mathcal{H}^1[Q] \otimes \mathcal{H}^0[c]$and the spurious ones, we can treat the latter as gauge logicals that do not degrade the distance of the final code even when they dress other logical operators. The intuition echoes HGP: gauge operators from spurious cohomologies live on a different subsystem of data qubits than the protected logicals. 
+
+
+\subsection{Confinement and Soundness}
+\label{subsec:confinement-soundness}
+Confinement and soundness are two important properties of quantum codes that are used to analyze the performance of quantum error-correcting codes.
+In this section, we state the definitions of confinement and soundness for quantum codes.
+
+\begin{definition}[Confinement~{\cite{quintavalle2021single}}] \label{def:confinement}
+  Let $t > 0$ be an integer and $f\,:\, \Z \to \R$ be an increasing function. For a parity-check matrix $\mbf{H} \in \F_2^{m \times n}$, we say it is $(t, f)$-confining if for any Pauli errors $\mbf{x}$ with reduced weight $\|\mbf{x}\| \leq t$, its syndrome $\sigma(\mbf{x}) = \mbf{H}\mbf{x}$ obeys
+  \[f(\|\sigma(\mbf{x})\|) \geq \|\mbf{x}\|.\]
+\end{definition}
+
+Confinement can be understood as a condition that lower bounds the weight of the error syndrome given the weight of the error. In other words, if the weight of the error is large, then the weight of the syndrome cannot be too small. Given Definition~\ref{def:confinement}, we can also define what good linear confinement entails.
+
+\begin{definition}[Good Linear Confinement~{\cite{quintavalle2021single}}] \label{def:good-linear-confinement}
+  Consider an infinite check family $\calM_n$. We say the family has good linear confinement if each $\calM_n$ is $(t, f)$-confined where:
+  \begin{enumerate}
+    \item $t$ grows with $n$ such that $t \geq an^b$ for some positive constants $a, b$. That is $t \in \Omega(n^b)$ with $b > 0$;
+    \item and $f(x)$ is some linear function that is monotonically increasing with $x$ and independent of $n$.
+  \end{enumerate}
+\end{definition}
+
+In Ref.~\cite{quintavalle2021single}, the authors show that good linear confinement is sufficient to ensure that the quantum code is single-shot against both adversarial and stochastic noise. Prior to their work, Leverrier, Tillich and Zemor showed that hypergraph products of classical expander codes built from lossless expanders have good linear confinement~\cite{leverrier2015quantum}.
+
+\begin{lemma}[Linear Confinement of Expander HGP Codes~{\cite{leverrier2015quantum}}] \label{lem:linear-confinement-expander-codes}
+  There exist families of hypergraph product codes, called quantum expander codes, such that an arbitrary error $\mbf{x}$ with reduced weight $\|\mbf{x}\| < t = \Theta(\sqrt{n})$ has a syndrome with weight bounded from below as $\|\sigma(\mbf{x})\| \geq \|\mbf{x}\|/3$.
+\end{lemma}
+
+In other words, expander HGP codes have good linear confinement and are therefore single-shot against both adversarial and stochastic noise. Thus, it is possible to just perform a single round of (noisy) syndrome measurement for error correction. This is in contrast to the case of surface codes where we need to perform $O(d)$ rounds of syndrome measurements to perform error correction. In addition, the authors of Ref.~\cite{quintavalle2021single} also prove the following for all 3D homological product codes. Letting $X$-confinement be the confinement with respect to Pauli $Z$ errors, we have the following theorem.
+
+\begin{theorem}[Good $X$ Confinement of 3D Homological Product Codes~{\cite[Theorem 3]{quintavalle2021single}}] \label{thm:good-X-linear-confinement-3D-homological-product-codes}
+  All 3D homological product codes have $(t, f)$ X-confinement, where $t = d_Z$ and $f(x) = x^3/4$ or better.  
+\end{theorem}
+
+Now, we can define soundness for quantum codes.
+
+\begin{definition}[Soundness~{\cite{campbell2019theory}}]\label{def:soundness}
+  Let $t$ be an integer and $f\,:\,\Z\to \R$ be some function called the soundness function with $f(0) = 0$. Given some set of Pauli checks $M$, we say it is $(t, f)$-sound if for all Pauli errors $\mbf{x}$ with $|\sigma(\mbf{x})| = x < t$, it follows that there exists an $\mbf{e}'$ with $\sigma(\mbf{e}') = \sigma(\mbf{x})$ such that $|\mbf{e}'| \leq f(x)$.
+\end{definition}
+
+Soundness can be understood as a condition that upper bounds the weight of the error given the weight of the syndrome. In other words, if the weight of the syndrome is small, then there exists an error that matches the syndrome and has small weight. We can also define what good soundness entails.
+
+\begin{definition}[Good Soundness~{\cite{campbell2019theory}}] \label{def:good-soundness}
+  Consider an infinite check family $\calM_n$. We say the family has good soundness if each $\calM_n$ is $(t, f)$-sound where:
+  \begin{enumerate}
+    \item $t$ grows with $n$ such that $t \geq an^b$ for some positive constants $a, b$. That is $t \in \Omega(n^b)$ with $b > 0$;
+    \item and $f(x)$ is some polynomial function that is monotonically increasing with $x$ and independent of $n$.
+  \end{enumerate}
+\end{definition}
+
+While redundant checks are not strictly necessary for good soundness of the quantum code, it should not be too hard to see that increasing the number of redundant checks will typically improve the soundness of the quantum code as it raises $t$ and makes the function $f$ ``smaller''.
+We can also use Definitions~\ref{def:confinement} and \ref{def:soundness} to conclude that good soundness implies good confinement for qLDPC codes.
+
+\begin{lemma}[Good Soundness Implies Good Confinement~{\cite[Lemma 2]{quintavalle2021single}}]
+\label{lem:soundness implies confinement}
+  Consider a qLDPC code that is $(t, f)$-sound with increasing $f$. If its qubit degree is at most $\omega$, then it has $(t/\omega, f)$-confinement.
+\end{lemma}
+
+Next, we state the following lemma from Ref.~\cite{campbell2019theory}:
+\begin{lemma}[Soundness of 4D Homological Product Codes~{\cite[Restatement of Lemma 6]{campbell2019theory}}]
+  \label{lem:4D HGP soundness}
+  Let 
+  \[\calA = \left(A_{0} \xrightarrow[]{\delta_{0}} A_1 \xrightarrow[]{\delta_1} A_2\right)\]
+  be a chain complex such that $\delta_1^\top$ is $(t, f)$-sound and $\delta_{0}$ is $(t, f)$-sound with $f(x) = x^2/4$. 
+  Applying the homological product with two 1-term chain complexes of two classical codes, we obtain a new length-5 chain complex 
+  \[\breve{\calA} = \left(\breve{A}_{-1} \xrightarrow[]{\breve{\delta}_{-1}} \breve{A}_{0} \xrightarrow[]{\breve{\delta}_{0}} \breve{A}_{1} \xrightarrow[]{\breve{\delta}_{1}} \breve{A}_{2} \xrightarrow[]{\breve{\delta}_{2}} \breve{A}_{3}\right)\]
+  where the map $\breve{\delta}_1$ is $(t, g)$-sound and $\breve{\delta}_{0}^\top$ is $(t, g)$-sound with $g(x) = x^3/4$.
+\end{lemma}
+
+
+\subsection{Coboundary expansion}
+\label{subsec:coboundary expansion}
+
+In this section, we review the notions of (co)boundary expansion for (co)chain complexes and their relations to confinement and soundness in the previous subsection.
+
+\begin{definition}[Small-set coboundary expansion \cite{hopkins2022explicit}]
+    Let $A_0 \xrightarrow{\delta_0} A_1 \xrightarrow{\delta_1} A_2$ be a cochain complex. We say that $\delta_1$ is $(t,\alpha)$-small-set coboundary expanding if for all $a_1 \in A_1$ with $\abs{a_1} \leq t$, we have
+    \begin{align}
+        \abs{\delta_1 a_1} \geq \alpha \cdot \min_{a_0\in A_0} \abs{a_1 + \delta_0 a_0} \, .
+    \end{align}
+\end{definition}
+Intuitively, coboundary expansion asserts that if $a_1$ is far from any coboundary with respect to $\delta_0$, then its coboundary with respect $\delta_0$ must be large. The small-set label just means that this property only holds below a certain radius $t$.
+
+There is also a closely related notion of local (co)minimality and locally (co)minimal distance.
+
+\begin{definition}[Locally co-minimal \cite{dinur2023good}]
+\label{def:locally minimal}
+    Let $A_0 \xrightarrow{\delta_0} A_1 \xrightarrow{\delta_1} A_2$ be a cochain complex. We say that $a_1 \in A_1$ is locally co-minimal if $\forall a_0 \in A_0$ with $\abs{a_0}=1$, we have
+    \begin{align}
+        \abs{a_1} \leq \abs{a_1 + \delta_0 a_0} \, .
+    \end{align}
+\end{definition}
+
+Observe that if $a_1$ is not locally co-minimal, then we locally reduce its weight by applying a single coboundary.
+
+\begin{definition}[Locally co-minimal distance \cite{dinur2024expansion}]
+\label{def:locally minimal distance}
+    Let $A_0 \xrightarrow{\delta_0} A_1 \xrightarrow{\delta_1} A_2$ be a cochain complex. The locally co-minimal distance (at level 1) is given by
+    \begin{align}
+        d_{\rm coLM} \coloneqq \min\{ \abs{a_1} : a_1 \in \ker\delta_1 \,,\, a_1 \text{ is locally co-minimal} \} \, .
+    \end{align}
+\end{definition}
+
+
+\subsection{Coboundary Invariance and CCZ gates}
+\label{subsec:coboundary-invariance-ccz}
+
+In this section, we discuss the coboundary invariance property of certain quantum codes and its implications for the implementation of CCZ gates. Broadly speaking, coboundary invariance guarantees that a set of physical CCZ gates map codewords to codewords since the logical action remains the same even as the code state differs by a coboundary i.e. $X$ stabilizers. We mostly restate the definitions and ideas from Ref.~\cite{lin2024transversal} and refer the reader to the original paper for more details.
+
+Consider the case where we have three quantum codes $\calQ_1, \calQ_2, \calQ_3$ and we want to implement a CCZ gate between the logical qubits of these codes. Suppose we have a trilinear map $f\,:\, \F_2^{n_1 \times n_2 \times n_3} \to \F_2$ where $n_i$ is the length of the code $\calQ_i$. Recall that a function is trilinear if the function is linear when we fix any of the other two inputs. The trilinear map $f$ is constructed such that it captures the desired action of the following unitary operator $CCZ^f$:
+\[CCZ^f \ket{\mbf{x}_1, \mbf{x}_2, \mbf{x}_3} = (-1)^{f(\mbf{x}_1, \mbf{x}_2, \mbf{x}_3)}\ket{\mbf{x}_1, \mbf{x}_2, \mbf{x}_3}\]
+where $\mbf{x}_i \in \F_2^{n_i}$ is any computational basis state of the code $\calQ_i$ and $\ket{\mbf{x}_1, \mbf{x}_2, \mbf{x}_3}$ is the state on $n_1 + n_2 + n_3$ qubits. Another important way to look at these states is to think of them as the qubits which we apply Pauli $X$ operators on.
+
+In order for $CCZ^f$ to be a valid logical operator, it has to map codewords to codewords. Before we discuss the actual condition in greater detail, we note that any codeword in $\calQ_1 \otimes \calQ_2 \otimes \calQ_3$ can be described as follows:
+\[\ket{[\mbf{\zeta}_1], [\mbf{\zeta}_2], [\mbf{\zeta}_3]} \coloneqq \sum_{\mbf{\beta}_1 \in B^1(\calA_1)} \sum_{\mbf{\beta}_2 \in B^1(\calA_2)} \sum_{\mbf{\beta}_3 \in B^1(\calA_3)} \ket{\zeta_1 + \beta_1, \zeta_2 + \beta_2, \zeta_3 + \beta_3}\]
+for $\zeta_i \in Z^1(\calA_i)$ and $B^1(\calA_i)$ being the space of $X$ stabilizers of the code $\calQ_i$ for $i \in \{1, 2, 3\}$. Note that $[\zeta_i]$ is the logical equivalence class of the element $\zeta_i$.
+
+Because the action of $CCZ^f$ is essentially a change of phase when applied to any computational basis state, we can guarantee that $CCZ^f$ maps codewords to codewords if and only if 
+\[CCZ^f \ket{[\zeta_1], [\zeta_2], [\zeta_3]} \propto \ket{[\zeta_1], [\zeta_2], [\zeta_3]}.\]
+The aforementioned condition is the same as the following:
+\[f(\zeta_1, \zeta_2, \zeta_3) = f(\zeta_1 + \beta_1, \zeta_2 + \beta_2, \zeta_3 + \beta_3)\]
+for all $\zeta_i \in Z^1(\calA_i)$ and $\beta_i \in B^1(\calA_i)$. This intuitively means that the action of $CCZ^f$ is uniquely defined on the logical equivalence classes of the codewords.
+
+We now define what it means for a triple of classical codes to satisfy what we term the \emph{multiplication property}:
+
+\begin{definition}[Multiplication Property]
+  \label{def:multiplication-property}
+  Let $\calC_1, \calC_2, \calC_3 \subseteq \F_2^{\Delta}$ be classical linear codes of length $\Delta$. Let us denote the classical code $\calC_1 \odot \calC_2 \odot \calC_3$ as the code generated by the following:
+  \[\calC_1 \odot \calC_2 \odot \calC_3 = \spn\set{\mbf{c}_1 \ast \mbf{c}_2 \ast \mbf{c}_3\,|\,\mbf{c}_1 \in \calC_1, \mbf{c}_2 \in \calC_2, \mbf{c}_3 \in \calC_3}\]
+  where $\ast$ denotes the component-wise multiplication of vectors.
+
+  We say that the triple $(\calC_1, \calC_2, \calC_3)$ satisfies the multiplication property if $\calC_1 \odot \calC_2 \odot \calC_3 \subseteq \calC' \subseteq \F_2^{\Delta}$ for the classical parity check code $\calC'$, which is the dual of the repetition code. \david{changed} In other words, we have 
+  \[\sum_{i = 1}^\Delta (\mbf{c}_1)_i (\mbf{c}_2)_i (\mbf{c}_3)_i = 0.\] 
+\end{definition}
+
+In the recent work done by Lin, an explicit connection was made between the multiplication property and a quantum code's amenability to transversal logical CCZ gates~\cite{lin2024transversal}. While it was originally stated for sheaf codes, this connection can be made for higher-dimensional HGP codes as well since they are captured by the same sheaf formalism. Before we state the theorem from Ref.~\cite{lin2024transversal}, we first define the cup product operation on cochains:
+\begin{definition}[Cup Product on Cochains]
+  Let $A^k$ be the space of $k$-cochains on a cell complex. The cup product is a bilinear map
+  \[
+  \smile\,:\,A^k \times A^{\ell} \to A^{k+\ell}
+  \]
+  defined on the level of cochains by
+  \[
+  (\mbf{c}_1 \smile \mbf{c}_2)(\tau) = \mbf{c}_1(\sigma_1) \mbf{c}_2(\sigma_2)
+  \]
+  where $\sigma_1$ and $\sigma_2$ are the faces of $\tau$ such that $\sigma_1 \smile \sigma_2 = \tau$, and $\mbf{c}_1$ and $\mbf{c}_2$ are cochains in $A^k$ and $A^\ell$, respectively. The cup product is associative and satisfies the Leibniz rule with respect to the coboundary operator $\delta$, i.e.,
+  \[
+  \delta(\mbf{c}_1 \smile \mbf{c}_2) = (\delta \mbf{c}_1) \smile \mbf{c}_2 + (-1)^k \mbf{c}_1 \smile (\delta \mbf{c}_2),
+  \]
+  where $\mbf{c}_1 \in A^k$ and $\mbf{c}_2 \in A^\ell$.
+\end{definition}
+
+Now, we are ready to state the theorem from Ref.~\cite{lin2024transversal} that connects the multiplication property to the implementation of transversal CCZ gates on 3D HGP codes.
+
+\begin{theorem}[Local Multiplication and CCZ Property~{\cite[Restatement of Theorem 6.8]{lin2024transversal}}]
+  \label{thm:local-multiplication-ccz-property}
+  Let $\calQ_1(\set{G_{i}}_{i = 1}^{3}, \set{\calC_{1,j}}_{j=1}^3)$, $\calQ_2(\set{G_{i}}_{i = 1}^{3}, \set{\calC_{2,j}}_{j=1}^3)$, and $\calQ_3(\set{G_{i}}_{i = 1}^{3}, \set{\calC_{3,j}}_{j=1}^3)$ be three 3D HGP codes where we have $G_{i}$ for $i = 1, 2, 3$ as the respective base spectral expander graphs and $\calC_{1,j}, \calC_{2,j}, \calC_{3,j}$ are the linear local codes for each of the spectral expanders used to construct the Sipser-Spielman codes used in the HGP construction for each of the three 3D HGP codes.
+  Let us define a trilinear function
+  \begin{align*}
+  f\,:\,A^1 \times A^1 \times A^1 &\to \F_2\\
+  f(\mbf{q}_1, \mbf{q}_2, \mbf{q}_3) &\mapsto \sum_{\tau \in A_3} ((\mbf{q}_1 \smile \mbf{q}_2)\smile \mbf{q}_3)(\tau)
+  \end{align*}
+  where the three $A^1$s are the 1-cochains of the cochain complexes associated with the three 3D HGP codes and $\tau \in A_3$ denotes the basis elements of the 3-chains of the chain complex constructed from the tensor product between the three spectral expanders $\{G_i\}_{i=1}^3$. Define the unitary operator $CCZ^f$ as the following:
+  \[CCZ^f = \prod_{j_1, j_2, j_3 \in [n]} CCZ_{j_1, j_2, j_3}^{f(\mbf{e}_{j_1}, \mbf{e}_{j_2}, \mbf{e}_{j_3})}\]
+  where $CCZ_{j_1, j_2, j_3}^{f(\mbf{e}_{j_1}, \mbf{e}_{j_2}, \mbf{e}_{j_3})}$ acts on the $j_1, j_2, j_3$-th physical qubits of $\calQ_1, \calQ_2, \calQ_3$ respectively if the trilinear map $f$ evaluates nontrivially on the corresponding basis elements $\mbf{e}_{j_1}, \mbf{e}_{j_2}, \mbf{e}_{j_3}$ of the 1-cochains. If $(\calC_{1, j} \odot \calC_{2, j} \odot \calC_{3, j})$ satisfies the multiplication property for every $j = 1, 2, 3$, then the $CCZ^f$ implements a logical $CCZ$ gate across the logical qubits of the three 3D HGP codes.
+\end{theorem}

@@ -1,0 +1,216 @@
+\section{Upper Bound}
+\label{sec:upper}
+In this section, we will present an instance-dependent algorithm for state certification that nearly matches our lower bound; i.e., it is essentially instance-optimal. Our main result is presented in the following theorem:
+
+
+\begin{theorem}[Nearly Instance-Optimal State Certification]
+    \label{thm:upper-bound}
+    There is a quantum algorithm that, given $\eps > 0$ and explicit description of a state $\sigma \in \mathbb{C}^{d \times d}$, has the following behavior:
+    Given 
+    \begin{equation}
+        n = \Tilde{\bigo}\left( 
+            \|\sigma^*\|_{1/2} /\epsilon^2
+        \right) \cdot \log(1/\delta)
+    \end{equation}
+    copies of an unknown state $\rho \in \mathbb{C}^{d \times d}$, it distinguishes with success probability at least $1-\delta$ between the cases $\rho = \sigma$ and $\|\rho - \sigma\|_1 > \eps$.  Here $\sigma^*$ denotes the alteration of~$\sigma$ in which the eigenvectors/spaces of lowest $\eps^2/20$ total mass are zeroed out.\footnote{We note a few subtle differences between the definitions of $\sigma^*$ here and in the lower bound (\Cref{thm:lower-main}). The mass removed here is at most $\eps^2/20$ instead of $12\eps$, and indices are sorted in increasing order of $\lambda_i$ instead of $\lambda_i/d_{j(i)}$.} 
+    % be an unknown mixed state, and let $\sigma \in \mathbb{C}^{d \times d}$ be a diagonal density matrix. Let $\sigma^*$ be the matrix given by zeroing out the bottom $\epsilon^2/20$ mass in $\sigma$.
+    % Given an explicit description of $\sigma$ and copy access to $\rho$, there exists an algorithm using
+    % \begin{equation}
+    %     n = \Tilde{\bigo}\left( 
+    %         \|\sigma^*\|_{1/2} \log(1/\delta)/\epsilon^2
+    %     \right)
+    % \end{equation}
+    % copies of $\rho$, that distinguishes between $\rho = \sigma$ and $\|\rho-\sigma\|_1 > \epsilon$ with probability at least $1-\delta$.
+\end{theorem}
+
+Our algorithm follows very closely that of \cite{chen2022toward}, who showed a nearly instance-optimal algorithm for state certification with \emph{unentangled} measurements. 
+The main difference is that we substitute the general-measurements Hilbert--Schmidt tester of \cite{buadescu2019quantum} for their unentangled-measurements Hilbert--Schmidt tester.  This necessitates adjustment of several parameters.
+With apologies to the reader, this means our presentation cannot be completely self-contained, lest we copy large portions of~\cite{chen2022toward}.  We will outline the whole argument, but will point to~\cite{chen2022toward} for some proof details.
+
+
+We encapsulate here the Hilbert--Schmidt testing routine from~\cite{buadescu2019quantum}:
+\begin{lemma}[Theorem 1.4 in \cite{buadescu2019quantum}]
+\label{lem:hs-state-cert}
+    There is a quantum algorithm $\mathsf{HSCertify}_{\epsilon,\delta}(\rho, \sigma)$
+    that, given $n = \bigo(\log(1/\delta)/\eps^2)$ copies each of two unknown states $\rho, \sigma \in \mathbb{C}^{d \times d}$, distinguishes with probability at least $1-\delta$ the cases of $\rho = \sigma$ and $\|\rho - \sigma\|_{\HS} > \eps$.\footnote{We may apply this lemma even for $\eps > 2$. In this case, the lemma is vacuously true: $n = 0$ copies are needed, as $\|\rho - \sigma\|_2 > 2$ is impossible.} In particular, this can be accomplished if the algorithm is given copies of unknown~$\rho$ and an explicit description of~$\sigma$.
+    % , in which case we use the notation $\mathsf{HSCertify}_{\epsilon,\delta,\sigma}(\rho)$.
+\end{lemma}
+
+
+We present the necessary bucketing and mass removal scheme in \Cref{sec:bucketing-upper}, and prove \Cref{thm:upper-bound} in \Cref{sec:upper-proof}.
+
+\subsection{Bucketing and Mass Removal}
+\label{sec:bucketing-upper}
+We recall verbatim the bucketing and mass removal scheme from Section~6.2 of \cite{chen2022toward}. Without loss of generality, the hypothesis state is assumed to be diagonal, $\sigma = \diag(\lambda_1, \dots, \lambda_d)$ with $\lambda_1 \leq \dots \leq \lambda_d$. 
+\begin{definition}
+\label{def:bucketing-upper}
+    Let $d^* \leq d$ denote the largest index for which $\sum_{i = 1}^{d^*} \lambda_i \leq \epsilon^2/20$, and let $S_{\mathrm{tail}} \triangleq [d^*]$. Let $\sigma^*$ denote the matrix given by zeroing out the diagonal entries of $\sigma$ indexed by $S_{\mathrm{tail}}$. For $j \in \mbb{Z}_{\geq 0}$, let $S_j$ denote the indices $i \notin S_{\mathrm{tail}}$ for which $\lambda_i \in (2^{-j-1}, 2^{-j}]$, and denote $d_j \triangleq |S_j|$. Let $\mc{J}$ denote the set of indices $j$ for which $S_j \neq \emptyset$. Let $m \triangleq |\mc{J}|$ denote the number of relevant buckets, which is at most $\bigo(\mathrm{log}(d/\epsilon))$ (by \cite[Fact 6.6]{chen2022toward}).
+\end{definition}
+We  also recall the following notation, again verbatim from~\cite{chen2022toward}: 
+For $j \in \mc{J}$, let $\rho[j,j], \sigma[j,j] \in \mbb{C}^{d \times d}$ denote the psd matrices given by respectively zeroing out the entries of $\rho,\sigma$ outside of the principal submatrix indexed by $S_j$. For distinct $j, j^\prime \in \mc{J}$, let $\rho[j,j^\prime] \in \mbb{C}^{d \times d}$ denote the Hermitian matrix given by zeroing out entries of $\rho$ outside of the two non-principal submatrices indexed by $S_j$ and $S_{j^\prime}$, and $S_{j^\prime}$ and $S_j$, respectively. Lastly, let $\hat{\rho}[j,j], \hat{\sigma}[j,j], \hat{\rho}[j,j^\prime], \hat{\sigma}[j,j^\prime]$ denote the same matrices but with trace normalized to $1$. Finally, let $\rho_{\mathrm{junk}}^\diag \in \mbb{C}^{d \times d}$ be the matrix obtained by zeroing out all entries of $\rho$ except for those in the principal submatrix indexed by $\stail$, and let $\rho_{\mathrm{junk}}^{\mathrm{off}} \in \mbb{C}^{d \times d}$ be obtained by zeroing out the two principal submatrices indexed by $\stail$ and $[d] \backslash \stail$ respectively. 
+
+Finally, we will need the following facts about psd matrices from \cite{chen2022toward}. 
+\begin{lemma}[Lemma 3.15 in \cite{chen2022toward}]
+\label{lem:psd-block-1norm}
+For a positive semidefinite block matrix $\rho = \begin{pmatrix}
+    A & B\\B^\dag & C
+\end{pmatrix}$, where $A$ and $C$ are square, we have that $\tr(A)\tr(C) \geq \|B\|_1^2$. In particular, $\|B\|_1 \leq \tr(\rho)/2$. 
+\end{lemma}
+
+\begin{fact}[Fact 6.7 in~\cite{chen2022toward}]
+\label{fact:distance-normalized-operators}
+Given two psd matrices $\rho,\sigma$, if 
+$\ryanabs{\tr(\rho) - \tr(\sigma)} \leq \epsilon/2$ and $\|\rho-\sigma\|_1 \geq \epsilon$, then,
+\begin{equation}
+    \|\rho/\tr(\rho) - \sigma/\tr(\sigma)\|_1 \geq \frac{\epsilon}{2 \tr(\sigma)}.
+\end{equation}
+\end{fact}
+
+\subsection{Proof of Upper Bound}
+\label{sec:upper-proof}
+In this section, we prove our main upper bound. We start by recording a lemma, taken directly from~\cite{chen2022toward}, that summarizes the different ways in which $\rho$ can be far from~$\sigma$.  The below is taken directly from the first part of Theorem 6.1's proof in~\cite{chen2022toward}, except we omit their second case (``$\|\rho_{\mathrm{junk}}^{\mathrm{off}}\|_1 \geq \epsilon/2$''). This is because they show~\cite[Lemma~6.9]{chen2022toward} that it is covered by the first case (using \Cref{lem:psd-block-1norm}).
+\begin{lemma} (Theorem 6.1 proof in~\cite{chen2022toward}, together with their Lemma~6.9.)
+\label{lem:upper-cases}
+    If $\|\rho-\sigma\|_1 \geq \epsilon$, then one of the following must be true:
+    \begin{enumerate}
+        \item $\|\rho_{\mathrm{junk}}^{\diag}\|_1 \geq .125\epsilon^2$.
+        \item There exists $j \in \mc{J}$ for which $\|\rho[j,j] - \sigma[j,j]\|_1 > .05 \epsilon/m^2$.\footnote{In \cite{chen2022toward} this was $.1\eps/m^2$, but we weaken it to $.05\eps/m^2$ to help correct a minor typo/bug.}
+        \item Case 2 fails, but there exist distinct $j,j^\prime \in \mc{J}$ for which $\|\rho[j,j^\prime]\|_1 > .2\epsilon/m^2$.
+    \end{enumerate}
+\end{lemma}
+
+Now, as in \cite{chen2022toward}, we can separately test for each of these three cases (using confidence parameter~$\delta/3$ for each).
+Testing for Case~1, $\|\rho_{\mathrm{junk}}^{\diag}\|_1 \geq .125\epsilon^2$, is easily done with $\bigo(\log(1/\delta)/\epsilon^2)$ measurements (even unentangled ones), as is shown in \cite[Lemma 6.8]{chen2022toward}.
+Thus to complete the proof of our \Cref{thm:upper-bound}, 
+it suffices for us to establish the following two lemmas for testing Cases~2 and~3.
+
+\begin{lemma}
+\label{lem:upper-case-3}
+    Using entangled measurements, $\Tilde{\bigo}(\|\sigma^*\|_{1/2} /\epsilon^2) \cdot \log(1/\delta)$ copies suffice to test, with probability at least $1-\delta$, whether $\rho = \sigma$ or whether Case~2 of \Cref{lem:upper-cases} holds.
+\end{lemma}
+\begin{proof}
+    This proof very closely resembles that of~\cite[Lemma~6.10]{chen2022toward}.
+    We will show, for each fixed $j \in \mathcal{J}$, that $\Tilde{\bigo}(d_j^2 2^{-j}/\epsilon^2) \cdot \log(1/\delta)$ copies suffice to distinguish, with confidence at least $1-\delta/m$, between $\rho = \sigma$ and  $\|\rho[j,j] - \sigma[j,j]\|_1 > .05\epsilon/m^2$.
+    The lemma then follows by observing 
+    \begin{equation}
+        \sum_{j \in \mc{J}} d_j^2 2^{-j} \leq \left(\sum_{j \in \mc{J}} d_j 2^{-j/2}\right)^2 \leq 2\left(\sum_{i \in [d] \setminus \stail} \lambda_i^{1/2}\right)^2  = 2\|\sigma^*\|_{1/2}.
+    \end{equation}
+    
+    The first step of the algorithm is to estimate $\tr(\rho[j,j])$ to within additive error~$.005\eps/m^2$.  This can easily be done (with confidence $1-.5\delta/m$) using $\bigo(m^4/\eps^2)\cdot \log(m/\delta) = \Tilde{\bigo}(1/\eps^2) \cdot \log(1/\delta)$ copies of~$\rho$, simply by empirical estimation of the projector~$\Pi_j$ onto the coordinates in~$S_j$.  If the estimate differs from $\tr(\sigma[j,j])$ by more than $.005\eps/m^2$, then we are confident $\rho \neq \sigma$ and may reject. Otherwise, we may assume 
+    \begin{equation} \label{eqn:closetr}
+        \abs{\tr(\rho[j,j]) - \tr(\sigma[j,j])} \leq .01\eps/m^2.
+    \end{equation}
+
+    Next, if $\tr(\sigma[j,j]) \leq .02\eps/m^2$ we may accept, as this implies 
+    \begin{equation}
+        \|\rho[j,j] - \sigma[j,j]\|_1 \leq \|\rho[j,j]\|_1 + \|\sigma[j,j]\|_1 \leq (.02\eps/m^2 + .01\eps/m^2) + .02\eps/m^2 \leq .05 \eps/m^2;
+    \end{equation}
+    i.e., we are not in the case $\|\rho[j,j] - \sigma[j,j]\|_1 > .05\eps/m^2$. Thus we henceforth assume
+    \begin{equation} \label{eqn:reject}
+        \tr(\sigma[j,j]) \geq .02\eps/m^2 \quad\implies\quad \tr(\rho[j,j]) \geq \tr(\sigma[j,j]) - .01\eps/m^2 \geq \tfrac12 \tr(\sigma[j,j]) \geq \tfrac14 d_j 2^{-j}.
+    \end{equation}
+
+    Let us now consider $\|\hat{\rho}[j,j] - \hat{\sigma}[j,j]\|_{\HS}$.  On one hand, if $\rho = \sigma$ then this is~$0$.  On the other hand, if $\|\rho[j,j] - \sigma[j,j]\|_1 > .05\eps/m^2$, then by \Cref{eqn:closetr} and \Cref{fact:distance-normalized-operators} we get
+    \begin{equation}
+        \|\hat{\rho}[j,j] - \hat{\sigma}[j,j]\|_1 > \frac{.025\epsilon/m^2}{\tr(\sigma[j,j])} \geq \frac{.025\epsilon/m^2}{d_j 2^{-j}} \quad\implies\quad 
+        \|\hat{\rho}[j,j] - \hat{\sigma}[j,j]\|_{\HS} > \frac{.025\epsilon/m^2}{d_j^{3/2} 2^{-j}}.
+    \end{equation}
+     
+    Now \Cref{lem:hs-state-cert} tells us we can distinguish these two cases 
+    with confidence~$.9$ (which we will later increase to $1 - .5\delta/m$) by 
+    performing entangled measurements on
+    \begin{equation}\label{eqn:need}
+        \bigo\left(\frac{d_j^3 2^{-2j} \cdot m^4}{\eps^2}\right) = \Tilde{\bigo}\left(\frac{d_j^3 2^{-2j}}{\eps^2}\right)
+    \end{equation}
+    copies of $\hat{\rho}[j,j]$. We do not quite have access to copies of~$\hat{\rho}[j,j]$, but \Cref{eqn:reject} shows that by performing the projective measurement $\Pi_j$ on a copy of~$\rho$, we can get a copy of~$\hat{\rho}[j,j]$ with probability~$\Omega(d_j 2^{-j})$.  Thus in expectation, $\bigo(2^j/d_j)$ copies of~$\rho$ suffice to get $1$ copy of~$\hat{\rho}$; hence with $\Tilde{\bigo}\left(d_j^2 2^{-j}/\eps^2\right)$ copies of~$\rho$, we get can get the needed number of copies in \Cref{eqn:need}, except with probability at most~$.1$. We conclude that $\Tilde{\bigo}\left(d_j^2 2^{-j}/\eps^2\right)$ copies of~$\rho$ suffice to distinguish $\rho = \sigma$ from $\|\rho[j,j] - \sigma[j,j]\|_1 > .05\eps/m^2$ with probability at least $.9 - .1 = .8$.  Repeating the test $\bigo(\log(m/\delta)) = \Tilde{\bigo}(1) \cdot \log(1/\delta)$ times increases the confidence to $1 - .5\delta/m$, as needed to complete the proof.
+\end{proof}
+
+\begin{lemma}
+    \label{lem:upper-case-4}
+    Suppose Case~2 of \Cref{lem:upper-cases} does not hold. Then, using entangled measurements, $\Tilde{\bigo}\left(\|\sigma^*\|_{1/2}/\eps^2\right)\cdot \log(1/\delta)$ copies suffice to test, with probability at least $1-\delta$, whether $\rho = \sigma$ or whether Case~3 holds.
+\end{lemma}
+\begin{proof}
+    Fix distinct $j, j^\prime \in \mc{J}$ and assume, without loss of generality, that $d_j \geq d_j^\prime$. We will first test whether $\rho = \sigma$ or $\|\rho[j,j^\prime]\|_1 \geq .2\epsilon/m^2$ with confidence $1-\delta/m^2$, and then sum over all  $< m^2$ pairs. Now, let $\rho^\prime_{j,j^\prime}, \sigma^\prime_{j,j^\prime}$ denote the operators obtained by zeroing out all entries of $\rho,\sigma$ outside the principal submatrices indexed by $S_j \cup S_{j^\prime}$. Recall that $\rho[j,j^\prime]$ refers to the matrix obtained by zeroing out the two diagonal blocks of $\rho^\prime_{j,j^\prime}$, and similarly for $\sigma$. Denote $\hat{\rho}^\prime_{j,j^\prime} \triangleq \rho^\prime_{j,j^\prime}/ \tr(\rho^\prime_{j,j^\prime}),$ and $\hat{\sigma}^\prime_{j,j^\prime} \triangleq \sigma^\prime_{j,j^\prime}/ \tr({\sigma}^\prime_{j,j^\prime})$.  
+    Recall that if Case~2 does not hold, then $\|\rho[j,j] - \sigma[j,j]\|_1$ and $\|\rho[j^\prime,j^\prime] - \sigma[j^\prime,j^\prime]\|_1$ are both at most $.05\epsilon/m^2$.
+
+    First, consider the case when $\tr(\sigma^\prime_{j,j^\prime}) < .1\epsilon/m^2$. We will show that in this case, $\|\rho[j,j^\prime]\|_1 < .2\epsilon/m^2$; i.e., Case~3 does not hold. Assume, for the sake of contradiction, that $\|\rho[j,j^\prime]\|_1 \geq .2\epsilon/m^2$. Along with \Cref{lem:psd-block-1norm}, this implies that $\tr(\rho^\prime_{j,j^\prime}) \geq .2\epsilon/m^2$. Let $M \triangleq \rho[j,j] + \rho[j^\prime,j^\prime] - \sigma[j,j] - \sigma[j^\prime,j^\prime]$. First, we upper bound $\|M\|_1$:
+    \begin{equation}
+    \label{eq:case-4-subcase-1-contradiction}
+        \|M\|_1 \leq \|\rho[j,j] - \sigma[j,j]\|_1 + \|\rho[j^\prime,j^\prime] - \sigma[j^\prime,j^\prime]\|_1 < .1\epsilon/m^2,
+    \end{equation}
+    where we use the triangle inequality followed by the lemma's hypothesis (Case~2 does not hold). Now, we can use our assumption to lower bound $\|M\|_1$:
+    \begin{equation}
+        \|M\|_1 \geq \|\rho[j,j] + \rho[j^\prime,j^\prime]\|_1 - \|\sigma[j,j] + \sigma[j^\prime,j^\prime]\|_1 = \tr(\rho^\prime_{j,j^\prime}) - \tr(\sigma^\prime_{j,j^\prime}) \geq .2\epsilon/m^2 - .1\epsilon/m^2 = .1\epsilon/m^2, 
+    \end{equation}
+    where in the first step we use the triangle inequality, and in the second step we use the fact that $\rho[j,j], \rho[j^\prime, j^\prime]$ form the two diagonal blocks of $\rho^\prime_{j,j^\prime}$, which is positive semidefinite (and similarly for $\sigma$). This contradicts \eqref{eq:case-4-subcase-1-contradiction}, thus showing that $\|\rho[j,j^\prime]\|_1 < .2\epsilon/m^2$ whenever $\tr(\sigma^\prime_{j,j^\prime}) < .1\epsilon/m^2$.
+
+    Now, we consider the case when $\tr(\sigma^\prime_{j,j^\prime}) \geq .1\epsilon/m^2$. Let $\Pi_{j, j^\prime}$ be the projector onto the indices in $S_j \cup S_{j^\prime}$. First, we estimate $\tr(\rho^\prime_{j,j^\prime})$ to within additive error $.025\epsilon/m^2$ with confidence $1 - .5\delta/m^2$. This can be done by applying the POVM $\{\Pi_{j,j^\prime}, \mathbb{I} - \Pi_{j,j^\prime}\}$ individually to $\bigo(m^4 /\epsilon^2) \cdot \log(m^2/\delta) = \Tilde{\bigo}(1/\eps^2) \cdot \log(1/\delta)$ copies of $\rho$. If the estimate is more than $.025\epsilon/m^2$ far from $\tr(\sigma^\prime_{j,j^\prime})$, then we are confident that, $\rho \neq \sigma$ and can reject. Otherwise, we can assume
+    \begin{equation}
+    \label{eq:case4-subcase2-cond-1}
+    \left|\tr(\rho_{j,j^\prime}^\prime) - \tr(\sigma^\prime_{j,j^\prime})\right| \leq .05\epsilon/m^2.
+    \end{equation}
+    Further, as $\tr(\sigma^\prime_{j,j^\prime}) \geq .1\epsilon/m^2$, this implies
+    \begin{equation}
+    \label{eq:case4-subcase2-cond-2}
+        \tr(\rho_{j,j^\prime}^\prime) \geq \frac{1}{2} \tr(\sigma^\prime_{j,j^\prime}) = \Omega(d_j 2^{-j} + d_{j^\prime}2^{-j^\prime}).
+    \end{equation}
+    Next, we wish to lower bound $\|\hat{\rho}^\prime_{j,j^\prime} - \hat{\sigma}^\prime_{j,j^\prime}\|_{\HS}$.
+    First, we rewrite the difference between the two normalized operators.
+    \begin{equation}
+        \hat{\rho}^\prime_{j,j^\prime} - \hat{\sigma}^\prime_{j,j^\prime} =  \begin{pmatrix}
+            A & B \\ B^\dag & C
+        \end{pmatrix},
+    \end{equation}
+    for some matrices $A \in \mbb{C}^{d_j \times d_j}, B \in \mbb{C}^{d_j \times d_{j^\prime}}, C \in \mbb{C}^{(d - d_j - d_j^\prime) \times (d - d_j - d_j^\prime)}$. As the off-diagonal blocks of $\hat{\sigma}^\prime_{j,j^\prime}$ are all 0, we have
+    \begin{equation}
+        \frac{\rho[j,j^\prime]}{\tr(\rho^\prime_{j,j^\prime})} =  \begin{pmatrix}
+            \mathbf{0} & B \\ B^\dag & \mathbf{0}
+        \end{pmatrix}.
+    \end{equation}
+    Thus, $2 \|B\|_1 = \|\rho[j,j^\prime]\|_1/\tr(\rho^\prime_{j,j^\prime})$. Now we are ready to bound $\|\hat{\rho}^\prime_{j,j^\prime} - \hat{\sigma}^\prime_{j,j^\prime}\|_{\HS}$:
+    \begin{multline}
+        \|\hat{\rho}^\prime_{j,j^\prime} - \hat{\sigma}^\prime_{j,j^\prime}\|_{\HS} = \left\|\begin{pmatrix}
+            A & B \\ B^\dag & C
+        \end{pmatrix}\right\|_{\HS}
+        \geq \left\|\begin{pmatrix}
+            \mathbf{0} & B \\ B^\dag & \mathbf{0}
+        \end{pmatrix}\right\|_{\HS}
+        = 2\|B\|_{\HS}
+        \\ \geq \frac{2\|B\|_1}{\sqrt{d_j^\prime}}
+        = \frac{\|\rho[j,j^\prime]\|_1}{\tr(\rho^\prime_{j,j^\prime}) \sqrt{d_j^\prime}}
+         = \Omega\left(
+            \frac{\|\rho[j,j^\prime]\|_1}{\tr(\sigma^\prime_{j,j^\prime}) \sqrt{d_j^\prime}}
+        \right),
+    \end{multline}
+    where in the first inequality we use the fact that zeroing out entries of a matrix can only decrease its Hilbert--Schmidt norm, and in the second inequality we use the fact that $B$ has dimension $d_j \times d_j^\prime$ and $d_j^\prime \leq d_j$. Thus, it suffices to obtain a test for distinguishing with confidence $.9$ (which we will later increase to $1-.5\delta/m^2$) between $\rho = \sigma$ and $\|\hat{\rho}^\prime_{j,j^\prime} - \hat{\sigma}^\prime_{j,j^\prime}\|_{\HS} \geq \epsilon^\prime$, where 
+    \begin{equation}
+        \label{eq:upper-case4-epsilonprime}
+        \epsilon^\prime = \Omega \left(\frac{\epsilon}{m^2 \sqrt{d_j^\prime} (d_j 2^{-j} + d_j 2^{-j^\prime})}\right).
+    \end{equation}
+    From \Cref{lem:hs-state-cert}, we see that this can be done using $\bigo(d_j^\prime (d_j 2^{-j} + d_{j^\prime}2^{-j^\prime})^2 m^4/\epsilon^2)$ copies of $\hat{\rho}^\prime_{j,j^\prime}$. Similarly to the proof of \Cref{lem:upper-case-3}, we only have access to copies of~$\rho$, not~$\hat{\rho}^\prime_{j,j^\prime}$. We handle this by applying the POVM $\{\Pi_{j,j^\prime}, \mathbb{I} - \Pi_{j,j^\prime}\}$ individually to 
+    \begin{equation}
+        \bigo \left(
+            \frac{d_j^\prime (d_j 2^{-j} + d_{j^\prime}2^{-j^\prime})^2 m^4 }{\tr(\rho^\prime_{j,j^\prime}) \epsilon^2}
+        \right)
+        = \bigo \left(
+            \frac{d_j^\prime (d_j 2^{-j} + d_{j^\prime}2^{-j^\prime}) m^4 }{\epsilon^2}
+        \right)
+    \end{equation}
+    copies of $\rho$, where we use \Cref{eq:case4-subcase2-cond-2}. Except with probability .1, this gives us sufficiently many copies for the test from \Cref{lem:hs-state-cert}. Thus, we see that $\Tilde{\bigo}(d_j^\prime (d_j 2^{-j} + d_{j^\prime}2^{-j^\prime})/\eps^2)$ copies of $\rho$ suffice to test whether $\rho = \sigma$ or $\|\hat{\rho}^\prime_{j,j^\prime} - \hat{\sigma}^\prime_{j,j^\prime}\|_{\HS} \geq \epsilon^\prime$ with probability at least $.9-.1 = .8$. This can be improved to the desired confidence parameter $.5\delta/m^2$ by repeating the test $\bigo(\mathrm{log} (m^2/\delta))$ times. 
+    
+    Altogether, we have shown that $\Tilde{\bigo}(d_j^\prime (d_j2^{-j} + d_{j^\prime}2^{-j^\prime}) /\epsilon^2)\cdot \log(1/\delta)$ copies of $\rho$ suffice to test whether $\rho = \sigma$ or $\|\rho[j,j^\prime]\|_1 \geq .2\epsilon/m^2$ for some fixed, distinct $j,j^\prime \in \mc{J}$ with $d_j \geq d_{j^\prime}$, with the desired confidence $1-\delta/m^2$. Now, we will simply sum over all such pairs.
+    \begin{align}
+        \sum_{j \neq j^\prime, d_j \geq d_j^\prime} d_j^\prime(d_j2^{-j} + d_{j^\prime}2^{-j^\prime}) &\leq \sum_{j \neq  j^\prime, d_j \geq d_{j^\prime}} d_j^2 2^{-j} + \sum_{j \neq j^\prime,  d_j \geq d_{j^\prime}} d_{j^\prime}^2 2^{-j^\prime}
+        \leq 2m \sum_{j \in \mc{J}} d_j^2 2^{-j}
+        \\
+        &\leq 2m \left(
+            \sum_{j \in \mc{J}} d_j 2^{-j/2}
+        \right)^2
+        \leq 4m \left(
+        \sum_{i \in [d]\backslash\stail} \sqrt{\lambda_i} 
+        \right)^2
+        = \bigo(m \|\sigma^*\|_{1/2}),
+    \end{align}
+    where in the first step we use $d_j^\prime \leq d_j$, in the penultimate step we use the fact that $\lambda_i \geq 2^{-j(i) - 1}$, and the final step follows from \Cref{def:bucketing-upper}. Thus, we see that when Case~2 does not hold, $\Tilde{\bigo}(\|\sigma^*\|_{1/2}/\epsilon^2)\cdot \log(1/\delta)$ copies suffice to test whether $\rho = \sigma$ or whether Case~3 holds, completing the proof.
+\end{proof}
+

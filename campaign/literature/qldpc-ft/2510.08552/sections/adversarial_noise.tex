@@ -1,0 +1,194 @@
+\section{Fault Tolerance for Adversarial Noise}\label{sec:adversarial_noise}
+In this section, we provide a rigorous analysis of the fault tolerance of the gadgets in our universal protocol against adversarial noise. To be explicit, we consider an adversarial noise model where an adversary can choose any set of $s$ fault locations in the circuit and apply arbitrary Pauli errors at those locations. This includes errors on the data and ancilla qubit errors, measurement errors, preparation errors, and gate errors. We first review the necessary background on the fault tolerance properties of gadgets. Subsequently, we show that our gadgets satisfy these properties, thereby establishing the fault tolerance of our universal protocol by a simple composition argument.
+
+\subsection{Fault Tolerance of Gadgets}
+\label{sec:fault_tolerance_gadgets}
+In this section, we mostly restate the definitions and results from Ref.~\cite{gottesman2024surviving}.
+We start off by reviewing what it means for a gate gadget to be fault-tolerant under the single-shot universality framework. Note that a gate gadget essentially captures the idea of a logical gate implemented on an encoded state, and so it is a more general notion than a transversal gate. In fact, it also encapsulates lattice surgery and code switching protocols.
+
+\begin{definition}[Fault-tolerant gate gadget~{\cite[Restatement of Definitions 10.10 and 10.11]{gottesman2024surviving}}]
+\label{def:fault_tolerant_gate_gadget}
+    Suppose we have a gate gadget that is associated with a QLDPC code with distance $2t+1$ that has $u$ input and output bits for some constant $u$. Let $r_i$ for $i=1,\ldots,u$ be the incoming faults for each of the $u$ input qubits, and let $s$ be the total number of faults that occur during the gadget. 
+    A gate gadget is said to be fault-tolerant if it satisfies the following properties when $\sum_{i=1}^u r_i + f(s) \leq t$ for some increasing function $f$:
+    \begin{itemize}
+        \item (Gate Error Propagation Property) The output $u$-qubit state has at most $\sum_{i=1}^u r_i + f(s)$ faults on each of the $u$ output qubits.
+        \item (Gate Correctness Property) The output $u$-qubit state when passed through an ideal decoder implements the intended logical operation on the input state. In other words, the output state from the noisy gate gadget when passed through an ideal decoder is the same as if we had passed the input state through an ideal decoder followed by the ideal logical gate operation.
+    \end{itemize}
+\end{definition}
+
+It should not be too hard to see that transversal, fold-transversal, and swap-transversal gates are all examples of fault-tolerant gate gadgets with a constant factor difference in the function $f$.
+Next, we state the definition of fault-tolerance for a state-preparation gadget, which is a procedure to prepare an encoded logical state.
+
+\begin{definition}[Fault-tolerant state-preparation gadget~{\cite[Restatement of Definitions 10.13 and 10.14]{gottesman2024surviving}}]
+\label{def:fault_tolerant_state_preparation_gadget}
+    Suppose we have a state-preparation gadget that is associated with a QLDPC code with distance $2t+1$. Let $s$ be the total number of faults that occur during the gadget. A state-preparation gadget is said to be fault-tolerant if it satisfies the following properties when $f(s) \leq t$ for some increasing function $f$:
+    \begin{itemize}
+        \item (State-Preparation Error Propagation Property) The output state has at most $f(s)$ faults.
+        \item (State-Preparation Correctness Property) The output state when passed through an ideal decoder is the intended logical state.
+    \end{itemize}
+\end{definition}
+
+Subsequently, we state the definition of fault-tolerance for a logical measurement gadget, which is a procedure to measure a logical operator on an encoded state.
+
+\begin{definition}[Fault-tolerant measurement gadget~{\cite[Restatement of Definition 10.15]{gottesman2024surviving}}]
+\label{def:fault_tolerant_logical_measurement_gadget}
+    Suppose we have a measurement gadget that is associated with a QLDPC code with distance $2t+1$. Let $r$ be the number of incoming faults, and let $s$ be the total number of faults that occur during the gadget. A logical measurement gadget is said to be fault-tolerant if it satisfies the following properties when $r + f(s) \leq t$ for some increasing function $f$:
+    \begin{itemize}
+        \item (Measurement Correctness Property) The measurement outcome is the same as if we had passed the input state through an ideal decoder followed by an ideal logical measurement.
+    \end{itemize}
+\end{definition}
+
+Finally, we state the definition of fault-tolerance for a single-shot error-correction gadget.
+
+\begin{definition}[Fault-tolerant single-shot error-correction gadget~{\cite[Restatement of Definitions 10.17 and 10.18]{gottesman2024surviving}}]
+\label{def:fault_tolerant_single_shot_error_correction_gadget}
+    Suppose we have a single-shot error-correction gadget that is associated with a QLDPC code with distance $2t+1$. Let $s$ be the total number of faults that occur during the gadget. A single-shot error-correction gadget is said to be fault-tolerant if it satisfies the following properties:
+    \begin{itemize}
+        \item (Error-Correction Error Recovery Property) When $f(s) \leq t$ for some increasing function $f$, the output state has at most $f(s)$ faults.
+        \item (Error-Correction Correctness Property) Let $r$ be the number of incoming faults into the gadget. When $r + f(s) \leq t$ for some increasing function $f$, the output state when passed through an ideal decoder is the same as if we had passed the input state through an ideal decoder.
+    \end{itemize}
+\end{definition}
+
+One can interpret the error recovery property as a guarantee that our fault-tolerant gadget will always return us to some codeword with some bounded number of errors no matter how many faults there are to start with. On the other hand, the correcness property guarantees that when the total number of faults is small enough, the encoded logical state does not deviate from the ideal logical state during the gadget.
+
+\subsection{Fault Tolerance of Single-Shot State Preparation}
+\label{sec:fault_tolerance_state_preparation}
+We now analyze the fault tolerance of our single-shot state-preparation gadgets against adversarial errors. With slight abuse of notation, we will reuse the same letter for both a vector and its support, and it should be clear by context which one we are referring to.
+
+For the 3D HGP code, we have the following chain complex for the membrane sector:
+\begin{align}
+    Q \xlongrightarrow{\mbf{H}} S \xlongrightarrow{\mbf{M}} R
+\end{align}
+where $Q,S,R$ are the vector spaces of qubits, syndromes and relations respectively, and $\mbf{H}$ and $\mbf{M}$ are the (low-density) parity-check and metacheck matrices respectively. We call $\im{\mbf{H}}$ the space of \emph{physical} syndromes since these are the ones that can be produced by errors on the data qubits in $Q$. The systolic distance, or smallest nontrivial weight in $\ker{\mbf{M}}\,\setminus\,\im{\mbf{H}}$, is called the single-shot or metacode distance and is labeled as $d_{\rm ss}$.
+
+For the setting of adversarial noise, the 3D HGP code is amenable to single-shot error correction in at least one of the Pauli basis using the metacheck matrix, which has been described by Campbell \cite{campbell2019theory}. For completeness, we recite the relevant results below. We will assume a theoretical minimum-weight decoder for both the metacode and the physical code; note that some constants (like 1/2) can be modified and provide the same qualitative behavior if one wishes to relax the minimum-weight assumption on the decoder.
+
+We first introduce some relevant notation. Let $\mbf{s}_{\rm true}$ be the true syndrome and $\mbf{s}_{\rm err}$ the syndrome error such that $\mbf{s}_{\rm obs} = \mbf{s}_{\rm true} + \mbf{s}_{\rm err}$ is the observed, corrupted syndrome. Our decoder for $M$, which we will call a metadecoder, will output a syndrome correction $\mbf{s}_{\rm corr}$ such that $\mbf{s}_{\rm rep} = \mbf{s}_{\rm obs} + \mbf{s}_{\rm corr}$ is the repaired or inferred syndrome. The metadecoder succeeds if $\mbf{s}_{\rm rep} \in \im{\mbf{H}}$; since $\mbf{s}_{\rm true} \in \im{\mbf{H}}$ by default, the success requirement is equivalent to $\mbf{s}_{\rm err} + \mbf{s}_{\rm corr} \equiv \mbf{s}_{\rm res} \in \im{\mbf{H}}$. We call $\mbf{s}_{\rm res}$ the \emph{residual} syndrome, since it will end up as the syndrome for the eventual residual error.
+
+At a high level, the distance $d_{\rm ss}$ of the metacode will tell us how many syndrome errors we can tolerate before $\mbf{s}_{\rm res} = \mbf{s}_{\rm err}+\mbf{s}_{\rm corr}$ lies outside of $\im{\mbf{H}}$ and hence cannot be decoded to a physical correction. Then the soundness property will tell us how large the corresponding residual error $\mbf{e}_{\rm res}$ can be, given the residual syndrome $\mbf{s}_{\rm res} \in \im{\mbf{H}}$. If the initial physical and syndrome errors are small enough, then the combination of the residual error with a new round of physical and syndrome errors will still be correctable, and hence sustainable single-shot QEC is achieved over many (noisy) syndrome extraction rounds.
+
+\begin{lemma}[Metacode success; Lemma 1 in \cite{campbell2019theory}]
+    If $\abs{\mbf{s}_{\rm err}} < d_{\rm ss}/2$, and we have access to a minimum-weight metadecoder, then the residual syndrome $\mbf{s}_{\rm res} \in \im{\mbf{H}}$ is physical.
+\end{lemma}
+
+\begin{proof}
+    Since $\mbf{s}_{\rm err}$ itself is also a valid syndrome correction, by minimality of our metadecoder, we have $\abs{\mbf{s}_{\rm corr}} \leq \abs{\mbf{s}_{\rm err}}$. Hence $\abs{\mbf{s}_{\rm res}} = \abs{\mbf{s}_{\rm err} + \mbf{s}_{\rm corr}} \leq \abs{\mbf{s}_{\rm err}} + \abs{\mbf{s}_{\rm corr}} \leq 2\abs{\mbf{s}_{\rm err}} < d_{\rm ss}$, which implies that $\mbf{s}_{\rm res}$ belongs to the trivial class in $\ker{\mbf{M}}/\im{\mbf{H}}$, i.e. $\mbf{s}_{\rm res} \in \im{\mbf{H}}$.
+\end{proof}
+
+Note that the definition of soundness (Definition \ref{def:soundness}) requires $t<d_{\rm ss}$, since it asserts that any syndrome with weight less than or equal to $t$ is physical and so belongs to $\im{\mbf{H}}$.
+
+\begin{lemma}[Residual error bound; Lemma 2 in \cite{campbell2019theory}]
+    \label{lem:residual error bound}
+    Assume our code is $(t,f)$-sound with $f$ an increasing function, and let $\mbf{s}_{\rm err}$ the syndrome error. If $\abs{\mbf{s}_{\rm err}} < t/2$, then the residual error satisfies 
+    \begin{align}
+        \abs{\mbf{e}_{\rm res}} \leq f(2\abs{\mbf{s}_{\rm err}}) < f(t) \, .
+    \end{align}
+\end{lemma}
+
+\begin{proof}
+    By minimality of our metadecoder, $\abs{\mbf{s}_{\rm res}} \leq 2\abs{\mbf{s}_{\rm err}} < t$, and so the residual syndrome lies within the soundness radius of the code. Therefore, by Definition \ref{def:soundness} and the fact that $f$ is increasing, we have $\abs{\mbf{e}_{\rm res}} < f(t)$.
+\end{proof}
+
+For our 3D HGP $\calQ_G$, Lemma 6 in \cite{campbell2019theory} tells us that our soundness radius $t = \Theta(d_c)$, assuming that the repetition code in the third dimension has distance $\Theta(d_c)$, where $d_c$ is the distance of the two classical codes in the 2D HGP. All that remains is to determine the soundness function $f$. By Corollary~\ref{cor:3D HGP linear soundness}, we have $f(x) = \Theta(x)$, i.e., linear soundness.
+% Before we do that, we introduce a brief lemma that shows how the confinement property can be used to boost soundness.
+
+% \begin{lemma}[Confinement boosts soundness]
+% \label{lemma:confinement boosts soundness}
+%     Suppose our code is both $(t,f)$-sound and $(u,g)$-confined with $g<f$ and $u \leq f(t)$. Then it is also $(f^{-1}(u),g)$-sound where $f^{-1}$ is the inverse function of $f$. 
+% \end{lemma}
+
+% \begin{proof}
+%     Soundness (Definition \ref{def:soundness}) tells us that for any syndrome $\mbf{s}$ with $\abs{\mbf{s}} \leq f^{-1}(u) \leq t$, there exists an error $\mbf{e}$ with $\abs{\mbf{e}} \leq f(\abs{\mbf{s}}) \leq u$ such that $\mbf{s} = H\mbf{e}$. On the other hand, $\norm{\mbf{e}} \leq \abs{\mbf{e}} \leq u$ implies that $\norm{\mbf{e}} \leq g(\abs{\mbf{s}})$ by confinement (Definition \ref{def:confinement}). Therefore, by definition of reduced weight, there must exist another error $\mbf{e}'$ that is stabilizer-equivalent to $\mbf{e}$ such that $\abs{\mbf{e}'} = \norm{\mbf{e}}$.
+% \end{proof}
+
+% To this end, Yin \emph{et al.} \cite{Yin_2025_stable} have shown that HGP codes whose classical input Tanner graphs are left-right-expanding exhibit linear ``check soundness'', i.e. soundness in the 3-term chain complex but going from checks to qubits rather than qubits to checks.
+
+% \begin{proposition}[Linear check soundness in expander HGP; Prop. 22 in \cite{Yin_2025_stable}]\label{prop:2D HGP linear check soundness}
+%     Let $\mbf{H}_1 \in \F^{m_1\times n_1}_2$ and $\mbf{H}_2 \in \F^{m_2\times n_2}_2$ be two classical parity-check matrices with $n_1 = \Theta(n_2)$ and left-right $(t,f)$-confinement where $t=\Theta(n_1)=\Theta(n_2)$ and $f(x)=\Theta(x)$. Then the HGP code $\mathrm{HGP}(\mbf{H}_1,\mbf{H}_2)$ of length $n=\Theta(n_1n_2)$ exhibits $(t',f')$-confinement where $t'=\Theta(\sqrt{n})$ and $f'(x)=\Theta(x)$.
+% \end{proposition}
+
+% \SAM{Make a comment on how the product expansion can give us the left-right linear confinement}
+
+% Proposition \ref{prop:2D HGP linear check soundness} can be used to improve the soundness of the homological product of two expanding 2D HGP codes, or alternatively an expanding HGP code and an expanding classical code.
+
+% \begin{lemma}[Improved ``second soundness lemma'' of \cite{campbell2019theory}]
+%     \label{lem:quadratic_soundness}
+%     Let $C_{0} \xrightarrow{\delta_0} C_1 \xrightarrow{\delta_1} C_2$ be an $\F_2$-(co)chain complex such that $\delta_0$ and $\delta^\top_1$ are both $(t,f)$-sound with $f(x)=\Theta(x)$. Applying the homological product of the above chain complex with itself, we obtain a 5-term chain complex $\tilde{C}_{0} \xrightarrow{\tilde{\delta}_0} \tilde{C}_1 \xrightarrow{\tilde{\delta}_1} \tilde{C}_2 \xrightarrow{\tilde{\delta}_2} \tilde{C}_3 \xrightarrow{\tilde{\delta}_3} \tilde{C}_4$ where the coboundary maps $\tilde{\delta}^\top_1$ and $\tilde{\delta}_2$ are $(t,g)$-sound with $g(x)=\Theta(x^2)$.
+% \end{lemma}
+
+% \begin{proof}
+%     We discuss the case for $\tilde{\delta}_2$, which also holds for the case where the second input chain complex only has two terms so that $\tilde{\delta}_0 = 0$. Let $s \in \operatorname{im}\tilde{\delta}_2$ such that there exists some $r \in \tilde{C}_2$ such that $\tilde{\delta}_2 r = s$. Divide $r$ into components $r = (r_a,r_b,r_c)$ so that $s=(s_L,s_R)$ with
+%     \begin{subequations}
+%     \begin{align}
+%         s_L &= (\delta_0 \otimes \ident)r_a + (\ident \otimes \delta^\top_0)r_b \\
+%         s_R &= (\ident \otimes \delta^\top_1)r_c + (\delta_1 \otimes \ident)r_b \, .
+%     \end{align}
+%     \end{subequations}
+%     Lemma 7 and Claim 3 of \cite{campbell2019theory} tells us that there exists such an $r$ with
+%     \begin{align}
+%         \abs{r} \leq \abs{s_L}f(\abs{s_L}) + \abs{s_L}\abs{s_R} + \abs{s_R}f(\abs{s_R}) \, .
+%     \end{align}
+%     When $f(x)=\Theta(x)$, we then have
+%     \begin{align}
+%         \abs{r} \leq \Theta\big((\abs{s_L}+\abs{s_R})^2\big) = \Theta(\abs{s}^2) \, ,
+%     \end{align}
+%     which shows that $g(x)=\Theta(x^2)$.
+% \end{proof}
+
+% Now, we state a corollary that is a direct consequence of Lemma~\ref{lemma:confinement boosts soundness}. 
+
+% \begin{corollary}[Linear soundness of 3D HGP codes]
+% \label{cor:linear_soundness}
+%     Let $\calQ$ be a 2D HGP code with distance $d$ constructed from two classical codes with linear distance scaling that have $n_i$ bits and $m_i$ checks for $i=1,2$. Let $\calQ_S$ be the 3D HGP code constructed from $\calQ$ with a length-$d$ standard repetition code. Then, the 3D HGP code $\calQ_S$ is $(O(d^{1/3}), f)$-sound where $f$ is some linear function.
+% \end{corollary}
+% The above corollary can be obtained by combining Lemma~\ref{lemma:confinement boosts soundness} with the confinement results for the 3D HGP codes in Section~\ref{sec:3d_ssf} (Corollary~\ref{cor:3D thickened HGP linear confinement}), we can boost our soundness function from cubic, which is what is guaranteed by Lemma~\ref{lem:4D HGP soundness}, to linear. This stems from the fact that our 2D HGP code has linear confinement. Even though our 2D HGP code is not constructed from lossless expanders, the fact that they are constructed from Tanner codes built from spectral expanders and random classical local codes that satisfy the product expansion property is sufficient to guarantee linear confinement as stated in Ref.~\cite{dinur2024expansion}. Note that smaller soundness functions are stronger according to Definition~\ref{def:soundness}. We also note that this soundness boost is at the expense of a smaller soundness radius, which is now $O(d^{1/3})$ instead of $\Theta(d)$. Depending on the soundness radius that is required for a particular application, one can choose to use either the cubic soundness from Lemma~\ref{lem:4D HGP soundness} or the linear soundness from Corollary~\ref{cor:linear_soundness}.
+
+Now, we are ready to prove the fault tolerance of our single-shot state-preparation gadgets. Note that the following statement holds for both the 2D HGP codes and the 3D HGP codes $\calQ_S$ and $\calQ_G$. In other words, we can prepare the logical $\ket{\overline{0}}$ and $\ket{\overline{+}}$ states of both the 2D and 3D HGP codes in a fault-tolerant manner. For the 2D HGP code case, there is just the additional dimensional reduction step whose fault tolerance in the adversarial noise model has already been established in Ref.~\cite{hong2024single}.
+
+\begin{lemma}[Fault-tolerant single-shot state preparation] \label{lem:fault_tolerant_state_preparation}
+    Our single-shot state-preparation gadgets for the logical computational basis states of the 3D HGP code $\calQ_G$ (in the basis with the redundant checks) are fault-tolerant according to Definition~\ref{def:fault_tolerant_state_preparation_gadget} with $f(s) = \Theta(s)$.
+\end{lemma}
+
+\begin{proof}
+    Suppose our 3D HGP code has $X$ membrane logical operators and $Z$ string logical operators without loss of generality. In addition, consider the case where we have Pauli $X$ errors $\mbf{e}_X$, Pauli $Z$ errors $\mbf{e}_Z$, and syndrome measurement errors $\mbf{s}_{\rm err}$ during the state-preparation gadget. The total number of faults is $s = \abs{\mbf{e}_X} + \abs{\mbf{e}_Z} + \abs{\mbf{s}_{\rm err}} \leq t$ where $t = (d-1)/2$ and $d$ is the distance of the 3D HGP code. Then, a minimum-weight metadecoder and the decoders stated in Ref.~\cite{hong2024single} ensure that $\mbf{e}_X$ and $\mbf{s}_{\rm err}$ will be converted into an $X$ residual error with weight that is bounded by some linear function of $\abs{\mbf{s}_{\rm err}}$ by Lemma~\ref{lem:residual error bound} and the linear soundness of our 3D HGP codes given by Corollary~\ref{cor:3D HGP linear soundness}. Combining this residual error with the original $Z$ error $\mbf{e}_Z$ will give us a total residual error with weight that is upper-bounded by some linear function of $s$. This establishes the error propagation property. By choosing to define the linear function $f$ with the appropriate constants, we can also ensure that $f(s) \leq t$, which establishes the correctness property when given an ideal decoder. 
+\end{proof}
+
+% For the case of preparing the logical computational basis state in the 2D HGP code $\calQ$, we can use the fault-tolerant dimensional reduction gadget from Ref.~\cite{hong2024single} to reduce to the 2D HGP code $\calQ$ after preparing the logical $\ket{\overline{+}}$ state in the 3D HGP code $\calQ_S$. The adversarial fault-tolerance of the dimensional reduction gadget has already been established in Ref.~\cite{hong2024single}, and so the entire logical $\ket{\overline{+}}$ state-preparation gadget is fault-tolerant. 
+
+For the case of preparing the logical computational basis state in the 2D HGP code $\calQ$, we committed to using the Bergamaschi and Liu protocol~\cite{bergamaschi2024fault}. While the fault-tolerance of their state preparation gadget has only been proven for the local stochastic noise model, their protocol can be easily adapted to be fault-tolerant under the adversarial noise model. As long as we set the ``thickness'' of the gadget which they parameterized as $T$ to be the same as the distance of the code $d$, then one can show that their protocol can fail when there are at least $\Omega(d)$ faults in the circuit. Therefore, by a similar argument as in Lemma~\ref{lem:fault_tolerant_state_preparation}, their state-preparation gadget is also fault-tolerant under the adversarial noise model with $f(s) = \Theta(s)$. 
+
+\subsection{Fault Tolerance of Single-Shot Error Correction}
+\label{sec:fault_tolerance_single_shot_error_correction}
+The fault tolerance of our single-shot error-correction gadgets against adversarial errors. Recall that we only perform QEC in the 2D HGP code. From Theorem~\ref{thm:linear-confinement-sipser-spielman-2D-HGP}, we know that our 2D HGP codes have good linear confinement. 
+Thus, they satisfy the residual error bound stated in Lemma 1 of Ref.~\cite{quintavalle2021single}. In particular, the residual error has weight that scales linearly with the number of syndrome measurement errors. Therefore, by the same argument as in Lemma~\ref{lem:fault_tolerant_state_preparation}, our single-shot error-correction gadgets satisfy all the conditions for fault tolerance for single-shot error correction under adversarial noise as stated in Definition~\ref{def:fault_tolerant_single_shot_error_correction_gadget}.
+
+% \subsection{Fault Tolerance of Single-Shot Lattice Surgery}
+% \label{sec:fault_tolerance_single_shot_lattice_surgery}
+% In this section, we analyze the fault tolerance of our single-shot lattice surgery gadgets against adversarial errors. The fault tolerance analysis of lattice surgery in the adversarial noise model is contained within the analysis in the section for single-shot state preparation, since the lattice surgery gadgets can be viewed as a special case of state preparation gadgets. In particular, the merging gadget can be viewed as a ``mini'' state preparation problem where we introduce fresh physical qubits in the middle of the two codes that we are merging, and then measure the appropriate $Z$ stabilizers to project into the joint $+1$ eigenspace of the logical $\overline{Z}_1 \overline{Z}_2$ operator. The combination of physical data qubit errors and measurement errors will be converted into a residual error with weight that is bounded by some cubic function of the total number of faults by the same argument as in Lemma~\ref{lem:fault_tolerant_state_preparation} since the code blocks have the same structure as $\calQ_S$. The splitting step is even simpler since we are effectively performing a measuring out an entire copy of $\calQ$ in a Pauli basis. This transversal measurement of a CSS code is trivially fault-tolerant under the adversarial noise model because we can use the constituent classical codes to decode the measurement outcomes in a minimum-weight manner as long as the measurement errors are fewer than half the distance of the classical codes which upper bounds the distance of the HGP code. From the same triangle inequality argument as in Lemma~\ref{lem:fault_tolerant_state_preparation}, we can conclude that our single-shot lattice surgery gadgets are fault-tolerant according to Definition~\ref{def:fault_tolerant_gate_gadget}.
+
+\subsection{Fault Tolerance of Single-Shot Code-Switching}
+\label{sec:fault_tolerance_code_switching}
+The fault tolerance of our single-shot code-switching gadgets against adversarial errors is effectively a composition of the fault-tolerance of the single-shot state preparation gadget, transversal and homomorphic CNOT gate gadgets, and transversal measurement of code blocks. Because the transversal and homomorphic CNOT gates as well as the transversal measurements are trivially fault-tolerant according to Definitions~\ref{def:fault_tolerant_gate_gadget} and \ref{def:fault_tolerant_logical_measurement_gadget} under the adversarial noise model, all of the gadgets that we use in our code-switching protocol are fault-tolerant according to the appropriate definitions. Because all the gadgets are fault-tolerant with growing function $f$ that are at most linear in the number of faults, the entire code-switching protocol is fault-tolerant according to Definition~\ref{def:fault_tolerant_gate_gadget} with a growing function $f$ that is also linear in the number of faults.
+
+\subsection{Fault-Tolerance of Logical Gate Gadgets}
+\label{sec:fault_tolerance_logical_gate_gadgets}
+We begin by analyzing the fault-tolerance of our logical Clifford gate gadgets against adversarial errors. The (fold)-transversal gates are trivially fault-tolerant according to Definition~\ref{def:fault_tolerant_gate_gadget} under the adversarial noise model, since a transversal gate will only propagate errors on each qubit to at most one other qubit. Thus, it is only essential to analyze the fault-tolerance of the GPPM gadget introduced in Ref.~\cite{xu2025fast}. The GPPM gadget is effectively a constant number of compositions of single-shot state preparation, homomorphic CNOT gates, transversal single-qubit gates, and transversal measurements. In fact, our general Clifford gate gadget discussed in Section~\ref{sec:single_shot_logical_clifford_gates} is just a composition of a constant number of the gadgets mentioned above
+Because all of these gadgets are fault-tolerant with at worst linear growing functions according to the appropriate definitions under the adversarial noise model, the entire GPPM gadget is fault-tolerant according to Definition~\ref{def:fault_tolerant_gate_gadget} with a growing function $f$ that is linear in the number of faults. 
+
+For the logical CCZ gate gadget, it is simply a single round of code-switching from 2D to 3D HGP code $\calQ_G$, followed by a constant depth circuit of CCZ gates, and then code-switching back to the 2D HGP code. Again, because all the gadgets that we use in our CCZ gadget are fault-tolerant with at worst linear growing functions according to the appropriate definitions under the adversarial noise model, the entire CCZ gadget is fault-tolerant according to Definition~\ref{def:fault_tolerant_gate_gadget} with a growing function $f$ that is linear in the number of faults.
+
+\subsection{Fault-Tolerance of the Single-Shot, Universal Protocol}
+\label{sec:dynamical_mechanism_fault_tolerance}
+In order for our universal fault-tolerant scheme to be robust over many logical operations, we need to interleave single-shot error correction between all of our constant-depth gadgets. The reasoning is as follows. Suppose we have some gadget that is not a single-shot error correction gadget and it is fault-tolerant according to the definitions stated in Section~\ref{sec:fault_tolerance_gadgets} with a growing function $f$ that is polynomial in the number of faults $s$ that occur during the gadget. In addition, suppose that the code has $r$ physical faults going into the gadget. Then, the output state will have at most $r + f(s)$ faults. If we do not perform error correction after this gadget, then the next gadget will have $r + f(s)$ incoming faults instead of just $r$ incoming faults. If we keep stacking gadgets without performing error correction, then the number of incoming faults will keep increasing and eventually exceed the error-correcting radius of the code, and so the entire protocol will not be fault-tolerant. On the other hand, if we perform single-shot error correction after the gadget, then we have $r + f(s)$ faults going into the single-shot error-correction gadget. Suppose $s'$ faults occur during the single-shot error-correction gadget. By the error-recovery and correctness properties of the single-shot error-correction gadget stated in Definition~\ref{def:fault_tolerant_single_shot_error_correction_gadget}, the output state will have at most $f'(s')$ faults for some growing function $f'$ that is linear in $s'$ provided that $r + f(s) + f'(s')$ is less than or equal to the number of errors that the code can correct. The subsequent gadget will then have at most $f'(s')$ incoming faults instead of $r + f(s)$ incoming faults, and so the number of incoming faults will not keep increasing over many gadgets. Therefore, by interleaving single-shot error correction between all of our constant-depth gadgets, we can ensure that the entire protocol is fault-tolerant according to the appropriate definitions under the adversarial noise model. In particular, the combination of the residual error from the previous round of single-shot error correction with the new errors in the current round remains correctable over many error-correction cycles. In other words, the residual error remains controlled over many noisy QEC cycles.
+
+It is perhaps not too difficult to see that the correctness of the entire protocol follows from the correctness properties of the individual gadgets by a simple composition argument. Nonetheless, this guarantee is broken when too many faults occur in any one of the gadgets. To be more concrete, when $r + f(s)$ exceeds the number of errors that the code can correct for any one of the gadgets, then the correctness of the entire protocol is not guaranteed. Thus, the number of adversarial faults that our entire protocol can tolerate is upper-bounded by the smallest number of adversarial faults that any one of the gadgets can tolerate. In particular, this is characterized by the largest $f$ of the gadgets. Notably, when all the gadgets have $f$ that is linear in the number of faults, then the entire protocol can tolerate a number of adversarial faults that is $O(d)$ where $d$ is the distance of the code. This is because each gadget now outputs a state with a number of residual faults that is linear in the number of physical faults that occur during the gadget. As long as the constants in the linear number of faults are managed appropriately, one can easily show that the single-shot error-correction gadget can always correct the combination of the residual error from the previous gadget with any new errors that occur in the error-correction gadget, provided that the total number of faults is still less than or equal to half the distance of the code. Thus, the entire protocol can tolerate a number of adversarial faults that scales $O(d) = O(\sqrt{n})$.
+
+% For the dimension jump as well as the single-shot error correction cycles in the 2D HGP code, there will always be some residual error $e_{\rm res}$. For the entire computation to be fault-tolerant, we require that the combination of the residual error $e_{\rm res}$ from a previous single-shot QEC cycle (or dimension jump) with any new error $e_{\rm new}$ in the time to next QEC cycle be within the error-correcting radius of the single-shot decoder for the 2D HGP code. To be concrete, let us employ the single-shot decoder in Ref. \cite{fawzi2020constant} (or alternatively the theoretical decoder in Ref. \cite{quintavalle2021single}), which tells us that the the size of the residual error is upper-bounded by a constant fraction of the size of the syndrome error, assuming that the 2D HGP code exhibits sufficiently large expansion and that the syndrome error has weight $O(d) = O(\sqrt{n})$.
+
+% Since we have a way of converting all syndrome measurement errors into residual physical errors with our single-shot gadgets, the entire protocol's tolerance to adversarial errors will be given by the largest $e_{\rm new}$ of the gadgets.
+
+
+
+%  Since our 2D HGP codes have linear confinement, Lemma 10 in Ref. \cite{quintavalle2021single} tells us that our 3D HGP codes exhibit quadratic confinement functions.
+
+%  The logical $\ket{\bar{0}} / \ket{\bar{+}}$ state preparation gadgets will convert measurement errors to residual physical errors according to the aforementioned quadratic soundness functions. This is the main asymptotic bottleneck in the entire protocol when counting the total number of adversarial errors, and so the total number of elementary faults that our protocol can tolerate in between single-shot QEC cycles is $\Omega(\sqrt{d}) = \Omega(n^{1/4})$.

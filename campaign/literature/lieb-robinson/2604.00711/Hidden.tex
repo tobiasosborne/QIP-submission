@@ -1,0 +1,839 @@
+% ****** Start of file apssamp.tex ******
+%
+%   This file is part of the APS files in the REVTeX 4.2 distribution.
+%   Version 4.2a of REVTeX, December 2014
+%
+%   Copyright (c) 2014 The American Physical Society.
+%
+%   See the REVTeX 4 README file for restrictions and more information.
+%
+% TeX'ing this file requires that you have AMS-LaTeX 2.0 installed
+% as well as the rest of the prerequisites for REVTeX 4.2
+%
+% See the REVTeX 4 README file
+% It also requires running BibTeX. The commands are as follows:
+%
+%  1)  latex apssamp.tex
+%  2)  bibtex apssamp
+%  3)  latex apssamp.tex 
+%  4)  latex apssamp.tex
+%
+\documentclass[%
+ reprint,
+%superscriptaddress,
+%groupedaddress,
+%unsortedaddress,
+%runinaddress,
+%frontmatterverbose, 
+%preprint,
+%preprintnumbers,
+%nofootinbib,
+%nobibnotes,
+%bibnotes,
+ amsmath,amssymb,
+ aps,
+ pra,
+%prb,
+%rmp,
+%prstab,
+%prstper,
+%floatfix,
+]{revtex4-2}
+\bibliographystyle{apsrev4-2}
+
+% \usepackage[T2A]{fontenc}
+% \usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+
+\newtheorem{Definition}{Definition}
+\newtheorem{Theorem}{Theorem}
+
+\usepackage{graphicx}% Include figure files
+% \usepackage{epstopdf}
+\usepackage{dcolumn}% Align table columns on decimal point
+\usepackage{bm}% bold math
+%\usepackage{hyperref}% add hypertext capabilities
+%\usepackage[mathlines]{lineno}% Enable numbering of text and display math
+%\linenumbers\relax % Commence numbering lines
+
+\usepackage{xcolor}
+
+%\usepackage[showframe,%Uncomment any one of the following lines to test 
+%%scale=0.7, marginratio={1:1, 2:3}, ignoreall,% default settings
+%%text={7in,10in},centering,
+%%margin=1.5in,
+%%total={6.5in,8.75in}, top=1.2in, left=0.9in, includefoot,
+%%height=10in,a5paper,hmargin={3cm,0.8in},
+%]{geometry}
+
+% table -----
+\usepackage{multirow}
+\usepackage{threeparttable}
+\usepackage{makecell}
+% ----
+
+\begin{document}
+
+\preprint{APS/123-QED}
+
+\title{Learning Hidden Structures in Open Quantum Dynamics}% Force line breaks with \\
+%\thanks{A footnote to the article title}%
+
+
+ \author{ Alexander Teretenkov}%
+ \email{taemsu@mail.ru}
+\affiliation{Department of Mathematical Methods for Quantum Technologies, Steklov Mathematical Institute of Russian Academy of Sciences, Gubkina str. 8, Moscow, 119991, Russia}
+
+\author{Sergey Kuznetsov}
+\email{sakuznetsov.box@gmail.com}
+\affiliation{Department of Mathematical Methods for Quantum Technologies, Steklov Mathematical Institute of Russian Academy of Sciences, Gubkina str. 8, Moscow, 119991, Russia}
+
+
+\author{Alexander Pechen}%
+\email{apechen@gmail.com}
+\affiliation{Department of Mathematical Methods for Quantum Technologies, Steklov Mathematical Institute of Russian Academy of Sciences, Gubkina str. 8, Moscow, 119991, Russia}
+
+
+
+\date{\today}% It is always \today, today,
+             %  but any date may be explicitly specified
+
+\begin{abstract}
+
+We introduce a machine-learning approach for identifying hidden structural features of open quantum dynamics under restricted experimental access. Unlike most existing data-driven methods which focus on detection or prediction of dynamical behavior, our framework targets the inference of invariant algebraic structures underlying the effective Markovian evolution. Measurement limitations, symmetries, and superselection rules are incorporated through a $*$-algebraic description of accessible observables. The learning problem is formulated as maximum-likelihood estimation from multi-time measurement sequences, where the algebraic type of an invariant subalgebra—particularly a decoherence-free subalgebra—is treated as a discrete structural hypothesis. The feasibility of the approach is illustrated on multiple synthetic models and a waveguide quantum electrodynamics system, where nontrivial intermediate algebraic structures are identified directly from measurement data.
+
+
+
+\end{abstract}
+
+
+\maketitle
+
+
+\section{Introduction}
+
+Despite the growing impact of machine-learning techniques in the theory of open quantum systems, the systematic problem of uncovering hidden structural features of open quantum dynamics remains largely unresolved. Most existing approaches have primarily focused on detecting, classifying, or predicting dynamical behavior, rather than on identifying invariant algebraic or dynamical structures underlying the effective evolution. Learning control of open quantum systems based on genetic algorithms, which are widely applied in machine learning~\cite{Goldberg1989}, was developed in~\cite{Pechen_Rabitz_2006} following the approach for closed quantum systems~\cite{Judson_Rabitz_1992}. Also related developments were performed in measurement-assisted and incoherent control schemes~\cite{Dong_Rabitz_2008}. Machine learning has been extensively applied to diverse quantum control and estimation problems~\cite{Ma_Qi_Petersen_Wu_Rabitz_Dong_2025}. 
+Machine learning was applied to generate autonomous
+adaptive feedback schemes for quantum measurements~\cite{Hentschel_Sanders_2010}. Deep reinforcement learning was applied to simultaneously optimize the speed and fidelity of quantum computation against both leakage and stochastic control errors~\cite{Niu_Boixo_Smelyanskiy_Neven_2019}. Early machine-learning applications addressed the characterization of non-Markovian memory effects using support vector machine algorithms combined with trace-distance- and entanglement-based measures of non-Markovianity~\cite{Fanchini_Karpat_Rossatto_Norambuena_Coto_2021}. From a more formal perspective, tensor-network methods were employed to develop an efficient strategy for controlling  quantum many-body systems~\cite{Doria_Calarco_Montangero_2011}, learn representations of generic non-Markovian quantum stochastic processes~\cite{Guo_Modi_Poletti_2020}, with subsequent work analyzing bounds on the errors induced by finite-dimensional truncations of bosonic Hilbert spaces inherent to such tensor-network approaches~\cite{Vilkoviskiy_Abanin_2024}.  While these methods provide compact and numerically efficient descriptions of complex dynamics, they are not designed to explicitly reveal physically interpretable invariant structures of the underlying open-system evolution.
+
+Related machine-learning strategies have been developed for system identification and effective modeling of open quantum dynamics, including recent approaches based on global optimization of Markovian master equations from time-series data~\cite{Popovych_Jacobs_Korpas_Marecek_Bondar_2022}. Neural-network-based models were proposed for classifying external noise sources affecting quantum evolution~\cite{Martina_Gherardini_Caruso_2023}, and neural function approximators were used to predict time-local generators of open-system dynamics for specific classes of spin systems from an underlying unitary evolution~\cite{Mazza_Zietlow_Carollo_Andergassen_Martius_Lesanovsky_2021}. Other approaches employed neural networks to directly parameterize non-Markovian open-system dynamics at the level of observables and their equations of motion~\cite{Yang_Cao_Yang_2022}, or to perform non-Markovian quantum process tomography by mapping experimental data to a process tensor represented via its Choi state~\cite{Wu_Li_Zhao_Luan_Yu_Zhang_2024}. Related data-driven approaches aim to go beyond purely black-box models by extracting interpretable features of non-Markovian dynamics~\cite{luchnikov2022probing}, as well as by constructing reduced-order descriptions of many-body quantum systems suitable for control tasks~\cite{luchnikov2024controlling}. In a complementary,  more phenomenological direction, post-Markovian master equations have been also used to model and predict non-Markovian noise in superconducting qubit systems~\cite{Zhang_Pokharel_Levenson-Falk_Lidar_2022}. Beyond identification and modeling, machine-learning methods have also been applied to control and optimization tasks, including deep-learning-based steering of qubit-pair states under constrained measurement settings~\cite{Wang_Ku_Lin_Chen_2024}, global optimization of quantum dynamics using AlphaZero-type algorithms~\cite{Dalgaard_2020}, supervised characterization of driven two-level systems via deep quantum exploration inspired by AlphaZero~\cite{Couturier_2023}, generation of fast and robust perfect entangling gates~\cite{Grech_Valentino_2026}. Discrete real-time learning  of the evolution of a many-body quantum state in the presence of time-dependent control fields based on the artificial neural network was developed~\cite{Gui_Ho_Rabitz_2024}. More broadly, machine learning has been successfully adapted for quantum control problems~\cite{Dong_Petersen_2023}, including optimal pure-state manipulation in quantum systems~\cite{Chen_Herrmann_Vamvoudakis_Vijayan_2024}. 
+
+For various commonly used optimization tasks for open quantum systems, a special ravine landscape structure of the optimization landscape was discovered, where sub-manifolds of the
+globally optimal solutions were proven to be connected sets forming the bottom of the ravine~\cite{Pechen_Prokhorenko_Wu_Rabitz_2008,Wu_Pechen_Rabitz_Hsieh_Tsou_2008,Oza_Pechen_Dominy_Beltrani_Moore_Rabitz_2009}. Such ravine structure of the optimization landscape was shown to appear in a vast range of optimization problems in chemistry and material properties~\cite{Moore_Pechen_Feng_Dominy_Beltrani_Rabitz_2011a,Moore_Pechen_Feng_Dominy_Beltrani_Rabitz_2011b} as well as in biology~\cite{Feng_Pechen_Jha_Wu_Rabitz_2012}, where machine learning approaches are widely used.
+
+Taken together, these works demonstrate the versatility of machine-learning techniques in addressing a wide range of problems in open quantum dynamics. However, the explicit inference of hidden structural features—such as invariant subalgebras, decoherence-free sectors, or algebraic constraints on the generator—from experimentally accessible data has so far received comparatively little attention, leaving an important gap between data-driven modeling and the structural theory of open quantum systems.
+
+
+    What structures behind the quantum dynamics are important for physics? Many of such structures are related to invariant dynamics of some set of observables. For example, invariant dynamics of moments of the fixed order \cite{barthel2022solving, zhang2022criticality, teretenkov2020dynamics, ivanov2022dynamics, nosal2020exact, linowski2022dissipative, nosal2022higher, penc2026linear}, Onsager strings \cite{teretenkov2024exact}, fragmentation  in operator spaces \cite{teretenkov2024exact, essler2020integrability, paszko2025operator}. And again one of the natural assumption is that such set of observables form *-algebra. In such a case, Gorini–Kossakowski–Sudarshan–Lindblad (GKSL) generators are fully characterized in terms of the invariant *-algebra \cite[Theorem 6]{hasenohrl2023generators}. But in this work, we focus on the special case of GKSL generators with decoherence free subalgebras \cite{dhahri2010decoherence, dhahri2011decoherence, deschamps2016structure, agredo2022decoherence}. 
+    In particular, this case includes decoherence free subspaces and subsystem.
+
+
+
+There are well-known approaches for reconstructing the Markovian environment (or effectively Markovian via Markovian embedding approaches \cite{garraway1996cavity, garraway1997nonperturbative, dalton2001theory, tamascelli2018nonperturbative, teretenkov2019pseudomode, tamascelli2019efficient, pleasance2020generalized, kanazawa2024standard, teretenkov2025pseudomode}) of an open quantum system based on pattern recognition in statistical data obtained from system measurements \cite{luchnikov2020machine}. But they assume that one has full access to all the system degrees of freedom. Nevertheless, there are several reasons for considering a similar problem with limited access to the system degrees of freedom:
+\begin{enumerate}
+    \item In real experimental setup one has access only to restricted set observables. E.g. for spectroscopy \cite{mukamel1995principles, cho2009two} it is usually harder to measure the populations than coherences.
+    \item For some open quantum systems model with a small parameter, not all the open quantum system observables are ''slow'' \cite{yang2002influence, seibt2017ultrafast, trushechkin2019calculation}. So the projection methods will lead to master equations for some parts of the density matrix (in the adjoint equations will be for the restricted set of observables).
+    \item The dynamics for some system observables should be closed or approximately closed due to symmetries of the free dynamics \cite{accardi2002lectures, accardi2016three, fagnola2019characterization, hernandez2020stationary,  trushechkin2021unified, bolanos2025gaussian}. E.g. the dynamics of coherences and populations disentangles for usual weak coupling master equations with generic system Hamiltonian.
+    \item There are some fundamental restrictions on possible states imposed by superselection rules \cite{wightman1995superselection, cisneros1998limitations, bartlett2007reference, amosov2017spectral}. 
+\end{enumerate}
+
+
+
+
+What set of observables should be considered as accessible? From mathematical point of view, it is typically assumed   they should form some *-algebras, first of all von Neumann or, more generally,  $C^*$-algebras \cite{bratteli2012operator}. In this work, we consider only the finite-dimensional case for which these notions coincide with matrix *-algebras, so we restrict our discussion to them. Such algebras naturally appear when exploiting symmetries, commutant structures,
+and invariant decompositions in open quantum dynamics and many-body systems,
+see, e.g., \cite{moudgalya2022hilbert, grigoletto2025model, grigoletto2025exact}.
+
+The  paper is organized as follows. In Section~\ref{se:algebras}, we recall the structure and parameterization of finite-dimensional matrix $*$-algebras. In Section~\ref{sec:Markovian}, we summarize the Markovian open-system framework and the description of multi-time measurement statistics used in this work. In Section~\ref{se:DFA}, we review decoherence-free subalgebras and the corresponding structural form of compatible GKSL generators. In Section~\ref{se:embedding}, we formulate the generalized Markovian embedding approach and the associated likelihood-based problem of invariant algebra estimation. Section~\ref{se:numerical} presents numerical results confirming that the proposed method successfully reconstructs hidden invariant structures from measurement data. Finally, Section~\ref{se:conclusion} contains the conclusions.
+
+\section{Algebras of observables and their parameterization}\label{se:algebras}
+
+As we have discussed in the introduction,  matrix $*$-algebras are an essential notion both for accessible observables and for invariant ones. So let us recall their definition \cite{de2011numerical}.
+
+\begin{Definition}
+We call  $\mathcal{A} \subseteq \mathbb{C}^{n \times n} $ a matrix $*$-algebra if it is a $*$-subalgebra of $\mathbb{C}^{n \times n}$, i.e.
+	\begin{enumerate}
+		\item $ \forall X, Y \in \mathcal{A} , \alpha, \beta \in \mathbb{C} $ $\Rightarrow$ $ \alpha X + \beta Y \in  \mathcal{A} $
+		\item $ \forall X, Y \in \mathcal{A}  $ $\Rightarrow$ $  X  Y \in  \mathcal{A} $
+		\item $ \forall X \in \mathcal{A}  $ $\Rightarrow$ $  X^{\dagger} \in  \mathcal{A} $ 
+	\end{enumerate}
+\end{Definition}
+
+For matrix $*$-algebras the following  Artin–Wedderburn-type theorem holds. 
+
+\begin{Theorem}
+    Any matrix $*$-algebra $\mathcal{A} \subseteq \mathbb{C}^{n \times n} $  can be represented as 
+    \begin{equation}\label{eq:algebraCanonicalForm} 
+			\mathcal{A} = U \left( (0 I_{n_0}) \oplus \bigoplus_{k=1}^K (\mathbb{C}^{n_k \times n_k} \otimes I_{m_k}  ) \right) U^{\dagger},
+		\end{equation}
+        where $n_0$ is a non-negative number (by $n_0=0$ we mean that the block $0 I_{n_0}$ is absent in the sum above), and $n_k, m_k, k=1, \ldots, K$ are  positive integer numbers, such that
+        \begin{equation}\label{eq:conditionOnDimensions}
+			n = n_0 + \sum_{k=1}^K n_k m_k,
+		\end{equation}
+        $U$ is a unitary matrix, $\mathbb{C}^{n_k \times n_k}$ are *-algebras of all complex $n_k \times n_k$ matrices, and $I_d$ is  a $d \times d$ identity matrix.
+\end{Theorem}
+
+The proof for the general case of atomic algebras can be found in \cite[Appendix]{deschamps2016structure} and the discussion of the fact that finite-dimensional *-algebras are atomic with  explicit formula \eqref{eq:algebraCanonicalForm} can be found in \cite{hasenohrl2023generators}.
+
+    Thus, any $*$-algebra  $\mathcal{A} \subseteq \mathbb{C}^{n \times n} $ is defined by a unitary matrix $U$ and integers $n_k$ and $m_k$ under condition \eqref{eq:conditionOnDimensions}. And each specific element of this algebra  in the basis defined by unitary matrix $U $ has the block-diagonal form
+    \begin{equation}\label{eq:observableFromTheAlgebra}
+         X  = U
+        \begin{pmatrix}
+            0 I_{n_0} & 0 & \cdots & 0 & 0\\
+            0 & X_1 \otimes I_{m_1} & \cdots & 0 & 0\\
+             \vdots &  \vdots & \ddots & \vdots & \vdots \\
+             0 & 0 & \ldots & X_{K-1} \otimes I_{m_{K-1}}& 0 \\
+             0 &  0 & \ldots & 0 & X_K \otimes I_{m_K}
+        \end{pmatrix}
+        U^{\dagger}
+    \end{equation}
+    which is fully characterized by the set of matrices 
+    \begin{equation}
+        \{X_k \in \mathbb{C}^{n_k \times n_k}, k =1,\ldots, K\}.
+    \end{equation}
+
+
+In particular, for $K=1$, $n_0 =0$ and $U = I_n$, Equation \eqref{eq:observableFromTheAlgebra} takes the form
+\begin{equation}\label{eq:subsystemAlgebra}
+X = X_1 \otimes I_{m_1},
+\end{equation}
+i.e. $X$ can be considered as an observable of the subsystem of the total system in $n= n_1m_1$-dimensional Hilbert space, which is the usual open quantum systems setup \cite{breuer2002theory}.
+
+Another widespread special case is $n_0 = 0$ and $m_k = 1$. In this case, taking into account that $X_j \otimes I_1 \simeq X_j$, we obtain
+\begin{equation}
+ X  = 
+        \begin{pmatrix}
+            X_1 & 0 & \cdots & 0 & 0\\
+            0 & X_2 & \cdots & 0 & 0\\
+             \vdots &  \vdots & \ddots & \vdots & \vdots \\
+             0 & 0 & \ldots & X_{K-1} & 0 \\
+             0 &  0 & \ldots & 0 & X_K 
+        \end{pmatrix}.
+\end{equation}
+
+As an algebra of accessible observables, it arises for fast observables \cite{teretenkov2022effective} with respect to free Hamiltonian which has the following form in its eigenbasis
+\begin{equation}
+H_0 =
+\begin{pmatrix}
+\varepsilon_1 I_{n_1} & 0 & \cdots & 0 & 0\\
+            0 & \varepsilon_2 I_{n_2} & \cdots & 0 & 0\\
+             \vdots &  \vdots & \ddots & \vdots & \vdots \\
+             0 & 0 & \ldots & \varepsilon_{K-1} I_{n_{K-1}} & 0 \\
+             0 &  0 & \ldots & 0 &  \varepsilon_{K} I_{n_{K}}
+\end{pmatrix},
+\end{equation}
+where $\varepsilon_j $ are distinct eigenvalues of $H_0$ and $n_j$ are their multiplicities. As an invariant algebra, it arises for the weak coupling limit type GKSL generators \cite{accardi2016three}.
+
+The special case with $n_0  \neq 0$, $K=1$,  $m_k = 1$ can be represented in the form
+\begin{equation}
+ X  = 
+\begin{pmatrix}\label{eq:restrAlgebra}
+0 I_{n_0} &0\\
+0 & X_1
+\end{pmatrix}.
+\end{equation}
+As an algebra of accessible observables it arises, e.g. when one has access only to excited states, but transitions to the ground state are in very different energy range. As an invariant algebra, it occurs for GKSL generators with zero temperature, where $ X_1$ corresponding to the observables supported on the space with restricted upper bound for the number of particles \cite{torres2014closed, teretenkov2020one}. 
+
+The general case \eqref{eq:observableFromTheAlgebra} can be considered as a combination of these three cases and the choice of basis defined by total unitary rotation $U$.
+
+
+
+\section{Markovian quantum dynamics and the probability of multi-time measurement outcomes}
+\label{sec:Markovian}
+
+There are two ''ingredients'' in mathematical description of Markovian dynamics of open quantum systems. The first one is the assumption that the dynamics of the density matrix is described by a completely positive continuous one-parameter semigroup of completely positive maps $\Phi_t$,
+\begin{equation}\label{eq:semigroupaffectingrho}
+\rho(t) = \Phi_{t-t_0}(\rho(t_0)),
+\end{equation}
+where $\rho(t)$ is the system density matrix at time $t$. The generators $\mathcal{L}$ of such semigroups
+\begin{equation}\label{eq:semigroop}
+\Phi_t = e^{\mathcal{L} t}
+\end{equation}
+have the GKSL form \cite{gorini1976completely, lindblad1976generators}
+\begin{equation}\label{eq:GKSLgenerator}
+		\mathcal{L}(\rho) = -i [H,\rho] + \sum_{j} \left(L_j \rho L_j^{\dagger} - \frac12 \{L_j^{\dagger} L_j, \rho \} \right),
+\end{equation}
+where $L_j  \in \mathbb{C}^{n \times n} $ are the Lindblad (jump) operators, $H = H^{\dagger} \in \mathbb{C}^{n \times n}$ is the Hamiltonian, $\rho \in \mathbb{C}^{n \times n}$.
+
+But the density matrix can only describe the results of one-time measurements. Thus,  the second necessary ''ingredient'' is general quantum regression formulae describing multi-time measurements. There are several forms of such formulae. Usually in physical literature it is formulated in terms of some time-ordered multi-time correlation functions \cite[Section 3.2.4]{breuer2002theory}, but here we will use its equivalent form \cite[Equation (164)]{milzQuantumStochasticProcesses2020} in terms of probabilities as it is more appropriate for our further usage.
+
+To describe a quantum measurement, we use the  notion of instrument (with finite set of outcomes). Let us recall its definition.
+\begin{Definition}
+    A function $\mathcal{E}_{x}$ from a finite set $\mathcal{X}$ to the set of completely positive, trace non-increasing maps is called an instrument  (with finite set of outcomes) if
+    \begin{equation}
+        \sum_{x \in \mathcal{X}}\mathcal{E}_{x}  
+    \end{equation}
+    is a completely positive trace-preserving map.
+\end{Definition}
+Let $ \mathcal{E}^{(j)}_{x_j}$, $j =1, \ldots, N$ be  a sequence of instruments. Then the probability of obtaining the outcomes $x_j \in \mathcal{X}_j$ at the time moments $t_j$ in the case of Markovian dynamics is given by  \cite[Equation (164)]{milzQuantumStochasticProcesses2020}
+	\begin{align}
+		p&(x_N, t_N; \ldots; x_0, t_0) \nonumber\\
+        &= \operatorname{Tr} \mathcal{E}^{(N)}_{x_N}  \Phi_{t_N-t_{N-1}} \ldots \mathcal{E}^{(1)}_{x_1} \Phi_{t_1 - t_0} \mathcal{E}^{(0)}_{x_0} \rho(t_0). \label{eq:multiTime}
+	\end{align}
+
+There are other approaches to the definition of quantum Markovian dynamics \cite{li2018concepts}, but in this work we assume that Equations \eqref{eq:semigroop}, \eqref{eq:GKSLgenerator}, \eqref{eq:multiTime} hold.
+
+Since Equation~\eqref{eq:multiTime} is valid for arbitrary time moments and instruments, it can be interpreted as the fact that the density matrix at time $t_N$ has the form 
+\begin{equation}
+\rho(t_N) = \frac{\mathcal{E}^{(N)}_{x_N}  \Phi_{t_N-t_{N-1}} \ldots \mathcal{E}^{(1)}_{x_1} \Phi_{t_1 - t_0} \mathcal{E}^{(0)}_{x_0} \rho(t_0)}{ \operatorname{Tr} \mathcal{E}^{(N)}_{x_N}  \Phi_{t_N-t_{N-1}} \ldots \mathcal{E}^{(1)}_{x_1} \Phi_{t_1 - t_0} \mathcal{E}^{(0)}_{x_0} \rho(t_0)}.
+\end{equation}
+It can be rewritten in the recursive form
+\begin{equation}\label{eq:recursiveDensityMatrix}
+\rho(t_N) =  \frac{\mathcal{E}^{(N)}_{x_N}  \Phi_{t_N-t_{N-1}} \rho(t_{N-1})}{ \operatorname{Tr} \mathcal{E}^{(N)}_{x_N}  \Phi_{t_N-t_{N-1}} \rho(t_{N-1})},
+\end{equation}
+which allows one to rewrite Equation~\eqref{eq:multiTime} in the form
+\begin{align}
+p&(x_N, t_N; \ldots; x_0, t_0) \nonumber \\
+&= p(x_N, t_N| x_{N-1}, t_{N-1})  \ldots p(x_1, t_1| x_0, t_0), \label{eq:probabiltiyInTermsOfCond}
+\end{align}
+where
+\begin{equation}\label{eq:condProb}
+p(x_j, t_j| x_{j-1}, t_{j-1}) = \operatorname{Tr} \mathcal{E}^{(j)}_{x_j}  \Phi_{t_j-t_{j-1}} \rho(t_{j-1})
+\end{equation}
+for $j =1, \ldots, N$.
+
+Semigroup \eqref{eq:semigroop} describes the quantum Markovian dynamics in the Schrödinger picture, but some notions we use above are usually introduced in the Heisenberg picture, which is described by the adjoint semigroup
+\begin{equation}
+\Phi_t^* = e^{\mathcal{L}^* t}.
+\end{equation}
+Here $*$ denotes the adjoint of a linear map on matrices (a superoperator) with respect to the Hilbert–Schmidt inner product $\operatorname{Tr} X^{\dagger} Y$ of matrices  $X , Y \in \mathbb{C}^{n \times n}$. If $\mathcal{L}$ is defined by Equation \eqref{eq:GKSLgenerator}, then the explicit form of $\mathcal{L}^*$  is 
+\begin{equation}
+\mathcal{L}^*(X) =  i [H,X] + \sum_{j} \left(L_j^{\dagger} X L_j - \frac12 \{L_j^{\dagger} L_j, X \} \right),
+\end{equation}
+where $X \in \mathbb{C}^{n \times n}$.
+
+Equation~\eqref{eq:multiTime} can be represented in the Heisenberg picture
+\begin{align*}
+p&(x_N, t_N; \ldots; x_0, t_0) \\
+&= \operatorname{Tr}  \rho(t_0)   (\mathcal{E}^{(0)}_{x_0})^*  \Phi_{t_1 - t_0}^*(\mathcal{E}^{(1)}_{x_1})^*  \ldots \Phi_{t_N-t_{N-1}}^* (\mathcal{E}^{(N)}_{x_N})^*(I_n).
+\end{align*}
+
+
+\section{Decoherence-free subalgebras}\label{se:DFA}
+        
+As we discussed in the introduction, many physically relevant conditions on the structure of  $\mathcal{L}^* $ arise from the fact that $\Phi_{t}^*$ leaves a matrix *-algebra $	\mathcal{N}$ invariant, i.e. $\Phi_{t}^*\mathcal{N} \subseteq \mathcal{N} $. 
+
+One important case of such invariant matrix *-algebra is the  decoherence-free subalgebra. Usually it is defined in the following way \cite{dhahri2010decoherence, dhahri2011decoherence, deschamps2016structure}.
+\begin{Definition}
+    The set  of all $X \in \mathbb{C}^{n \times n}$ such that $\forall t \geqslant 0$ 
+	\begin{equation}\label{eq:decohFreeDef1}
+		\Phi^*_t(X^{\dagger}X) = (\Phi^*_t(X) )^{\dagger} \Phi^*_t(X)
+	\end{equation}
+	and
+	\begin{equation}\label{eq:decohFreeDef2}
+		\Phi^*_t(X X^{\dagger}) = \Phi^*_t(X)  (\Phi^*_t(X))^{\dagger}
+	\end{equation}
+    is called a decoherence-free  subalgebra for the completely positive trace-preserving semigroup $\Phi_t$.
+\end{Definition}
+	Then it can be proved that such a set is indeed a *-algebra \cite{evans1977irreducible} and that the semigroup $\Phi_{t}^* $ leaves it invariant \cite{deschamps2016structure}.
+		
+	But more physics behind such a notion is uncovered through the fact that  it can be characterized as the maximal matrix *-algebra $\mathcal{N}$ such that
+		\begin{equation}\label{eq:effectiveUnitary}
+			\Phi_{t}^*\mathcal{N}  = e^{i[\tilde{H}, \; \cdot \;] t} \mathcal{N}
+		\end{equation}
+    for some effective Hamiltonian $\tilde{H} = \tilde{H}^{\dagger} \in \mathbb{C}^{n \times n}$ (choice of which is not unique). Thus, the dynamics is effectively unitary for the observables from the decoherence-free subalgebra and such observables are not affected by decoherence or dissipation processes.
+
+
+    If the *-algebra contains the identity $I_n$  of the full matrix algebra  $\mathbb{C}^{n \times n}$, then   $n_0=0$ in Equation \eqref{eq:algebraCanonicalForm} is simplified to 
+\begin{equation}\label{eq:algebraCanonicalFormWithIdentity}
+    \mathcal{N} = U \left(  \bigoplus_{k=1}^K (\mathbb{C}^{n_k \times n_k} \otimes I_{m_k}  ) \right) U^{\dagger}.
+\end{equation}
+Due to the fact that $\Phi_{t} $ is trace-preserving, the adjoint map $\Phi_{t}^* $ is unital, i.e. $\Phi_{t}^*I_n = I_n$. Thus, Equations \eqref{eq:decohFreeDef1}-\eqref{eq:decohFreeDef2} are satisfied for $I_n$.
+
+If the canonical form \eqref{eq:algebraCanonicalFormWithIdentity} of the decoherence-free subalgebra is known, then the structure of such a GKSL generator was defined in \cite[Theorem 3.2]{deschamps2016structure}. We use this result in the following form, similar to \cite[Theorem 9]{hasenohrl2023generators}.
+    \begin{Theorem}\label{th:structure}
+    If the decoherence-free subalgebra $\mathcal{N}$ of semigroup \eqref{eq:semigroop} has  form \eqref{eq:algebraCanonicalFormWithIdentity}, then the matrices $L_j$ and $H$ in \eqref{eq:GKSLgenerator} can be chosen as
+        \begin{equation}\label{eq:structure}
+        \begin{aligned}
+			 L_j &= \sum_{k=1}^K P_k^{\dagger} (I_{n_k} \otimes \beta_{j,k}) P_k, \\
+             H &= \sum_{k=1}^K P_k^{\dagger} ( \kappa_k \otimes I_{m_k} +I_{n_k} \otimes \mu_k) P_k,
+            \end{aligned}
+		\end{equation}
+		where $  \beta_{j,k}, \mu_k  \in \mathbb{C}^{m_k \times m_k}$,   $  \kappa_k  \in \mathbb{C}^{n_k \times n_k}$, $\kappa_k = \kappa_k^{\dagger}$, $ \mu_k = \mu_k^{\dagger} $, and
+    \begin{equation}
+		P_k = P_k^{\oplus}  U^{\dagger},
+	\end{equation}
+        $P_k^{\oplus} \in \mathbb{C}^{ n_k m_k \times n }$ is a projector from $\mathbb{C}^{n}$ to  $\mathbb{C}^{n_k m_k}$.
+    \end{Theorem}
+
+    The effective Hamiltonian in Equation \eqref{eq:effectiveUnitary} can be chosen as 
+		\begin{equation}
+			\tilde{H} = \sum_{k=1}^K P_k^{\dagger} ( \kappa_k \otimes I_{m_k}) P_k.
+		\end{equation}
+
+    In particular, in  all spaces $P_k \mathbb{C}^n \simeq \mathcal{H}_k^S \otimes  \mathcal{H}_k^B$, where $\dim \mathcal{H}_k^S = n_k$ and $\dim \mathcal{H}_k^B = m_k$, the spaces $\mathcal{H}_k^S$ support the decoherence-free subsystems \cite{ticozzi2008quantum}. And $\bigoplus_{k : m_k =1}\mathcal{H}_k^S$ is a decoherence-free subspace \cite{lidar1998decoherence, lidar2003decoherence, lidar2014review, agredo2014decoherence}.
+
+    
+
+ \section{Generalized Markovian embedding and maximum likelihood invariant algebra estimation}
+ \label{se:embedding}
+
+  Similar to \cite{luchnikov2020machine}, we assume that the dynamics of the system and environment can be described by Markovian dynamics in the sense of Section \ref{sec:Markovian}. But instead of having the full access to the system, we assume that we have restricted access only to some matrix *-algebra of observables $\mathcal{A}$. In the special case, when elements of $\mathcal{A}$ have the form defined by Equation~\eqref{eq:subsystemAlgebra}, one obtains the usual Markovian embedding, so we will call our approach  generalized Markovian embedding. Moreover, we aim not only to reconstruct the environment, but also to identify the structure of the total Markovian dynamics of the system and environment. We will assume that such a structure can  be defined by the condition that this total dynamics leaves some matrix $*$-algebra of observables $\mathcal{N}$ invariant. In this work we focus on the case where $\mathcal{N}$ is decoherence-free subalgebra and use structure Theorem \ref{th:structure}, but  it can be generalized to other invariant algebras via \cite[Theorem 6]{hasenohrl2023generators}.
+  
+
+
+We will consider the special case of Equation~\eqref{eq:multiTime} assuming $\mathcal{E}^{(j)}_{x_j}$ are projective measurements
+\begin{equation}
+\mathcal{E}^{(j)}_{x_j} (\rho)= E_{x_j}^{(j)} \rho E_{x_j}^{(j)}, \qquad j = 1, \ldots, N,
+\end{equation}
+where  $E_{x_j}^{(j)}$ are orthogonal projectors from algebra $\mathcal{A}$ forming a resolution of the identity for each fixed $j$, i.e.
+\begin{align*}
+E_{x_j}^{(j)} E_{x_j'}^{(j)} =& \delta_{x_j, x_j'} E_{x_j}^{(j)}, \qquad E_{x_j}^{(j)} = (E_{x_j}^{(j)})^{\dagger}, \\
+&\sum_{x_j \in X_j}E_{x_j}^{(j)} = I_{n-n_0}.
+\end{align*}
+If we know what instruments we applied at each time $\mathcal{E}^{(j)}_{x_j} $ and we have obtained the sequence of results $\{x_N, \ldots, x_1\}$ at times $\{ t_N \geqslant \ldots  \geqslant t_1 \}$, thus we effectively obtain a sequence of projectors 
+\begin{equation}
+E^{(j)} \equiv E_{x_j}^{(j)}
+\end{equation}
+belonging to the algebra $\mathcal{A}$. Similar to \cite{luchnikov2020machine}  we will consider $E^{(j)}$ as our dataset in machine learning sense. We will divide it into training and test datasets. In \cite{luchnikov2020machine} $E^{(j)} $ was assumed to be randomly chosen in the form $|\phi_j\rangle \langle \phi_j| \otimes I_B$, where $|\phi_j\rangle $ is a unit vector from the Hilbert space describing the system degrees of freedom and $I_B$ is an identity matrix in the reservoir Hilbert space whose dimension was considered as a hyperparameter.
+
+As the initial instrument $ \mathcal{E}^{(0)}_{x_0}$ we will use either the identity superoperator, corresponding to the absence of measurement,  or  state preparation instrument $ \mathcal{E}^{(0)}\rho = \sigma \operatorname{Tr}\rho $ with fixed and known density matrix $\sigma$.
+
+Note that while the algebra $\mathcal{A}$ is known and fixed, being defined by our experimental capabilities,  the algebra $\mathcal{N}$ is what we want to learn from the experimental data and should be considered as a hyperparameter of our model. 
+
+We will assume $t_j =  j \tau$, then all $\Phi_{t_j -t_{j-1}}$ in Equation~\eqref{eq:multiTime} are equal 
+\begin{equation}
+\Phi_{t_j -t_{j-1}} = \Phi_{\tau},
+\end{equation}
+which in practice can be computed by vectorization \cite{threeapproaches}. We will assume that the time step $\tau$ is given and fixed, so we will omit the dependence of $\Phi_{\tau}$ on $\tau$. At the same time, its structure is defined by  the decoherence-free subalgebra $\mathcal{N}$ according to Equation~\eqref{eq:structure} and Equations~\eqref{eq:semigroop}, \eqref{eq:GKSLgenerator}. So to emphasize the dependence of $\Phi_{\tau}$ on $\mathcal{N}$ and the parameters participating in  Equation~\eqref{eq:structure} we will write
+\begin{equation}
+\Phi(\nu,  \lambda_{\nu}),
+\end{equation}
+where $\nu =( \{n_k^{\mathcal{N}}, m_k^{\mathcal{N}}\})$ defines the decoherence free subalgebra structure through Equation \eqref{eq:algebraCanonicalFormWithIdentity} and can be considered as a set of hyperparameters of the model, $\lambda_{\nu} = ( U^{\mathcal{N}}, \, \{\beta_{j,k}\}, \left\{\kappa_k\right\}, \left\{\mu_k\right\})$ defines the parameters of the subalgebra and the GKSL generator of the semigroup with such a decoherence free subalgebra through Equation \eqref{eq:structure} and can be considered as a set of model parameters.
+
+We will use the logarithm of probability of observed data defined by  Equation~\eqref{eq:multiTime} as  likelihood function 
+\begin{align}
+	&F(\nu,  \lambda_{\nu}, \sigma; E)\\
+    &= \ln \operatorname{Tr} \left( E^{(N)} \ldots \Phi(\nu,  \lambda_{\nu})(E^{(1)}\Phi(\nu,  \lambda_{\nu})(\sigma) E^{(1)}) \ldots E^{(N)}\right) \nonumber,
+\end{align}
+where $E = (E^{(1)}, \ldots, E^{(N)})$ is a sequence of measurements, $\sigma$ is an initial density matrix, which can be considered either as an additional parameter, or as a fixed known matrix.  
+
+Using Equation \eqref{eq:probabiltiyInTermsOfCond}-\eqref{eq:condProb} the  likelihood function can be rewritten in additive form
+\begin{equation}
+F(\nu,  \lambda_{\nu}, \sigma; E) = \sum_j f(\nu,  \lambda_{\nu}; E^{(j)}, \rho^{(j-1)}(\nu,  \lambda_{\nu}, \sigma)),
+\end{equation}
+where
+\begin{equation}\label{eq:functionalfinal}
+f(\nu,  \lambda_{\nu}; E^{(j)}, \rho) = \ln \operatorname{Tr}( E^{(j)} \Phi(\nu,  \lambda_{\nu})  \rho)
+\end{equation}
+and $  \rho^{(j-1)}(\nu,  \lambda_{\nu}, \sigma)$ is defined recursively by Equation~\eqref{eq:recursiveDensityMatrix}, i.e.
+\begin{equation}
+  \rho^{(j)}(\nu,  \lambda_{\nu}, \sigma) = \frac{ E^{(j)} (\Phi(\nu,  \lambda_{\nu}) \rho^{(j-1)}(\nu,  \lambda_{\nu}, \sigma)) E^{(j)} }{\operatorname{Tr} E^{(j)}  \Phi(\nu,  \lambda_{\nu}) \rho^{(j-1)}(\nu,  \lambda_{\nu}, \sigma)}
+\end{equation}
+with the initial condition
+\begin{equation}
+ \rho^{(0)}(\nu,  \lambda_{\nu}, \sigma) = \sigma.
+\end{equation}
+
+We also assume that algebras $\mathcal{N}$ and $\mathcal{A}$ are in a generic relative position to each other, which means that neither $\mathcal{N} \subseteq \mathcal{A}$ nor $\mathcal{A} \subseteq \mathcal{N}$, and that $\mathcal{N} \cap \mathcal{A}$ is not some invariant algebra itself. This ensures that by measurements of observables from $\mathcal{A}$ one can obtain enough information to reconstruct the environment and the fact that the  structure of  $\mathcal{N}$ is not directly presented in   $\mathcal{A}$, but can be only restored from the generalized Markovian embedding and, thus, can be considered as actually hidden. 
+
+\section{Validation and application}
+\label{se:numerical}
+
+This section demonstrates that the proposed machine learning method can efficiently identify hidden algebraic structures, is robust under variations in the training data, and yields physically meaningful effective models under observational restrictions.  For the numerical experiments, the method was implemented in Python using the PyTorch framework \cite{PyTorch}, which provides automatic differentiation tools for solving the optimization problems arising during model training.
+
+The numerical experiments use synthetic data generated with some chosen $ H $ and $ L_{j} $ operators in \eqref{eq:GKSLgenerator}. For each experiment, the obtained sequences of measurements $ \mathbf{E}  = \left\{ E_{k} \right\} $ form two datasets: a training dataset $ \mathbf{E}_{\text{train}} $ and a testing dataset $ \mathbf{E}_{\text{test}} $. With respect to the objective functional \eqref{eq:functionalfinal}, the first is used to solve the optimization problem for the adjustment of the model parameters $ \lambda_{\nu} $, while the second is applied to analyze the evolution of the functional. Since the conducted tests reveal neither significant differences in the amplitude of the objective functional between the training and test datasets nor considerable overfitting effects for any choice of the model hyperparameters $\nu$, we report only the values obtained for the test datasets. As the functional amplitude depends on the number of measurements in sequences, we also normalize the results by~$ N $. 
+
+The model training procedure based on the described datasets is performed using a batch method. At each step, all measurement sequences within a batch are processed, and the value of the objective functional $ F $ is estimated by averaging its values over all elements of the batch.
+
+Since the choice of basis in Eqs.~\eqref{eq:structure} can be absorbed into the unitary transformation $U$ in Eq.~\eqref{eq:algebraCanonicalForm}, we fix the basis so that $H$ (and hence $\kappa_k$ and $\mu_k$) is diagonal in the canonical form. The initial system state $ \sigma $ is the maximally mixed state $ I/n $ for all of the conducted experiments. 
+
+Training of the models is carried out by solving an optimization problem using a gradient-based approach. Therefore, for the majority of the experiments below, we perform several runs with different random initial values of the parameters $ \lambda_{\nu} $ in order to reduce the probability of obtaining results related to suboptimal local minima of the used objective functional. 
+
+The following subsections present several independent groups of numerical tests. Specifically, we use data that are generated with generators $ \mathcal{L} $ possessing certain invariant structures \eqref{eq:structure}: to demonstrate numerically how the proposed approach helps to identify these structures and to clarify the role played by their embedding hierarchy in this process \eqref{subsec:guessing}; to study how the balance between the number of used training chains and their length affects the quality of model learning  \eqref{subsec:numberlength}; to evaluate how the observables algebra structure influences information about the system contained in the resulting data in terms of the applied approach \eqref{subsec:inferring}. After that, we present results of structure learning runs for data related to the three-qubit quantum electrodynamical waveguide physical model \eqref{subsec:physmodel}. 
+
+\subsection{Invariant structure "guessing" tests and embeddings hierarchy}\label{subsec:guessing}
+
+
+In this subsection, we validate the proposed method by demonstrating that it can correctly and efficiently reconstruct the hidden algebra from synthetic measurement data. The data are generated by dynamics governed by a decoherence-free algebra that is not provided to the method, so it must infer it solely from the measurement results. So the first group of the experiments focuses on comparing the performance of the trained models for all possible structures $ \nu $, investigating whether it is feasible to find a correct algebra $ \nu_{\mathbf{E}} $ related to the considered data or not. Correctly “guessing” the right algebra is a sign of the validity of the approach and the correctness of the numerical implementation used. 
+
+Note that the total number of structures is bounded below by the number of integer compositions of $ n $. Therefore --- even excluding structures that are identical up to permutations of the pairs $ \left\{n_{k}, \, m_{k} \right\} $ --- their total number grows at least exponentially. Consequently, this complete comparison is challenging to perform for larger dimensions. For this reason, we start by considering $ n = 4 $. In this case, there are $ 18 $ different structures $ \nu $ to investigate (or $ 11 $ structures up to permutations).
+
+The first dataset has been generated with the free open system dynamics structure $ \nu_{\mathbf{E}} = \left(\left\{1, \, 4\right\}\right) $. Table \ref{tab:res1A} provides a complete description of the results, sorted by the value of the objective functional, while Figure \ref{fig:N4} provides the learning plots for this case.
+
+To analyze the results, firstly recall that the order of the blocks in the canonical form can be changed by a permutation unitary, which can be absorbed into the unitary matrix in Eq.~\eqref{eq:algebraCanonicalFormWithIdentity}. Therefore, the optimization with different orders of the pairs $\{n_k^{\mathcal{N}}, m_k^{\mathcal{N}}\}$ in the hyperparameter $ \nu $ should yield the same maximal value of the functional $ F $, but with a correspondingly permuted optimal parameter $ U $. This is consistent with the results in Table~\ref{tab:res1A}, where very close maximal values have been obtained for such structures. For this reason, in the remaining experiments, we consider algebra structures only up to permutations of $ \left\{n_{k}^{\mathcal{N}}, \, m_{k}^{\mathcal{N}} \right\}$ pairs in $ \nu $.
+
+Next, note that some of the algebras can be embedded into each other up to isomorphism, which can also be absorbed by parameters $ U $. Assume that $\tilde{\mathcal N}$ is embedded into $\mathcal N$ up to isomorphism. Then each block of $\mathcal N$ decomposes into blocks of $\tilde{\mathcal N}$. More precisely, for every $k$
+there exist non-negative integers $a_{k\ell}\in \mathbb{Z}_+$ such that
+\begin{equation}
+\mathbb{C}^{n_k}\otimes \mathbb{C}^{m_k}
+\;\cong\;
+\bigoplus_{\ell}
+\left(
+\mathbb{C}^{\tilde{n}_\ell}\otimes \mathbb{C}^{a_{k\ell}}
+\right)
+\otimes
+\mathbb{C}^{m_k},
+\label{eq:block-decomposition}
+\end{equation}
+then 
+\begin{equation}
+\bigoplus_k \mathbb{C}^{n_k}\otimes \mathbb{C}^{m_k}
+\;\cong\;
+\bigoplus_{\ell}
+\mathbb{C}^{\tilde{n}_\ell}
+\otimes \mathbb{C}^{\tilde{m}_\ell},
+\end{equation}
+where
+\begin{equation}
+\mathbb{C}^{\tilde{m}_\ell} \;\cong\;
+\bigoplus_k 
+\left(
+\mathbb{C}^{a_{k\ell}} \otimes \mathbb{C}^{m_k}
+\right).
+\end{equation}
+Thus,  $ \tilde{N} $ is embedded into $\mathcal N$ up to isomorphism  if and only if there exist matrix $a \in \mathbb{Z}_+^{K \times L}$  satisfying
+\begin{align}
+n_k &= \sum_{\ell=1}^{L} a_{k\ell}\, \tilde{n}_\ell,
+\qquad \text{for all } k=1,\dots,K,
+\label{eq:block-dimension-condition}
+\\[6pt]
+\tilde{m}_\ell &= \sum_{k=1}^{K} a_{k\ell}\, m_k,
+\qquad \text{for all } \ell=1,\dots,L.
+\label{eq:multiplicity-condition}
+\end{align}
+
+
+
+An embedding relation between two algebras corresponding to hyperparameters $\nu$ and $\tilde{\nu}$ is important  as it affects their relative performance. If one decoherence-free algebra is embedded into another, then the corresponding class of GKSL generators associated with the first algebra contains the class associated with the second. So, it means that the first machine learning model is more complex than the second one. In this sense, the introduced models form an embedding, which is an inversion of the decoherence-free algebras one.
+
+Since the presented definition of algebras/models embedding is transitive, it is possible to build their hierarchy for a fixed value $ n $. E.g. see the complete diagram for the $ n = 4 $ case in Figure \ref{diag:embedn4}.
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.95\linewidth]{article_diag1.pdf}
+\caption{Decoherence-free algebras and corresponding models embeddings hierarchy, arranged from unitary dynamics (the largest algebra) to free open GKSL dynamics (the smallest algebra). That is, the diagram shows transitions from the simplest possible model (top) to the most complex one (bottom). The colors indicate the structures $ \nu_{\mathbf{E}} $ being used in the conducted experiments: blue for the Table \ref{tab:res1A} experiments, red~---~Table~\ref{tab:res1B}, green --- Table~\ref{tab:res1C}.}
+\label{diag:embedn4}
+\end{figure} 
+
+
+
+\begin{table}[h!]
+    \centering
+    \begin{tabular}{|c|c|c|c|}
+        \hline
+        $ \nu $ & $ F/N $ & $ \mathcal{T}_{\text{best}}$ & $ \Delta_{\mathcal{T}} F / N $ \\ \hline
+        $ \left(\left\{1, 4 \right\} \right) $ & $ -1.374 $ & $ 71 $  & --- \\ \hline
+         $ \left(\left\{1, 1 \right\}, \left\{1, 3\right\} \right) $ & $ -1.393 $ & $ 68 $ & --- \\ 
+        $ \left(\left\{1, 3 \right\}, \left\{1, 1\right\} \right) $ & $ -1.394  $ & $ 300 $ & $ \sim 10^{-7} $ \\ 
+       \hline
+        $ \left(\left\{1, 2 \right\}, \left\{1, 2\right\} \right) $ & $ -1.398 $ & $ 84 $ & --- \\ \hline
+        $ (\left\{1, 2 \right\}, \left\{1, 1\right\}^{2}) $ & $ -1.416 $ & $ 203 $ & --- \\
+        $ \left(\left\{1, 1 \right\}, \left\{1, 2\right\}, \left\{1, 1 \right\} \right) $ & $ -1.417 $ & $ 253 $ & --- \\ 
+        $ (\left\{1, 1 \right\}^{2}, \,  \left\{1, 2\right\}) $ & $ -1.417 $ & $ 73 $ & --- \\
+        \hline
+        $ (\left\{1, 1\right\}^{4}) $ & $ -1.446 $ & $ 300 $ & $ \sim 10^{-5} $ \\ \hline
+        $ \left(\left\{2, 2 \right\} \right) $ & $ -1.447 $ & $ 123 $ & --- \\ \hline 
+        $ \left(\left\{1, 2\right\}, \left\{2, 1\right\} \right) $ & $ -1.456 $ & $ 128 $ & --- \\
+        $ \left(\left\{2, 1 \right\},  \left\{1, 2\right\} \right) $ & $ -1.457 $ & $ 110 $ & ---\\
+        \hline
+        $ \left( \left\{1, 1\right\}^{2}, \,  \left\{2, 1\right\} \right) $ & $ -1.491 $ & $ 300 $ & $ \sim 10^{-5} $ \\
+        $ \left(\left\{1, 1\right\}, \left\{2, 1\right\}, \left\{1, 1\right\} \right) $ & $ -1.493 $ & $ 181 $ & --- \\
+        $ (\left\{2, 1\right\},  \left\{1, 1\right\}^{2}) $ & $ -1.496 $  & $ 300 $ & $ \sim 10^{-6} $ \\ 
+        \hline
+        $ \left(\left\{2, 1\right\},  \left\{2, 1\right\} \right) $ & $ -1.559 $ & $ 148 $ & --- \\ \hline
+        $ \left(\left\{1, 1\right\}, \left\{3, 1\right\}  \right) $ & $ -1.584 $ & $ 266 $ & --- \\
+        $ \left(\left\{3, 1 \right\}, \left\{1, 1 \right\} \right) $ & $ -1.585 $ & $ 123 $ & --- \\ \hline
+        $ \left(\left\{4, 1 \right\} \right) $ & $ -1.825 $ & $ 126 $ & --- \\ \hline
+    \end{tabular}
+    \caption{Structures exploration results for the synthetic data of $ S_{\text{train}} = S_{\text{test}} = 100 $ chains with $ N = 200 $ measurements generated by the free open dynamics structure $ \nu_{\mathbb{E}} = \left(\left\{1, \, 4\right\} \right) $. We consider all possible options for $ \nu $: from unitary evolution $ \left\{4, 1\right\} $ up to free open dynamics $ \left\{1, 4 \right\} $.  Best of 3 runs for random initial parameters values is chosen for all of the experiments; functional value for the test chains $ \mathbf{E}_{\text{test}} $ and used generative parameters $ \lambda_{\nu_{\mathbf{E}}} $ and hyperparameters $ \nu_{\mathbf{E}} $ is $ F_{\mathbf{E}} / N  = -1.373 $; total epochs number for each experiment is $ \mathcal{T} = 300 $. To verify convergence, the epoch $ \mathcal{T}_{\text{best}} $ at which the highest value of the testing objective functional has been reached is provided for each model, as well as the test functional absolute change $ \Delta_{\mathcal{T}} F / N $ at the final epoch for the models with $ \mathcal{T}_{\text{best}} \geqslant 0.95 \mathcal{T} $. As expected for the considered data, order of the structures formed by the obtained functional values completely follows the embedding structure \ref{diag:embedn4}, while the structures identical up to permutations of the pairs $ \left\{n_{k}^{\mathcal{N}}, \, m_{k}^{\mathcal{N}} \right\}$ form clusters with almost the same functional values.}
+    \label{tab:res1A}
+\end{table}
+
+
+
+ It is reasonable to expect the hierarchy to have a noticeable effect on the relative performance of the models, as more complex models often perform at least as well as (and often better than) simpler ones. This can be observed in the experiments, which results are presented in Table \ref{tab:res1A}. In this table and throughout the rest of the tables, we denote $ F(\nu, \lambda_{\nu}, \mathbf{E}_{\text{test}})/N $ as $ F/N $ and, similarly, $ F(\nu_{\mathbf{E}}, \lambda_{\nu_{\mathbf{E}}}, \mathbf{E}_{\text{test}})/N $ as $ F_{\mathbf{E}}/N $ .
+For this case, we consider data corresponding to the most general open Markovian dynamics described by equations \eqref{eq:semigroupaffectingrho}--\eqref{eq:GKSLgenerator}, so the algebra $ \nu_{\mathbf{E}} = \left\{1, 4\right\} $ has been used as the structure for data $ \mathbf{E} $ generation. The set of hyperparameters $ \nu $, ordered by the value of the functional, exactly corresponds to the hierarchy of embeddings: if the algebra of the first model is embedded into the algebra of the second, then the resulting value of the test objective functional $ F $ for the first model exceeds that of the second. For example, consider the structures $ \left(\left\{2,1\right\},\left\{2,1\right\}\right) $ and $ \left(\left\{2,2\right\}\right) $. 
+The corresponding decoherence-free algebra of the second structure is embedded in that of the first, since the criterion \eqref{eq:block-dimension-condition}--\eqref{eq:multiplicity-condition} is satisfied for the integer matrix $ a^T=\begin{pmatrix}1 & 1\end{pmatrix} $. This embedding can be also seen from the right branch of the diagram in Figure \ref{diag:embedn4}.  Consequently, the class of GKSL generators compatible with $ \left(\left\{2,2\right\}\right) $ contains the class compatible with $ \left(\left\{2,1\right\}, \left\{2,1\right\}\right)$, and therefore its final value of $ F $ is no smaller. 
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=\linewidth]{article_plot_type1.pdf}
+\caption{Dynamics of the functional values on the test dataset for the models considered in the the numerical experiments from Table \ref{tab:res1A}. Each cluster of the models is presented with one model. Plots are shown up to the best epoch. Best achieved objective values are marked with the crosses at the final epoch.}
+\label{fig:N4}
+\end{figure}
+
+
+However, an important note is that this property strongly depends on the data and is not necessarily guaranteed to hold. In the previous series of experiments, all considered models are no more complex than the one used to generate the data. In contrast, the following experiments are carried out for simpler types of the dynamics, namely those which are related to the structures $ \nu_{\mathbf{E}} = (\left\{2,2 \right\}) $ (Table \ref{tab:res1B}) and $ \nu_{\mathbf{E}} = (\left\{1, 2 \right\},  \left\{1, 1 \right\}, \, \left\{1, 1 \right\})$ (Table \ref{tab:res1C}). The obtained results show that the specified property continues to hold only for models that are higher in the hierarchy (i.e. simpler models) than the one used for the data generation. At the same time, more complex models do not maintain the hierarchy order and underperform compared to the ground-truth model or even some other simpler models. For instance, note that, for both cases, models with the structure $ \nu = (\left\{1, 2 \right\}, \left\{1, 2\right\}) $ yield better results than models with $ \nu = (\left\{1, 4 \right\}) $, and all of them perform worse in comparison with $ \nu = \nu_{\mathbf{E}} $ models.
+
+This phenomenon can be explained by the following idea: when the complexity of a model exceeds the complexity of  the dataset (as, in our examples, considerably more parameters are used to be trained by the dataset than to generate it), the landscape of the optimization problem may turn out to have more traps and suboptimal local minimums. As a result, for datasets of relatively low complexity, an excessively sophisticated model may tend to perform worse than a simpler one. This is a crucial fact for identifying the underlying structure when working with some experimental data, not necessarily related to a generator $ \mathcal{L} $ of this specific structure. If the models order ranked according to the values of the test functional $ F $ violates the order determined  by the embedding hierarchy, then the data under consideration may, to a certain approximation, correspond to a simpler underlying structure, related to the last model for which the hierarchy order is still respected. This idea largely underlies the mechanism of structure exploration.
+
+
+\begin{table}[h!]
+    \centering
+    \begin{tabular}{|c|c|c|c|}
+        \hline
+        $ \nu $ & $ F/N $ & $ \mathcal{T}_{\text{best}} $  &  $ \Delta_{\mathcal{T}} F / N $   \\ \hline
+        $ \bm{\left(\left\{2, 2 \right\} \right)}$ & $ -1.288 $ & $ 300 $ & $ \sim 10^{-8}$ \\ \hline
+        $ \left(\left\{1, 2 \right\}, \left\{1, 2\right\} \right) $ & $ -1.339 $ & $ 300 $ & $ \sim 10^{-8}$  \\ \hline
+        $ (\left\{1, 2 \right\}, \left\{1, 1\right\}^{2}) $ & $ -1.342 $ & $ 300 $ & $ \sim 10^{-6}$ \\
+        \hline
+        $ \left(\left\{1, 4 \right\} \right) $ & $ -1.364 $ & $ 57 $ & --- \\ \hline 
+        $ \left(\left\{1, 3 \right\}, \left\{1, 1\right\} \right) $ & $ -1.367 $ & $ 244 $ & --- \\ \hline
+        $ \left(\left\{2, 1 \right\},  \left\{1, 2\right\} \right) $ & $ -1.371 $ & $ 300 $ & $ \sim 10^{-6}$ \\ \hline
+        $ ( \left\{1, 1\right\}^{4} ) $ & $ -1.373 $ & $ 300 $ & $ \sim 10^{-6} $ \\ \hline
+        $ ( \left\{2, 1\right\},  \left\{1, 1\right\}^{2}) $ & $ -1.377 $ & $ 300 $ & $ \sim 10^{-5} $ \\ \hline 
+        $ \bm{\left(\left\{2, 1\right\},  \left\{2, 1\right\} \right)} $ & $ -1.402 $ & $ 300 $ & $ \sim 10^{-5} $ \\ \hline
+        $ \bm{\left(\left\{3, 1 \right\}, \left\{1, 1 \right\} \right)} $ & $ -1.491 $ & $ 168 $ & --- \\ \hline
+        $ \bm{\left(\left\{4, 1 \right\} \right)} $ & $ -1.653 $ & $ 249 $ & --- \\ \hline
+    \end{tabular}
+    \caption{Results of the experiments similar to those presented in Table \ref{tab:res1A} for the data generated with the $ \nu_{\mathbf{E}} = (\left\{2, 2 \right\}) $ setup. All runs settings are identical to what have been used previously, $ F_{\mathbf{E}} / N = -1.288 $. For each class of models that are equal up to permutations of the $ \left\{n_{k}, \, m_{k} \right\}$ pairs, only one structure is considered. The results for the structures (in bold) that are not lower in the embedding hierarchy than the one used to generate the data are consistent with this hierarchy, whereas this property does not hold for more complex models.}
+    \label{tab:res1B}
+\end{table}
+
+
+\begin{table}[h!]
+    \centering
+    \begin{tabular}{|c|c|c|c|}
+        \hline
+        $ \nu $ & $ F/N $ & $ \mathcal{T}_{\text{best}} $ &  $ \Delta_{\mathcal{T}} F / N $ \\ \hline
+        $ \bm{(\left\{1, 2 \right\}, \left\{1, 1\right\}^{2})} $ & $ -1.345 $ & $ 142 $ & --- \\
+        \hline
+        $ \left(\left\{1, 2 \right\}, \left\{1, 2\right\} \right) $ & $ -1.365 $ & $ 300 $ & $ \sim 10^{-7} $  \\ \hline
+        $ \left(\left\{1, 3 \right\}, \left\{1, 1\right\} \right) $ & $ -1.367 $ & $ 84 $ & --- \\ \hline
+        $ \bm{( \left\{1, 1\right\}^{4} )} $ & $ -1.369 $ & $ 282 $ & $ \sim 10^{-6} $ \\ \hline 
+        $ \bm{\left(\left\{2, 1 \right\},  \left\{1, 2\right\} \right)} $ & $ -1.372 $ & $ 300 $ & $ \sim 10^{-5} $ \\ \hline
+        $ \left(\left\{1, 4 \right\} \right) $ & $ -1.386 $ & $ 46 $ & --- \\ \hline 
+        $ \bm{( \left\{2, 1\right\},  \left\{1, 1\right\}^{2})} $ & $ -1.396 $ & $ 30 $ & $ \sim 10^{-6} $ \\ \hline
+        $ \left(\left\{2, 2 \right\} \right) $ & $ -1.414 $ & $ 300 $ & $ \sim 10^{-6} $ \\ \hline
+        $ \bm{\left(\left\{2, 1\right\},  \left\{2, 1\right\} \right)} $ & $ -1.458 $ & $ 146 $ & --- \\ \hline
+        $ \bm{\left(\left\{3, 1 \right\}, \left\{1, 1 \right\} \right)} $ & $ -1.497 $ & $ 267 $ & --- \\ \hline
+        $ \bm{\left(\left\{4, 1 \right\} \right)} $ & $ -1.715 $ & $ 253 $ & --- \\ \hline
+    \end{tabular}
+    \caption{Results of the analogous to Table \ref{tab:res1A} testing runs for $ \nu_{\mathbf{E}} = (\left\{1, 2 \right\}, \left\{1, 1 \right\},  \left\{1, 1\right\})$. $ F_{\mathbf{E}} / N = -1.345 $. The same hierarchy pattern as in Table \ref{tab:res1B} is met for current $ \nu_{\mathbf{E}} $: the "correct" order holds only up to the structure by which the data has been generated, but no further.}
+    \label{tab:res1C}
+\end{table}
+
+
+Choosing a simpler structure is also reasonable in situations when several models of different complexity produce approximately equal results, even if the correct hierarchical order is preserved. In this case, the consistency of the results indicates that the more complex models have not stuck in local minima or other traps and have also converged to optimal values. More generally, the smaller the gap between the simple and the complex models, the more reasonable it is to choose the simpler structure. A situation such as the one described in the previous paragraph can be referred to as the most clear indicator of presence of a specific structure in the data.
+
+
+
+
+One more series of numerical tests explored whether it is possible to find the correct structure for higher-dimensional problems among several significantly different alternatives. This means that none of the considered optional structures $ \nu $ is an embedding of another in the above-mentioned sense (in other words, these structures are pairwise not on the same branch of the embedding hierarchy). Specifically, we consider three datasets of $ n = 6 $, generated with $ \nu_{\mathbf{E}} = \left(\left\{2, \, 3\right\}\right), \, \left(\left\{3, \, 2\right\}\right) $ and $ \left(\left\{1, \, 5\right\}, \, \left\{1, \, 1\right\}\right) $. For the models being trained, the same true options $ \nu $ are considered. 
+
+
+
+\begin{table}[h!]
+    \centering
+    \begin{tabular}{|c|c|c|c|c|c|}
+        \hline
+    $ \nu_{\mathbf{E}}$ & $ F_{\mathbf{E}}/N$ & $ \nu $ & $ F/N  $ & $ \mathcal{T}_{\text{best}} $ & $  \Delta_{\mathcal{T}} F / N $ \\
+    \hline
+
+    \multirow{3}{*}{ $ \left(\left\{2,3 \right\}\right) $} & \multirow{3}{*}{ $ -1.749 $ } & $ \left(\left\{2, 3 \right\}\right) $ & $ -1.750 $ & $ 500 $ & $ \sim 10^{-8} $ \\ \cline{3-6}
+    & & $ \left(\left\{1, 5 \right\}, \left\{1, 1 \right\}\right) $   & $ -1.790 $ & $ 115 $ &  --- \\  \cline{3-6}
+    & & $ \left(\left\{3, 2 \right\}\right) $  & $ -1.826 $ &  $ 428 $ & --- \\
+    \hline
+
+    \multirow{3}{*}{$ \left(\left\{3, 2 \right\}\right)$} & \multirow{3}{*}{$ -1.688 $} & $ \left(\left\{3, 2 \right\}\right) $ & $ -1.689 $ & $ 500 $ & $ \sim 10^{-5} $ \\ \cline{3-6}
+    
+    & & $ \left(\left\{2, 3 \right\}\right) $ & $ -1.769 $ & $ 316 $ & --- \\ \cline{3-6}
+    & & $ \left(\left\{1, 5 \right\}, \left\{1, 1 \right\}\right) $ & $ -1.780 $ & $ 130 $ & --- \\ 
+    \hline
+    & \multirow{3}{*}{ $ -1.779 $ } &  $ \left(\left\{1, 5 \right\}, \left\{1, 1 \right\}\right) $ & $ -1.779 $ & $ 206 $ & --- \\ \cline{3-6}
+    $ (\left\{1, 5 \right\}, $ & & $ \left(\left\{2, 3 \right\}\right) $ & $ -1.819 $ & $ 252 $ & --- \\ \cline{3-6}
+     $ \left\{1, 1 \right\}) $ & &  $ \left(\left\{3, 2 \right\}\right) $ & $ -1.870 $ & $ 334 $ & --- \\
+    \hline
+    
+    \end{tabular}
+    \caption{Results of the experiments on "guessing" the structure via several relatively embedding-free options for the corresponding datasets $ \mathbf{E} $ with $ n = 6 $, $ S_{\text{train}} = S_{\text{test}} = 100 $, $ N = 200 $. The format of Tables \ref{tab:res1A}-\ref{tab:res1C} is followed, with adding information on the data original structure $ \nu_{\mathbf{E}} $ and functional $ F_{\mathbf{E}}/N$. Total epochs number is $\mathcal{T} = 500 $, best of 3 runs is chosen. All the structures are correctly identified.}
+    \label{tab:res2}
+\end{table}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=\linewidth]{article_plot_type2.pdf}
+    \caption{Test functional evolutions for the structure investigation experiments from Table \ref{tab:res2}: (A) for $ \nu_{\mathbf{E}} = (\left\{2, \, 3\right\}) $ data; (B) $ \nu_{\mathbf{E}} = (\left\{3, \, 2\right\}) $ data; (C) $ \nu_{\mathbf{E}} = (\left\{1, \, 5\right\}, \left\{1, \, 1\right\} )$ data; same hyperparameters $ \nu $ are used for the trained models, and the correct structures are successfully found.} 
+    \label{fig:N6}
+\end{figure} 
+
+In all cases, the models with the correct structures achieved, up to a small numerical error, likelihood values corresponding to those recorded for $\lambda_{\mathbf{E}}$ and significantly outperformed models with other structures $ \nu $. Results of these tests are presented in Table~\ref{tab:res2} and Figure~\ref{fig:N6}. The described outcomes of these experiments validate the correctness of our structure-detection machine learning approach and its applied implementation.
+
+\subsection{Repetitive measurement -- preparation tradeoff}\label{subsec:numberlength}
+
+In this subsection we show that the proposed method demonstrates robust performance with respect to variations in the training data structure. Specifically, we discuss the tradeoff between the data chain length $ N_{\text{train}} $ and the number of measurement chains $ S_{\text{train}} $ in the training dataset $ \mathbf{E}_{\text{train}}$.
+
+From a  physical perspective,  the setups with fixed $N_{\text{train}} S_{\text{train}}$ but different values of $N_{\text{train}}$ and $S_{\text{train}}$ are essentially different. At the beginning of each measurement chain, the system must be prepared in a given initial state; thus, $S_{\text{train}}$ represents the number of such state preparations. A large $N_{\text{train}}$ corresponds to a passive regime of experimental interrogation, where one monitors the system dynamics without intervention. In contrast, a large $S_{\text{train}}$ corresponds to an active regime, where the system state is frequently reset by external interactions or even reinitialized as a new instance.
+
+
+In machine learning terms, this topic is important since the balance between these two properties of the data. Suppose the total number of measurements $ N_\text{train} S_\text{train} $ is fixed. In that case, training with a larger number of shorter chains might be considerably more effective computationally, since they can be processed jointly in a batch-based way (which works significantly faster when performing computations on GPU). However, it is essential to verify whether it does not lead to loss of training robustness or degradation of the objective functional value.
+
+A number of experimental runs has been conducted to address the problem of $ N_{\text{train}} $ and $ S_{\text{train}} $ tradeoff, their results are presented in Table \ref{tab:res4}. 
+They demonstrate that for the same total number of measurements $ N_{\text{train}} S_{\text{train}} $ no significant difference is observed in the final value of the objective functional for the considered data. From these runs, it can be concluded that, given a sufficiently large total number of measurements, the tradeoff between data chains length and quantity does not affect the amount of information contained in the analyzed data, allowing the model to be trained to approximately the same test objective values. 
+
+
+\begin{table}[h!]
+    \centering
+    \begin{tabular}{|c|c|c|c|c|}
+        \hline
+        $ N_{\text{train}} $ & $ S_{\text{train}} $ & $ F/N $ & $ \mathcal{T}_{\text{best}} $ & $  \Delta_{\mathcal{T}} F / N $ \\ \hline
+         10 & 6000 & $ -1.3461 $ & $ 164	$ & --- \\ \hline
+         20 & 3000 & $ -1.3461 $ & $ 700 $ & $ \sim 10^{-9} $ \\ \hline
+         30 & 2000 & $ -1.3459 $ & $ 29 $ & --- \\ \hline
+         40 & 1500 & $ -1.3461 $ & $ 54 $ & --- \\ \hline
+         50 & 1200 & $ -1.3460 $ & $ 59 $ & --- \\ \hline
+         100 & 600 & $ -1.3460 $ & $ 69 $ & --- \\ \hline
+         200 & 300 & $ -1.3458 $ & $ 700 $ & $ \sim 10^{-7} $ \\ \hline
+         300 & 200 & $ -1.3459 $ & $ 112 $ & ---  \\ \hline
+         400 & 150 & $ -1.3459 $ & $ 700 $ & $ \sim 10^{-9} $ \\ \hline
+         500 & 120 & $ -1.3459 $ & $ 273 $ & --- \\ \hline
+    \end{tabular}
+    \caption{Results of experiments on exploring the tradeoff between the length of training data chains $ N_{\text{train}} $ and their quantity $ S_{\text{train}} $. We consider various combinations of these settings with the invariant $ N_{\text{train}}S_{\text{train}} = 6 \cdot 10^{4} $ of total training measurements for the $ \nu_\mathbf{E} = (\left\{1, 2 \right\}, \left\{1, 2 \right\}) $ structure. Epochs number is $ \mathcal{T} = 700 $. As a testing dataset we use independent $ S_{\text{test}} = 100 $ measurement chains of $ N_{\text{test}} = 500 $ length, $ F_{\mathbf{E}} / N = -1.3458 $. Experiments indicate no considerable difference between choosing long or short chains in terms of the objective functional value if maintaining the same number of measurements.}
+    \label{tab:res4}
+\end{table}
+
+
+
+\subsection{Inferring effective physics from restricted observations} \label{subsec:inferring}
+
+
+
+
+
+In this subsection we show that the proposed method is effective for constructing reduced models of dynamics from restricted observational data.
+
+A natural and essential question is what constraints the structure of the algebra of observables $ \mathcal{A} $ imposes on data. Algebra $ \mathcal{A} $ serves as a "bottleneck" that connects the internal structure of the system with the information that is encoded in the measurements data we have access to. In the carried out experiments, we focus on investigating the effect of structural degradation of $ \mathcal{A} $ as the value of $ n_{0} $ increases. Specifically, we have taken into consideration measurements for the structures $ ( \{n_{1}^{\mathcal{A}}, \, m_{1}^{\mathcal{A}} \}) $ with $ n = n_{0}^{\mathcal{A}} + n_{1}^{\mathcal{A}} m_{1}^{\mathcal{A}} $ and $ m_{1}^{\mathcal{A}} = 1 $.  This algebra fits the physical setup described below Eq.~\eqref{eq:restrAlgebra} and naturally arises, e.g., in spectroscopy \cite{cho2009two}, in cases where only part of the energy levels can be excited by the external field. Moreover, this algebra models limited access to experimental observations in the most drastic way, which is why we have chosen it for our experiments.
+
+We have conducted two distinct series of experiments. In each series, models have been trained on two families of datasets ($ n = 5 $): for the free open GKSL dynamics $ \nu_{\mathbf{E}} = \left(\{1, 5\}\right) $ and dynamics with the substantially large decoherence-free algebra $  \nu_{\mathbf{E}} = \left(\{2, 2\}, \{1, 1\}\right) $. For both series, training datasets are considered for previously introduced types of algebra $ \mathcal{A} $. In the first series though, test datasets $ \mathbf{E}_{\text{test}} $ remain corresponding to the value $ n_{0} = 0 $ (Table \ref{tab:res3a}), while in the second series they follow the same $ \mathcal{A} $ structures as for the $ \mathbf{E}_{\text{train}}$ (Table \ref{tab:res3b}). This approach provides an opportunity to investigate from two different perspectives how the training proceeds: from the standpoint of the most general information about the system, and from the standpoint of only that dynamic information which is available to us under the given observation constraints.   
+
+
+Results presented in Tables~\ref{tab:res3a} and \ref{tab:res3b} clearly show that restricted access to experimental observations can lead to simplified models of the dynamics that describe all observations under such restrictions quite well. However, such restricted data provide insufficient information to predict measurement outcomes for general observables beyond those that satisfy these restrictions. This, can be important for modelling the reconstructions of the intramolecular interactions based on spectroscopic data and similar problems. On the one hand, it should be emphasized that the reconstruction yields an effective model adapted to the given restricted data. On the other hand, if one is interested in such an effective model, it may be significantly simpler than the full dynamical model required to predict arbitrary measuremnets.
+
+
+
+\begin{table}[h!]
+    \centering
+    \begin{tabular}{|c|c|c|c|c|c|c|}
+        \hline
+        $ \nu_{\mathbf{E}}, \, \nu $ & $ F_{\mathbf{E}}/N $ & $ n_{0}^{\mathcal{A}} $ & $ \left( \left\{n_{1}^{\mathcal{A}}, \, m_{1}^{\mathcal{A}} \right\} \right) $ & $ F/N $ & $ \mathcal{T}_{\text{best}} $ &  $ \Delta_{\mathcal{T}} F / N $ \\ \hline
+        \multirow{4}{*}{$\left(\left\{1, 5\right\} \right)$}& \multirow{4}{*}{$ -1.607 $} & 0 & $ \left(\left\{5, 1\right\}\right) $ & $ -1.607 $ & $ 74 $ & --- \\ \cline{3-7}
+        & & 1 & $ \left(\left\{4, 1\right\}\right) $ & $ -1.612 $ & $ 3 $ & --- \\ \cline{3-7}
+        & & 2 & $ \left(\left\{3, 1\right\}\right) $ & $ -1.612 $ & $ 2 $ & --- \\ \cline{3-7}
+        & & 3 & $ \left(\left\{2, 1\right\}\right) $ & $ -1.612 $ & $ 1 $ & --- \\ \hline
+        & \multirow{4}{*}{$ -1.533 $} & 0 & $ \left(\left\{5, 1\right\}\right) $ & $ -1.536 $ & $ 400 $ & $ \sim 10^{-5} $ \\ \cline{3-7}
+        $(\left\{2, 2\right\}, $ & & 1 & $ \left(\left\{4, 1\right\}\right) $ & $ -1.681 $ & $ 14 $ & --- \\ \cline{3-7}
+        $ \left\{1, 1\right\}) $ & & 2 & $ \left(\left\{3, 1\right\}\right) $ & $ -1.681 $ & $ 149 $ & --- \\ \cline{3-7}
+        & & 3 & $ \left(\left\{2, 1\right\}\right) $ & $ -1.684 $ & $ 283 $ & --- \\ \hline
+    \end{tabular}
+    \caption{Experimental results for training models on data $ E_{\text{train} } $ gained by using the $*$-matrix algebras $ \mathcal{A} $ of observables with various $ n_{0}$, complemented to $ n = 5 $ by normal block of $ \left\{n_{1}, \, m_{1} \right\} $ having $ m_{1} = 1 $. Datasets with two different $ \nu_{\mathbf{E}} $ are considered. For this runs, $ E_{\text{test}} $ is taken for $ n_{0} = 0 $ case and considered all the same for all the experiments in order to assess training degradation when moving to more degenerate data. The results drop drastically when using to $ n > 0 $: the models start to demonstrate significantly weaker training performance. Total epochs number is $ \mathcal{T} = 400 $.} 
+    \label{tab:res3a}
+\end{table}
+
+\begin{table}[h!]
+    \centering
+    \begin{tabular}{|c|c|c|c|c|c|c|}
+        \hline
+        $ \nu_{\mathbf{E}}, \, \nu $ & $ n_{0}^{\mathcal{A}} $ & $ \left( \left\{n_{1}^{\mathcal{A}}, \, m_{1}^{\mathcal{A}} \right\} \right) $ & $ F_{\mathbf{E}}/N $ & $ F/N $ & $ \mathcal{T}_{\text{best}} $ &  $ \Delta_{\mathcal{T}} F / N $  \\ \hline
+        \multirow{4}{*}{$\left(\left\{1, 5\right\} \right)$}& 0 & $ \left(\left\{5, 1\right\}\right) $ & $ -1.607 $ & $ -1.607 $ & $ 74 $ & --- \\ \cline{2-7}
+        & 1 & $ \left(\left\{4, 1\right\}\right) $ & $ -1.629 $ & $ -1.384 $ & $ 400 $ & $ \sim 10^{-6}$ \\ \cline{2-7}
+        & 2 & $ \left(\left\{3, 1\right\}\right) $ & $ -1.596 $ & $ -1.097 $ & $ 400 $ & $ \sim 10^{-6} $ \\ \cline{2-7}
+        & 3 & $ \left(\left\{2, 1\right\}\right) $ & $ -1.593 $ & $ -0.692 $ & $ 400 $ & $ \sim 10^{-7}$\\ \hline
+        & 0 & $ \left(\left\{5, 1\right\}\right) $ & $ -1.533 $ & $ -1.536 $ & $ 400 $ & $ \sim 10^{-5} $ \\ \cline{2-7}
+        $ (\left\{2, 2\right\}, $ & 1 & $ \left(\left\{4, 1\right\}\right) $ & $ -1.577 $ & $ -1.427 $ & $ 400 $ & $ \sim 10^{-5} $ \\ \cline{2-7}
+        $ \left\{1, 1\right\}) $  & 2 & $ \left(\left\{3, 1\right\}\right) $ & $ -1.578 $ & $ -1.098 $ & $ 400 $ & $ \sim 10^{-7} $\\ \cline{2-7}
+        & 3 & $ \left(\left\{2, 1\right\}\right) $ & $ -1.542 $ & $ -0.677 $ & $ 291 $ & --- \\ \hline
+    \end{tabular}
+    \caption{Results of the analogues of the numerical runs from Table \ref{tab:res3a} on the $ \mathbf{E}_{\text{test}} $ dataset, generated for the same observable algebra structure as $ \mathbf{E}_{\text{train}} $. The values of the functional drop significantly as $ n_{0} $ increases and do not match the values for the true Hamiltonians and Lindbladians of the system on the considered test chains. It reveals a measurement-induced “bottle neck” effect: due to the loss of information in the data caused by the degradation of the observable algebra $ \mathcal{A} $, the models learn a more primitive dynamics actually encoded in the data rather than the true dynamics of the system. Total epochs number is $ \mathcal{T} =  400 $.}  
+    \label{tab:res3b}
+\end{table}
+
+
+\subsection{Genuinely hidden structures in waveguide quantum electrodynamics}\label{subsec:physmodel}
+
+In this subsection we demonstrate that the proposed method can reveal genuinely hidden algebraic structures in physically relevant models. We consider the waveguide quantum electrodynamics model with parametric gain from the work~\cite{karnieli2025decoherence}. 
+Namely, an array  of two-level emitters coupled to $\chi^{(2)}$  nonlinear waveguide with coupling strength $\gamma>0$, the total   squeeze parameter $r \in \mathbb{R}$ and squeezing phase $\theta \in [0, 2 \pi)$. 
+
+In~\cite{karnieli2025decoherence}, it was shown that this model exhibits approximate (for small $r$) decoherence-free subspaces for $\geqslant 4$ atoms. According to~\cite{deschamps2016structure}, this implies the existence of a decoherence-free algebra with some of the multiplicities $m_j$ equal to one. Therefore, it is natural to analyze the structure of this decoherence-free algebra numerically. But what is more important by our approach we can try to find the analogous structures for $3$ atoms, when this model is considered to be completely dissipative. So we focus on three atom case, because for this case the  decoherence-free type structure is genuinely hidden in this sense.
+
+The Hamiltonian and Lindblad operators of this model are given by
+\begin{equation}
+\begin{split}
+    &H=\frac{\gamma}{2} \sum_{i, j=1}^3 \sinh \!\left(\frac{r|i-j|}{2}\right)
+\!\left(e^{-i \theta} \sigma_{+, j} \sigma_{+, i}+e^{i \theta} \sigma_{-, j} \sigma_{-, i}\right), \\
+    &L_s=\sqrt{\gamma} \sum_{j=1}^3\!\left(\cosh r_{s, j} \sigma_{-, j}-i e^{-i \theta} \sinh r_{s, j} \sigma_{+, j}\right), \\
+\end{split}
+\end{equation}
+where  
+\begin{equation}
+r_{\rightarrow, j}=r\frac{j-1}{2}, \qquad  r_{\leftarrow, j}=r\frac{3-j}{2}.
+\end{equation}
+
+
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=0.95\linewidth]{article_diag2.pdf}
+\caption{The embedding hierarchy of decoherence-free algebra structures presented in Table~\ref{tab:res5} for the three-qubit model. Each node corresponds to a structure $\nu$, and arrows indicate embeddings between the corresponding algebras. The structures are arranged from simpler (top) to more complex (bottom) models in terms of the associated class of GKSL generators. The length of an arrow reflects the number of intermediate structures in the hierarchy that are not explicitly shown here.}
+\label{diag:embedn8}
+\end{figure} 
+
+\begin{table}[h!]
+    \centering
+    \begin{tabular}{|c|c|c|c|c|}
+        \hline
+        $ \nu $ & $ F / N $ & Gap & $ \mathcal{T}_{\text{best}} $ &  $ \Delta_{\mathcal{T}} F / N $ \\ \hline
+        $ ( \left\{1, 8\right\}) $ & $ -2.056 $ & --- & $ 72 $ & --- \\ \hline
+        $ ( \left\{1, 4\right\}^{2}) $ & $ -2.061 $ & $ 0.005 $ & $ 241 $ & --- \\ \hline
+        $ ( \left\{1, 2\right\}^{4}) $ & $ -2.063 $ & $ 0.002 $ & $ 1490 $ & $ \sim 10^{-6} $  \\ \hline
+        $ ( \left\{1, 4\right\}, \left\{1, 1\right\}^{4}) $ & $ -2.069 $ & $ 0.008 $ & $ 287 $ & ---  \\ \hline
+        $ ( \left\{1, 2\right\}, \left\{1, 1\right\}^{6}) $ & $ -2.078 $ & $ 0.009/0.015 $ & $ 910 $ & ---  \\ \hline
+        $ (\left\{1, 1\right\}^{8}) $ & $ -2.084 $ & $ 0.006 $ & $ 977 $ & --- \\ \hline
+        $ ( \left\{2, 1\right\}, \left\{1, 1\right\}^{6}) $ & $ -2.099 $ & $ 0.015 $ & $ 1208 $ & ---  \\ \hline
+        $ \bf{( \left\{2, 1\right\}^{4})} $ & $ -2.137 $ & $ 0.038 $ & $ 980 $ & ---  \\ \hline
+        $ ( \left\{4, 1\right\}, \left\{1, 1\right\}^{4}) $ & $ -2.160 $ & $ 0.061 $ & $ 1405 $ & ---  \\ \hline
+        $ \bf{( \left\{4, 1\right\}^{2})} $ & $ -2.249 $ & $ 0.088 / 0.112 $ & $ 781 $ & ---  \\ \hline
+        $ \bf{( \left\{8, 1\right\})}  $ & $ -2.529 $ & $ 0.280 $ & $ 176 $ & --- \\ \hline
+    \end{tabular}
+    \caption{Training results for the considered three-qubit model ($ n = 8 $). We explore various $ \nu $ structures presented in Figure \ref{diag:embedn8} for the dataset $ \mathbf{E} $ with $ F_{\mathbf{E}} / N =  -2.033 $, $ S_{\text{train}} = S_{test} = 100 $, $ N_{\text{train}} S_{\text{train}} = 10^{4} $. The rows of the table are ordered in accordance with the hierarchy and the value of the test functional $ F/N $. The “Gap” column of the table contains information on how much the objective functional value for the given structure is lower than that for the previous one in the hierarchy. The information in the remaining columns is of same type as in the previously presented tables. Total epochs number is $ \mathcal{T} =  1500 $, best of three runs is taken. The structure highlighted in bold correspond to the main transition in the hierarchy discussed in the text and presented in Figure \ref{tab:res5}, where a noticeable change in the model performance occurs.
+    }
+    \label{tab:res5}
+\end{table}
+\begin{figure}[h!]
+\centering
+\includegraphics[width=\linewidth]{article_plot_type4.pdf}
+\caption{The bar chart of the test functional values $ F/N $ 
+ presented in Table \ref{tab:res5}. Columns which are related to structures located in different branches of the embeddings hierarchy (see Figure \ref{diag:embedn8}) are grouped together.}
+\label{fig:N8bars}
+\end{figure} 
+
+The results presented in Table~\ref{tab:res5}, together with the embedding hierarchy shown in Figure~\ref{diag:embedn8}, reveal a clear structure in the model performance. In the upper part of the hierarchy, models such as $ (\{1,8\}) $, $ (\{1,4\}^{2}) $, and $ (\{1,2\}^{4}) $ achieve the largest values of the objective functional, and transitions between these structures lead only to very small changes in $F/N$, indicating a stable performance plateau.
+
+A first noticeable degradation appears when passing to more fragmented structures, starting from $ (\{1,4\}, \{1,1\}^{4}) $ and continuing through $ (\{1,2\}, \{1,1\}^{6}) $ and $ (\{1,1\}^{8}) $. In this regime, the decrease in $F/N$ becomes systematic and more pronounced, showing that excessive fragmentation of the algebra into small blocks deteriorates the quality of the model.
+
+An even sharper transition is observed when moving to structures with nontrivial matrix blocks of type $ (\{2,1\}^{4}) $, where the objective functional drops significantly. This marks a clear separation between models that still capture the essential statistical structure of the data and those that fail to do so. Further enlargement of the blocks, as in $ (\{4,1\}^{2}) $ and $ (\{8,1\}) $, leads to an even stronger degradation.
+
+Altogether, these transitions indicate the presence of a characteristic structural scale of the effective decoherence-free algebra. The optimal models are neither fully fine-grained nor dominated by large irreducible blocks, but instead correspond to an intermediate regime with balanced block sizes. This behavior can be interpreted as a phase-transition-like phenomenon in the space of admissible model structures.
+
+
+
+\section{Conclusion}
+\label{se:conclusion}
+
+
+We have proposed a likelihood-based framework for reconstructing hidden invariant algebraic structures of Markovian open quantum dynamics from multi-time measurement data obtained under restricted observational access. The key idea is to fix the algebra of accessible observables $\mathcal{A}$ by the measurement setup and to treat the invariant algebra $\mathcal{N}$ of the total GKSL dynamics as a latent structural variable to be inferred from data. In the present work, we focused on the case when $\mathcal{N}$ is a decoherence-free subalgebra, which allows one to combine the canonical parametrization of matrix $*$-algebras with the known structural form of compatible GKSL generators.
+
+This leads to a generalized Markovian embedding scheme, extending the standard subsystem-based setting to arbitrary observable algebras. Within this scheme, multi-time projective measurement statistics define a natural likelihood functional, whose maximization makes it possible to fit both dynamical parameters and the hidden algebraic structure. In this way, the reconstruction of effective open-system dynamics becomes a structure-learning problem.
+
+The numerical results support the validity of the approach. For synthetic datasets, the method correctly identifies the generating invariant structure and reveals a clear relation between model performance and the embedding hierarchy of decoherence-free algebras. In particular, the breakdown of this hierarchy for more complex models appears to be a useful practical indicator that the data are already well described by a simpler effective structure, while further increase in model complexity mainly introduces optimization difficulties.
+
+We also found that, for a fixed total number of measurements, the balance between the length of measurement chains and their number has only a weak effect on the final likelihood values. By contrast, the structure of the accessible observable algebra $\mathcal{A}$ plays a crucial role. Restricted observational access may significantly reduce the information contained in the data and prevent reconstruction of the full underlying generator. However, this should not be viewed solely as a limitation: the restriction imposed by $\mathcal{A}$ naturally induces an effective description of the dynamics adapted to the accessible observables. In this sense, $\mathcal{A}$ acts as an information bottleneck that not only limits, but also organizes the inferred physics, selecting those dynamical features that are operationally relevant and allowing for the emergence of simpler effective models consistent with the available data.
+
+Finally, the waveguide QED example shows that the method can detect nontrivial hidden effective structures even in situations where standard analysis does not predict exact decoherence-free sectors. In particular, for the three-emitter model, the analysis of the likelihood landscape across the embedding hierarchy reveals a high-performance plateau followed by successive degradation regimes. Models with moderately sized blocks yield nearly identical values of the objective functional, while increasing fragmentation leads to a gradual decline, and a more pronounced drop occurs for structurally incompatible block configurations; further enlargement of irreducible blocks results in an additional strong degradation. Altogether, this identifies a preferred structural scale of the effective decoherence-free algebra: both overly fine-grained decompositions and excessively large blocks degrade performance, indicating that the effective algebra exhibits a nontrivial intermediate matrix-block organization emerging directly from the data.
+
+
+Overall, the proposed approach provides a bridge between the operator-algebraic structure of quantum Markov semigroups and data-driven learning of effective physical models. It opens a route toward identifying hidden symmetry and decoherence-free patterns directly from experimentally accessible multi-time statistics. Importantly, such patterns should not be viewed merely as convenient features of a particular model representation: they often correspond to physically meaningful structures, such as emergent subsystems, conserved quantities, or collective degrees of freedom, and thus reflect elements of the underlying physical ontology revealed through the accessible observations.
+
+
+\begin{acknowledgments}
+This work was supported by the Ministry of Science and Higher Education of the Russian Federation (Grant No. 075-15-2024-529).
+\end{acknowledgments}
+
+
+\nocite{*}
+
+\bibliography{refphysrev2.bib}% Produces the bibliography via BibTeX.
+
+\end{document}
+%
+% ****** End of file apssamp.tex ******

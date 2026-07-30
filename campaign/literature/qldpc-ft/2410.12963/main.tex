@@ -1,0 +1,363 @@
+\documentclass[aps,pra, twocolumn, showpacs,amsfonts,amsmath,floatfix, superscriptaddress,10pt, nofootinbib]{revtex4-2}
+\pdfoutput=1
+\usepackage{asymptote}
+\usepackage{amsmath}
+\usepackage{mathtools}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{stmaryrd}
+\usepackage{physics}
+\usepackage{bbm}
+\usepackage[dvipsnames]{xcolor}
+\usepackage[colorlinks=true,linkcolor=teal,citecolor=Maroon,urlcolor=Maroon]{hyperref}
+\usepackage[capitalize]{cleveref}
+
+\newtheorem{definition}{Definition}
+\newtheorem{example}{Example}
+
+   
+\newcommand{\secref}[1]{Section~\hyperref[#1]{\ref*{#1}}}
+\newcommand{\appref}[1]{Appendix~\hyperref[#1]{\ref*{#1}}}
+\newcommand{\tabref}[1]{Table~\hyperref[#1]{\ref*{#1}}}
+\newcommand{\figref}[1]{Fig.~\hyperref[#1]{\ref*{#1}}}
+\newcommand{\sfigref}[2]{Fig.~\hyperref[#1]{\ref*{#1}(#2)}}
+\renewcommand{\vec}[1]{\mathbf{#1}}
+
+\DeclareMathOperator{\RANK}{rank}
+\DeclareMathOperator{\IM}{im}
+\DeclareMathOperator{\SPAN}{span}
+\DeclareMathOperator{\image}{im}
+
+\newcommand{\mv}[1]{{\color{teal}{{\bf MV} --- #1}}}
+\newcommand{\prlsection}[1]{\textit{#1.---}\hspace{+0em}}
+\newcommand{\thi}[1]{{\color{violet}{{\bf TH} --- #1}}}
+
+\begin{document}
+\title{Single-shot and measurement-based quantum error correction via fault complexes}
+
+\author{Timo Hillmann}
+\email{timo.hillmann@rwth-aachen.de}
+\affiliation{Xanadu Quantum Technologies Inc., Toronto, Ontario, M5G 2C8, Canada}
+\affiliation{Department of Microtechnology and Nanoscience (MC2), Chalmers University of Technology, SE-412 96 Gothenburg, Sweden}
+
+\author{Guillaume Dauphinais}
+\affiliation{Xanadu, Toronto, Ontario, M5G 2C8, Canada}
+
+\author{Ilan Tzitrin}
+\email{ilan@xanadu.ai}
+\affiliation{Xanadu, Toronto, Ontario, M5G 2C8, Canada}
+
+\author{Michael Vasmer}
+\affiliation{Xanadu, Toronto, Ontario, M5G 2C8, Canada}
+\affiliation{Perimeter Institute for Theoretical Physics, Waterloo, Ontario, N2L 2Y5, Canada}
+\affiliation{Institute for Quantum Computing, Waterloo, Ontario, N2L 3G1, Canada}
+
+
+\date{\today}
+
+\begin{abstract} 
+Photonics provides a viable path to a scalable fault-tolerant quantum computer. The natural framework for this platform is measurement-based quantum computation, where fault-tolerant graph states supersede traditional quantum error-correcting codes. However, the existing formalism for foliation---the construction of fault-tolerant graph states---does not reveal how certain properties, such as single-shot error correction, manifest in the measurement-based setting. We introduce the fault complex, a representation of dynamic quantum error correction protocols particularly well-suited to describe foliation. Our approach enables precise computation of fault tolerance properties of foliated codes and provides insights into circuit-based quantum computation. Analyzing the fault complex yields improved thresholds for three- and four-dimensional toric codes, a generalization of stability experiments, and the existence of single-shot lattice surgery with higher-dimensional topological codes.
+\end{abstract}
+
+\maketitle
+
+
+
+\prlsection{Introduction}
+Photonic platforms for quantum computing~\cite{bourassa_blueprint_2021, tzitrin_fault-tolerant_2021, bartolucci_fusion-based_2023, alexander2025manufacturable, walshe_linear-optical_2025, aghaee_rad_scaling_2025} are well-suited to measurement-based quantum computing (MBQC)~\cite{briegel_measurement-based_2009}.
+In this paradigm, in contrast to circuit-based quantum computation (CBQC), the central object is not a quantum error-correcting (QEC) code but a fault-tolerant graph state (FTGS). Various methods for constructing FTGS exist~\cite{raussendorf_fault-tolerant_2007,nickerson_measurement_2018,newman_generating_2020}, with the concept of foliation~\cite{bolt_foliated_2016, brown_universal_2020} offering a prescription for any Calderbank-Shor-Steane (CSS) code~\cite{steane_error_1996, calderbank_good_1996}.
+Here, we introduce the \emph{fault complex}, a representation of faults in a dynamic QEC protocol (rather than a static QEC code) formulated in the language of homology and chain complexes~\cite{bombin_homological_2007, breuckmann_quantum_2021,hastings_weight_2017, evra_decodable_2022}.
+We focus on fault complexes obtained via foliation, which we recast in the language of homology as a tensor product~\cite{tillich_quantum_2014,zeng_higher-dimensional_2019} between a CSS code and a repetition code.
+This formalism allows us to easily calculate properties like the fault distance, and also applies to CBQC where it represents repeated rounds of error correction.
+Analysis of the fault complex enables us to understand the decoding of single-shot codes in MBQC and achieve improved error thresholds for three-dimensional (3D) and 4D toric codes~\cite{dennis_topological_2002, vasmer_three-dimensional_2019, quintavalle_single-shot_2021, higgott_improved_2023}.
+Through the explicit calculation of the homology groups of the fault complex, we generalize the notion of stability experiments~\cite{gidney_stability_2022}, which in turn allows us to conclude that single-shot lattice surgery is possible in higher-dimensional topological codes.
+The fault complex provides a formal language for fault-tolerant protocols, similar to how homological descriptions serve CSS codes, laying the groundwork for future advances in fault-tolerant quantum computation.
+
+
+\prlsection{Background and Notation}
+An $[n, k, d]$ binary linear code $C$ forms a $k$-dimensional subspace within the $n$-dimensional vector space over $\mathbb{F}_2$.
+Such a code can be defined by a parity-check matrix (PCM) $H$, where the codewords are the elements of $\ker H$.
+The distance $d$ is the minimum Hamming weight of any nonzero codeword.
+We use $e_i$ to denote the $i^\text{th}$ unit vector and $[M]_j$ to denote the $j^\text{th}$ row of a matrix $M$.
+We write $\vec 0$ and $\vec 1$ for the all-zero and all-one vectors, respectively.
+
+A stabilizer code~\cite{gottesman_stabilizer_1997} is the quantum analogue of a linear code and is defined by an abelian subgroup, $\mathcal S$, of the Pauli group with $-I\notin\mathcal S$.
+The codespace is the $+1$ eigenspace of $\mathcal S$; logical operators commute with $\mathcal S$ but are not themselves in $\mathcal S$.
+The notation $\llbracket n, k, d \rrbracket$ describes a code in which the stabilizer group is generated by $m = n - k$ independent generators, which are themselves elements of the $n$-qubit Pauli group $\mathcal{P}_n$.
+The number of encoded qubits is $k$ and the distance $d$ is determined by the minimum weight non-trivial logical operator.
+A stabilizer code admitting a set of stabilizer generators that are each either $X$-type or $Z$-type operators is referred to as a CSS code~\cite{steane_error_1996, calderbank_good_1996}.
+These codes can be described by two classical binary linear codes
+with PCMs $H_X$ and $H_Z$ representing stabilizer generators as tensor products of $X$ and $I$, and $Z$ and $I$, respectively.
+Commutativity of $X$- and $Z$-type generators is expressed through the condition $H_Z^T H_X = 0$.
+Error correction proceeds via the measurement of the stabilizer generators, yielding the syndrome $s$, which is the list of stabilizer eigenvalues.
+This allows the detection and correction of Pauli errors that anticommute with stabilizer generators; a classical decoder is used to infer recovery operators given a syndrome.
+
+Here, a chain complex of length $n$ denotes a collection of $\mathbb{F}_2$-vector spaces $C_i$ and linear maps $\partial_i^{C}$ called boundary operators,
+\begin{align}
+    \mathcal{C} = \{ 0 \} \overset{\partial_{n+1}^{C}}{\longrightarrow} C_n \stackrel{\partial_n^{C}}{\longrightarrow} \dots \stackrel{\partial_2^{C}}{\longrightarrow} C_1 \stackrel{\partial_1^{C}}{\longrightarrow} C_0 \overset{\partial_0^{C}}{\longrightarrow} \{ 0 \}, 
+\end{align}
+with the composition fulfilling $\partial_i^{C} \partial_{i+1}^{C} = 0$. 
+We suppress superscripts if no distinction is necessary.
+The quotient
+$H_i(\mathcal{C}) \coloneqq \ker \partial_i / \image \partial_{i+1}$ is called the $i^\text{th}$ homology group of $\mathcal{C}$.
+Associated with $\mathcal{C}$ is also a cochain complex, with coboundary operators $\delta^{i}: C_i \rightarrow C_{i+1}$ defined as $\delta^{i} = \partial_{i+1}^T$:
+\begin{align}
+     \mathcal{C}^T = \{ 0 \} \stackrel{\delta^{-1}}{\rightarrow} C_0 \stackrel{\delta^{0}}{\rightarrow} C_1
+     \dots
+     \stackrel{\delta^{n-1}}{\rightarrow} C_n
+     \stackrel{\delta^{n}}{\rightarrow} \{ 0 \},
+\end{align}
+with cohomology groups $H^{i} \coloneqq \ker \delta^{i} / \image \delta^{i-1} $.
+
+Each length-1 chain complex describes an $[n, k, d]$ linear code with boundary map $\partial_1 = H$ from $\mathbb{F}_2^{n}$ to the space of syndromes $\mathbb{F}_2^{r}$ with $r \geq n - k$.
+Similarly, a CSS code, $\mathcal C$, can represented by a length-2 chain (sub)complex 
+\begin{equation}
+    \label{eq:CSS_chain_complex}
+    \ldots \rightarrow C_{i+1} \stackrel{\partial_{i+1}}{\longrightarrow} C_i \stackrel{\partial_{i}}{\longrightarrow} C_{i-1} \rightarrow \ldots,
+\end{equation}
+where, by convention, $\partial_{i+1} = H_Z^T$ and $\partial_{i} = H_X$, such that $\partial_{i} \partial_{i+1} = 0$ is encoded in the condition that $H_X H_Z^{T} = 0$.
+Identifying qubits with the space $C_i$, the code parameters are $n = \dim C_i$, $k = \dim H_i(\mathcal{C})$, and the logical operators are elements of the groups $H_i(\mathcal{C})$ and $H^i(\mathcal C)$, with the smallest weight element defining $d$.
+
+\begin{figure*}[!ht]
+    \centering
+    \includegraphics{figures/surface_code_hgp_foliation_alt.pdf}
+    \caption{Foliation of the surface code viewed as a fault complex.
+    \textbf{(a)} The distance-3 surface code Tanner graph with circles representing qubits, squares representing $X$ and $Z$ checks, and dashed and solid lines representing the connectivity of these checks, respectively.
+    \textbf{(b)} and \textbf{(c)} Hypergraph product of (a) with a repetition code check and bit node, respectively. This yields two types of fault locations, teal and yellow, along with primal (red) and dual (purple) detectors.
+    Dashed and solid lines indicate boundary maps of the fault complex. For simplicity, we omit out-of-plane connections.
+    \textbf{(d)} Unit cell of the fault complex obtained by stacking alternating layers of (b) and (c). 
+    A dual detector (purple) is formed by the parity of six dual fault locations (yellow). Vertical red dashed lines are omitted for clarity.
+    \textbf{(e)} Mathematical structure of the fault complex and its relation to (b)-(d): colored circles and squares represent chain complex vector spaces and lines represent boundary maps.
+    }
+    \label{fig:surface_code_foliation}
+\end{figure*}
+
+\prlsection{Motivating example}
+A common way to obtain an FTGS from a CSS code is via foliation~\cite{bolt_foliated_2016}. In this procedure, the $X$ and $Z$ Tanner graphs of the code are interpreted as alternating layers of the FTGS, and data qubits between adjacent layers are entangled with each other; see \sfigref{fig:surface_code_foliation}{a-d}. 
+The computation is then performed by a sequence of adaptive local measurements on the FTGS.
+We observe that foliation can be algebraically formulated as the tensor (or hypergraph~\cite{tillich_quantum_2014,zeng_higher-dimensional_2019}) product of a base CSS code with a repetition code~\footnote{We note that a similar approach has recently explored in the context of condensed matter physics~\cite{okuda_2024_anomaly,okuda_2024_anomaly2}}; see \cref{fig:surface_code_foliation}{e}.
+Denote the resulting complex as $\mathcal F = \mathcal C \times \mathcal R$, where $\mathcal C$ is a length-2 chain complex describing a CSS code and $\mathcal R$ is a chain complex describing a repetition code.
+The spaces of $\mathcal F$ are
+\begin{equation}
+    F_j 
+    = \bigoplus_{\ell + m = j} R_\ell \otimes C_m 
+\end{equation}
+where $R_\ell$ and $C_m$ are the $\ell^\text{th}$ and $m^\text{th}$ spaces of $\mathcal R$ and $\mathcal C$, respectively.
+The boundary operators of $\mathcal F$ are
+\begin{align}
+    \label{eq:tensor_product_boundary_maps}
+    \partial_{j} =  \left( \begin{array}{c|c}
+         \mathbbm{1}_{r}  \otimes \partial^C_{j}  & R \otimes \mathbbm{1}_{n_{j-1}^C}  \\ \hline
+         0 & \mathbbm{1}_{c}  \otimes  \partial^C_{j-1} 
+    \end{array} \right), 
+\end{align}
+where $\partial^C_j$ is the $j^\text{th}$ boundary operator of $\mathcal C$, and $R$ is the $r\times c$ PCM of the binary linear code.
+One can observe that $\partial_2$ is the bi-adjacency matrix of the (bipartite) FTGS, whereas $\partial_1$ and $\partial_3^T$ describe the detectors (or foliated stabilizers) of the FTGS.
+For example, the rows of $\partial_1$ are of the form
+$(e_\alpha \otimes [H_X]_\beta | [R]_\alpha \otimes e_\beta)$,
+with an analogous form for the columns of $\partial_{3}$.
+These are exactly the foliated stabilizers of~\cite{bolt_foliated_2016}; see \sfigref{fig:surface_code_foliation}{d}, which illustrates a dual detector.
+Each detector (row) above is triggered by a fault on one of the qubits participating in the check $[H_X]_\beta$, or by a syndrome fault in an adjacent layer. 
+
+\prlsection{Fault complexes}
+Motivated by the previous example, we define a fault complex to be a length-3 chain (sub)complex $\mathcal{F}$
+\begin{align}
+    \dots \rightarrow F_{i+2} \stackrel{\partial_{i + 2}}{\longrightarrow} F_{i+1} \stackrel{\partial_{i+1}}{\longrightarrow} F_{i} \stackrel{\partial_{i}}{\longrightarrow} F_{i-1} \rightarrow \dots,
+\end{align}
+where we define \emph{primal fault locations} to be elements of $F_{i}$ and \emph{dual fault locations} to be elements of $F_{i+1}$.
+The fault complex has $n = n_{i} + n_{i+1}$ total faults, where $n_i = \dim F_i$.
+The boundary map $\partial_{i+1}$ determines equivalent primal and dual faults.
+We define the primal and dual \emph{detector matrices} to be $D_X = \partial_{i}$ and $D_Z = \partial_{i+2}^T$, respectively.
+The syndrome of a primal fault $x \in F_{i}$ is $D_X x$ and the support of a primal detector $u \in F_{i-1}$ is $D_X^T u$, and similarly for dual faults and detectors.
+In a fault complex, there is no requirement for the commutativity of the primal and dual detector matrices.
+Instead, we have $\partial_{i} \partial_{i+1} = 0$, meaning that a primal fault that is equivalent to a dual fault has trivial (primal) syndrome, with an analogous interpretation for $\partial_{i+2}^T \partial_{i+1}^T = 0$.
+
+We refer to the elements of $H^{i}(\mathcal F)$ and $H_{i+1}(\mathcal F)$ as primal and dual \emph{logical correlations}, respectively.
+These represent the information that the fault complex is designed to protect.
+Similarly, the elements of $H_{i}(\mathcal F)$ and $H^{i+1}(\mathcal F)$ are the primal and dual \emph{logical errors}, respectively.
+These operators change the values of the logical correlations but have no syndrome and are therefore undetectable.
+Note that the number of primal logical correlations (or errors) $k_i = \dim H^{i}(\mathcal F) = \dim H_{i}(\mathcal F)$ need not equal the number of dual logical correlations (or errors) $k_{i+1} = \dim H_{i+1}(\mathcal F) = \dim H^{i+1}(\mathcal F)$.
+The primal (dual) \emph{fault distance} $d_i$ ($d_{i+1})$ of the fault complex is the weight of the minimal weight primal (dual) logical error.
+
+Recently, there have been many proposals for formalizing fault-tolerant protocols~\cite{nickerson_measurement_2018,newman_generating_2020,gidney_stim_2021,derks_designing_2024,gottesman_opportunities_2022,delfosse_spacetime_2023,bombin_fault-tolerant_2023,fu_error_2024,beverland_fault_2024,li_low-density_2025}, some of which resemble our fault complexes.
+In particular, our definition of a fault complex builds on the definition of a \emph{fault-tolerant cluster state} in~\cite{newman_generating_2020}.
+We also note that fault complexes are distinct from the \emph{fault-tolerant complexes} of~\cite{bombin_fault-tolerant_2023}, which are defined geometrically and are limited to topological codes.
+Fault complexes have an interpretation in CBQC where the faults can represent both qubit, gate, and measurement errors.
+In this interpretation, $\partial_{i+1}$ is related to the gauge group of the spacetime code; see~\cite{supp} for further discussion.
+Here, we concentrate on the interpretation of fault complexes in MBQC.
+
+
+
+
+
+\prlsection{Foliated CSS codes}
+We now return to our motivating example of the fault complex $\mathcal F = \mathcal C \times \mathcal R$, where $\mathcal C$ represents a CSS code and $\mathcal R$ represents a repetition code.
+Suppose that $R$, $H_X$, and $H_Z$ are full rank.
+From the K\"{u}nneth formula, we obtain the number of primal and dual correlations
+\begin{equation*}
+\begin{split}
+    k_i &= \dim H_0(\mathcal R) \dim H_{i}(\mathcal C) + \dim H_1(\mathcal R) \dim H_{i-1}(\mathcal C),\\
+    k_{i+1} &= \dim H_0(\mathcal R) \dim H_{i+1}(\mathcal C) + \dim H_1(\mathcal R) \dim H_{i}(\mathcal C).
+\end{split}
+\end{equation*}
+One can show~\cite{zeng_higher-dimensional_2019,supp} that the primal and dual fault distances of $\mathcal F$ are given by
+\begin{equation}
+\label{eq:fault_distance}
+\begin{split}
+    d_{i} &= \min[d_0(\mathcal{R})d_i(\mathcal{C}), d_1(\mathcal{R})d_{i-1}(\mathcal{C})],  \\
+    d_{i+1} &= \min[d_0(\mathcal{R}^T)d_{i+1}(\mathcal{C}^T), d_1(\mathcal{R}^T)d_{i}(\mathcal{C}^T)],
+\end{split}
+\end{equation}
+where $d_i(\mathcal C)$ and $d_i(\mathcal C^T)$ are equal to the minimal weight of an element in $H_i(\mathcal C)$ and $H^i(\mathcal C)$, respectively.
+For trivial homology groups the associated distance is defined as $\infty$.
+
+
+The logical correlations of $\mathcal F$ are recovered from the homology group, that is, for example,
+\begin{equation} \label{eq:dual-log-corr}
+\begin{split}
+    H_{2}(\mathcal F) &\cong H_0(\mathcal R) \otimes H_{2}(\mathcal C) \oplus H_1(\mathcal R) \otimes H_{1}(\mathcal C) \\
+    &= \langle
+    (\mathbf 0, \mathbf 1 \otimes \ell_Z) \mid \ell_Z \in \ker H_X / \IM H_Z^T
+    \rangle,
+\end{split}
+\end{equation}
+where 
+$\ell_Z$ is a logical $Z$ operator of the base code.
+See~\cite{supp} for a detailed derivation.
+This operator is a dual logical correlation; it acts as a copy of the logical $Z$ operator on the qubits in the $R_1 \otimes C_1$ block of the $F_1$ space.
+The dual logical errors are given by 
+\begin{equation} \label{eq:dual-log-error}
+\begin{split}
+    &H^{2}(\mathcal F) \cong H^0(\mathcal R) \otimes H^{2}(\mathcal C) \oplus H^1(\mathcal R) \otimes H^{1}(\mathcal C) \\
+    &= \langle
+    (\mathbf 0, (1,0,\ldots,0) \otimes \ell_X)
+    \mid
+    \ell_X \in \ker H_Z / \IM H_X^T
+    \rangle,
+\end{split}
+\end{equation}
+where $\ell_X$ is a logical $X$ operator of the base code.
+We observe that this operator acts as a logical $X$ operator on one of the factors in the $R_1 \otimes C_1$ portion of the $F_1$ space.
+Applying \cref{eq:fault_distance}, we find that the (dual) fault distance of $\mathcal F$ is $d_2 = d_X$, 
+the $X$-distance of the base code.
+
+For our choice of $\mathcal R$, the homology groups  $H_0(\mathcal R)$ and $H^0(\mathcal R)$ are trivial, so the fault complex lacks primal logical correlations arising from the base code's logical $X$.
+This may seem surprising, given that the foliated surface code can be used to prepare an encoded Bell state on the two boundaries~\cite{raussendorf_long-range_2005}.
+There is no contradiction, however: the interpretation of fault complexes as foliated codes implicitly assumes that all qubits are measured in the $X$ basis during the protocol, and therefore that the encoded Bell state of~\cite{raussendorf_long-range_2005} is measured destructively.
+The analogous CBQC interpretation is of a memory experiment with logical state preparation and readout both performed in the $Z$ basis.
+In addition, we note that all the logical correlations can be recovered by considering an alternative repetition code PCM; see~\cite{supp}.
+
+\prlsection{Stability experiments}
+Lattice surgery~\cite{horsman_surface_2012} is the leading technique for performing logical operations on topological codes~\cite{,fowler2019low,litinski_game_2019}, and stability experiments~\cite{gidney_stability_2022} estimate the logical error during a lattice surgery operation.
+Such experiments test our ability to accurately measure the product of many stabilizer generators.
+
+Returning to our foliated CSS code example, suppose that $H_X$ of the base code $\mathcal C$ is rank deficient.
+The fault complex $\mathcal F = \mathcal R \times \mathcal C$ now has additional logical correlations and errors coming, respectively, from the following homology groups
+\begin{equation} \label{eq:primal-log-corr-error}
+\begin{split}
+    H^1(\mathcal F) 
+    &\cong \langle
+    (\mathbf 0, (1,0,\ldots,0) \otimes g)
+    \mid g \in \ker H_X^T
+    \rangle,\\
+    H_1(\mathcal F) 
+    &\cong \langle 
+    (\mathbf 0, \mathbf 1 \otimes h)
+    \mid h \in C_0 / \IM H_X
+    \rangle
+\end{split}
+\end{equation}
+Here, $g$ represents any subset of $H_X$ rows that sum to zero and $h$ is any vector in $C_0$ that is not the syndrome of a $Z$-type error.
+An example of such a code is a 2D surface code with four smooth boundaries; in this case
+we have $g = \bf 1$ (the product of all $X$ stabilizers is $I$) and $h = (1,0,\ldots,0)$ (all valid syndromes have even weight).
+The logical correlation $g$ is exactly the product of stabilizer generators considered in stability experiments.
+Using \cref{eq:fault_distance} we find that the primal distance of $\mathcal F$ is $d_1 = \delta$, i.e., equal the distance of the repetition code (or the number of CBQC measurement rounds cf.~\cite{gidney_stability_2022}).
+A 2D surface code with four smooth boundaries encodes no logical qubits, but if instead we let $\mathcal C$ be the 2D toric code (with periodic boundaries) then our formalism shows that the fault complex $\mathcal F = \mathcal R \times \mathcal C$ can be used to perform a combined memory and stability experiment; see~\cite{supp}.
+
+\prlsection{Single-shot lattice surgery}
+Certain CSS codes are naturally associated with length-3 or length-4 chain complexes, where the additional vector spaces represent metachecks, i.e., redundancies between subsets of checks.
+Metachecks are related to single-shot error correction~\cite{bombin_single-shot_2015,campbell_theory_2019, quintavalle_single-shot_2021}, where a single round of parity-check measurements suffices for fault-tolerant QEC.
+
+As a prototypical example of a code with metachecks, let $\mathcal C$ represent the 3D toric code~\cite{dennis_topological_2002,vasmer_three-dimensional_2019} defined on an $L\times L\times L$ cubic tiling, which has single-shot QEC for $Z$ errors. 
+We focus on this code for ease of presentation, but our results also hold for true single-shot CSS codes such as the 4D toric code.
+We assign the metacheck matrix $M_X = \partial_1^C$ and PCMs $H_X = \partial_2^C$ and $H_Z = (\partial_3^C)^T$.
+The primal detectors of the fault complex $\mathcal F = \mathcal R \times \mathcal C$ are given by $\partial_2$, which now contains the metachecks; see~\cite{supp} for the explicit expression.
+We note that $\mathcal F$ is effectively a length-3 chain complex exactly because `data' and `measurement' faults are treated on an equal footing, see~\cite{supp} for an extended discussion.
+
+The expression for the primal logical correlations and errors of $\mathcal F$ is the same as \cref{eq:primal-log-corr-error}, but now with $g \in \ker H_X^T / \IM M_X^T$ and $h \in \ker M_X / \IM H_X$.
+As in the previous example, $g$ is the logical correlation relevant for stability experiments and lattice surgery, and $h$ is the logical error that can disrupt this correlation.
+In the 3D toric code, there are three independent choices of $g$ given by all edges cutting through one of the independent 2D planes of the tiling.
+The corresponding $h$ vectors correspond to non-contractible chains of edges along one of the coordinate axes of the tiling.
+As a result, all choices of $h$ have extensive weight, i.e., $|h| \geq L$.
+Thus, even for a fault complex formed using a constant-length repetition code, a macroscopic number of faults (${\sim}L$) is necessary to disrupt the $g$ logical correlations.
+This is captured by the primal fault distance of $\mathcal F$, $d_1 = \delta L$, where $\delta = d_1(\mathcal R)$ is the distance of the repetition code. 
+Therefore, higher-dimensional topological codes such as the 3D and 4D toric codes are compatible with \emph{single-shot lattice surgery}, though at the cost of reduced performance.
+The full distance can be restored by choosing $\mathcal R$ such that $\delta = L = O(\sqrt{d})$, (where $d$ is the distance of the code), or equivalently by performing $O(\sqrt d)$ rounds of stabilizer measurement in the lattice surgery protocol.
+This should be contrasted with the 2D toric code case, where the number of measurement rounds must be $O(d)$.
+Thus, we expect that a fault-tolerant quantum computing architecture based on the 4D toric code would have an asymptotic spacetime overhead reduction when compared to the standard 2D toric code architecture.
+
+We address the case of single-shot codes with rank-deficient PCMs without metachecks in~\cite{supp}.
+We note that there exist single-shot quantum codes with full-rank PCMs~\cite{fawzi_constant_2020,gu_single-shot_2024}, to which our arguments above cannot be applied, and the existence of single-shot lattice surgery protocols for these codes remains an open question.
+We conjecture that codes enabling single-shot lattice surgery without performance degradation can be constructed from the balanced product of two good qLDPC codes~\cite{dinur_good_2023, leverrier_quantum_2022, panteleev_asymptotically_2022, breuckmann_balanced_2021, hastings_fiber_2021}. 
+
+\prlsection{Improved decoding of single-shot codes}
+Estimating the error threshold of a single-shot code requires simulating multiple rounds of noisy syndrome measurement until the threshold has converged~\cite{brown_fault-tolerant_2016}. 
+Since in MBQC there always exist detectors spanning multiple rounds, decoding must proceed using an overlapping window decoder~\cite{dennis_topological_2002,skoric_parallel_2023,berent_analog_2024,huang_increasing_2024,bombin_modular_2023}, which is naturally defined for a fault complex.
+The fault complex framework provides a systematic guide for constructing efficient simulations and evaluating the performance of these protocols.
+    
+A $(w, c)-$overlapping window decoder determines in each round a correction for a window of $w \in \mathbb{N}^+$ rounds and commits a correction 
+to $c \leq w$ rounds; see Refs.~\cite{huang_increasing_2024, scruby_high-threshold_2024} for a more detailed description. Here, one round constitutes a check node and a bit node layer; see Fig.~\ref{fig:surface_code_foliation}.
+For the 3D toric code, the effective distance of the decoding window then becomes $\min(w L, L^2)$~\cite{supp}. However, $wL$ is the weight of time-like logical errors, and in this section, we consider memory experiments, i.e., only space-like logical errors cause logical failures; see~\cite{supp} for stability experiment simulations.
+State-of-the-art results in decoding higher-dimensional topological codes~\cite{higgott_improved_2023} employ a single-stage decoding approach that is recovered using a $(1, 1)$-overlapping window decoder~\cite{supp}.
+We find that increasing $w$ to $2$ or $3$ significantly increases the sustainable threshold of 3D and 4D toric codes compared to $w = 1$ when using belief propagation (BP) plus ordered statistics decoding (OSD)~\cite{panteleev_degenerate_2021,roffe_decoding_2020}; see \cite{supp} for details concerning the simulations.
+For $w = 3$, the thresholds for phenomenological Pauli noise (see~\cite{supp} for a photonic noise model) of approximately $9.65\%$ (3D) and $5.9\%$ (4D) surpass all previous results~\cite{breuckmann2017local, breuckmann2018scalable, duivenvoorden_renormalization_2019, kubica2018abc, vasmer2021cellular, aloshious2021decoding, quintavalle_single-shot_2021, higgott_improved_2023, scruby_local_2023}, approaching the thresholds achieved with the optimal window choice $w = L$; see \sfigref{fig:numerics}{a} and \sfigref{fig:numerics}{b}.
+We note that for the 3D toric code, we only consider primal faults, as the dual side of the fault complex does not have the single-shot property.
+
+
+While larger decoding regions increase decoding time, recent advances provide solutions. Findings on localized statistics decoding~\cite{hillmann_localized_2025}, a parallelizable OSD variant, and belief propagation for higher-dimensional toric codes~\cite{scruby_local_2023} suggest time-efficient decoding with minimal performance reduction, supporting the practical applicability of our results.
+
+\begin{figure}
+    \includegraphics{figures/threshold_decay_pauli.pdf}
+    \caption{
+    Sustainable thresholds for 3D (a) and 4D (b) toric codes under phenomenological Pauli noise. Markers represent the threshold for a $(w, 1)$-overlapping window decoder as a function of noisy syndrome rounds. The black dashed line shows the threshold for the optimal window choice $w = L$; see \cite{supp} for details. 
+    }
+    \label{fig:numerics}
+\end{figure}
+
+
+
+
+
+\prlsection{Conclusion}
+We introduced fault complexes to represent dynamic QEC protocols and characterize foliated codes.
+This approach provided insights into stability experiments and lattice surgery, and yielded improved decoding protocols for higher-dimensional topological codes like the 4D toric code.
+The increased thresholds and space-time overhead advantages make 4D toric codes promising for compatible architectures like photonics~\cite{bourassa_blueprint_2021, tzitrin_fault-tolerant_2021, bartolucci_fusion-based_2023, alexander2025manufacturable, walshe_linear-optical_2025, aghaee_rad_scaling_2025}, trapped ions~\cite{berthusen_experiments_2024}, and neutral atoms~\cite{bluvstein_logical_2024}.
+While algorithmic fault tolerance~\cite{zhou_low-overhead_2025} offers alower overhead, it requires complex decoding; 4D toric codes allow simpler windowed decoding.
+Meanwhile, the lower threshold requirements of 3D toric codes make them suitable for experimental validation in the near term.
+
+Our formalism can extend to circuit-level noise by, for example, reformulating Li's~\cite{li_low-density_2025} LDPC representation of fault-tolerant quantum circuits (many of their results in~\cite[Sec.\ VIII]{li_low-density_2025} are already structurally equivalent to~\cref{eq:tensor_product_boundary_maps}).
+Future work could explore the fault complexes of subsystem codes~\cite{kribs2005unified,kribs2006operator,poulin_stabilizer_2005} (especially those with single-shot error correction~\cite{bombin_single-shot_2015,brown_fault-tolerant_2016,kubica_single-shot_2022}), symplectic chain complexes for non-CSS codes, and alternative product constructions like balanced~\cite{breuckmann_balanced_2021} and lifted~\cite{panteleev_quantum_2022} products.
+In addition, by using alternative linear codes in the construction, we may hope to algebraically recover FTGS beyond foliation~\cite{nickerson_measurement_2018,bombin_fault-tolerant_2023}.
+See~\cite{supp} for some intial ideas on these extensions.
+
+\begin{acknowledgments}
+\prlsection{Acknowledgments}
+The authors would like to thank Ben Brown, Christopher Chubb, Austin Daniel, Arthur Pesah, Tom Stace, Alex Townsend-Teague, and Dominic Williamson for insightful discussions.
+We thank Rafael Alexander, J. Eli Bourassa, and Eric Sabo for feedback on an earlier draft of this manuscript.
+Research at Perimeter Institute is supported in part by the Government of Canada through the Department of Innovation, Science and Economic Development Canada and by the Province of Ontario through the Ministry of Colleges and Universities.
+Computations were performed on the Niagara supercomputer at the SciNet HPC Consortium. SciNet is funded by Innovation, Science and Economic Development Canada; the Digital Research Alliance of Canada; the Ontario Research Fund: Research Excellence; and the University of Toronto.
+\end{acknowledgments}
+
+
+\input{main.bbl}
+
+
+
+
+
+
+
+\input{supp}
+
+\end{document}

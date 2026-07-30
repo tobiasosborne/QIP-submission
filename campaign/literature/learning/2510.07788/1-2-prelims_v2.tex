@@ -1,0 +1,758 @@
+\newcommand{\Specht}{\mathrm{Sp}}
+\newcommand{\subgroup}{\subset}
+\newcommand{\diag}{\mathrm{diag}}
+\newcommand{\content}{\mathrm{cont}}
+\newcommand{\USW}[1]{\mathcal{U}^{(#1)}_{\mathrm{SW}}}
+\newcommand{\USWdagger}[1]{\mathcal{U}^{(#1)\dagger}_{\mathrm{SW}}}
+\newcommand{\hook}{\mathrm{hook}}
+
+We use \textbf{boldface} to denote random variables, and define $[d] = \{1, \dots, d\}$. Additionally, we will use $\delta_{ij}$ for the Kronecker delta, that is, $\delta_{ij} \coloneq \mathbbm{1}[i = j]$.
+
+\subsection{Quantum distances}
+
+We first review the quantum distances (and divergences) that we will use throughout this paper. The interested reader is encouraged to refer to~\cite{BOW19} for a systematic treatment of these quantum distances and their relationships.
+
+\begin{definition}[Schatten $p$-norm]
+    Let $M \in \mathbb{C}^{d \times d}$ be a matrix with singular values $\lambda_1, \cdots, \lambda_d$. The \emph{Schatten $p$-norm}, for $p \geq 1$, is defined as
+    \begin{equation*}
+        \lVert M \rVert_p = \bigg(\sum_{i=1}^d |\lambda_i|^p\bigg)^{1/p}.
+    \end{equation*}
+\end{definition}
+
+Let $\rho, \sigma \in \C^{d \times d}$ be quantum states. 
+
+\begin{definition}[Trace distance]
+    \label{def:trace-dist}
+    The \emph{trace distance} between $\rho$ and $\sigma$ is 
+    \begin{equation*}
+        \dtr(\rho, \sigma) = \frac{1}{2}\lVert \rho - \sigma \rVert_1.
+    \end{equation*}
+\end{definition}
+
+\begin{definition}[Fidelity]
+    The \emph{fidelity} of $\rho$ and $\sigma$ is 
+    \begin{equation*}
+        \fidelity(\rho, \sigma) = \norm{\sqrt{\rho} \sqrt{\sigma}}_1 = \tr\sqrt{\sqrt{\rho} \sigma \sqrt{\rho}}.
+    \end{equation*}
+\end{definition}
+
+Our version for the fidelity of quantum states is sometimes referred to as the ``square root fidelity''. Since fidelity is not a metric, we use the closely related Bures distance metric.
+\begin{definition}[Bures distance]
+    The \emph{Bures distance} between $\rho$ and $\sigma$ is
+    \begin{equation*}
+        \DBur(\rho, \sigma) = \sqrt{2(1 - \fidelity(\rho, \sigma))}.
+    \end{equation*}
+\end{definition}
+
+\begin{definition}[Bures $\chi^2$-divergence]
+    The \emph{Bures $\chi^2$-divergence} of $\rho$ from $\sigma$ is given by the following formula when $\sigma$ is a diagonal full-rank state with eigenvalues $(\alpha_1, \dots, \alpha_d)$:
+    \begin{equation*}
+        \dchi(\rho \mid\mid \sigma) = \sum_{i, j=1}^d \frac{2}{\alpha_i + \alpha_j}\cdot |\rho_{ij} - \sigma_{ij}|^2.
+    \end{equation*}
+\end{definition}
+
+In this paper, we will compute the trace distance of matrices that are not necessarily PSD, or even Hermitian, as well as the the fidelity, Bures distance, and Bures $\chi^2$-divergence of sub-normalized PSD matrices. The definitions given above can be extended to these cases using the same formulas. 
+We now state some useful results about the quantum distance measures above. The first set of inequalities relates trace distance and fidelity ~\cite[Section 9.2]{NC10}.
+
+\begin{lemma}[Fuchs-van de Graaf inequalities]
+    $1 - \fidelity(\rho, \sigma) \leq \dtr(\rho, \sigma) \leq \sqrt{1- \fidelity(\rho, \sigma)^2}$.
+\end{lemma}
+
+The Fuchs-van de Graaf inequalities can be used to show a pair of inequalities between trace distance and Bures distance. 
+
+\begin{corollary}
+    $\frac{1}{2} \DBur(\rho, \sigma)^2 \leq \dtr(\rho, \sigma) \leq \DBur(\rho, \sigma)$. 
+\end{corollary}
+
+Bures distance is also related to the Bures $\chi^2$-divergence, via the following inequality. 
+
+\begin{lemma}[Proposition 2.31,~\cite{FO24}]
+    \label{lem:bures-leq-chi}
+    $\DBur(\rho, \sigma) \leq \sqrt{\dchi(\rho \mid\mid \sigma)}$.
+\end{lemma}
+
+Finally, the Gentle Measurement Lemma gives an expression for the fidelity between pre- and post-measurement versions of a state. 
+
+\begin{lemma}[Gentle Measurement Lemma~\cite{Win02}]
+    \label{lem:gentle-measurement}
+    Given a quantum state $\rho$ and a projector $\Pi$, let 
+    $\rho|_{\Pi}$ be the post-measurement state if $\rho$ is measured with the projective measurement $\{\Pi, I - \Pi\}$ and $\Pi$ is obtained. Then
+    \begin{equation*}
+        \big(1 - \frac{1}{2}\DBur(\rho, \rho|_\Pi)^2\big)^2
+        = \fidelity(\rho, \rho|_\Pi)^2 = \tr(\Pi \cdot \rho).
+    \end{equation*}
+\end{lemma}
+
+\subsection{Learning with high probability and amplification}\label{sec:amplification}
+
+Our goal throughout this paper is to obtain tomography algorithms that output an estimator which is $\epsilon$-close to the true state, in some distance $\mathrm{D}$, with low probability of failure. Such an algorithm is said to succeed ``with high probability''. The exact threshold for success is not particularly important, but for concreteness, we will take it to mean with probability at least $0.99$. 
+
+Sometimes our algorithms involve multiple (though, a small number of) steps, which each, individually, might only succeed with high probability themselves (possibly conditioned on the success of prior steps). We can use a union bound to lower bound the success probability of the overall algorithm. For example, an algorithm consisting of three steps, which each succeed with high probability, succeeds with probability at least $0.97$. However, we have now dropped under our threshold. Fortunately, there is a standard procedure we may apply to amplify the success probability over $0.99$, with only a constant factor increase in the number of samples, and a constant factor increase in error.
+
+% For tomography algorithms that involve multiple steps, which individually succeed with high probability, we will use a union bound to lower bound the success probability of the overall algorithm. For example, an algorithm succeeds with probability at least $0.97$ if it consists of three steps that succeed with high probability each. We can then amplify the success probability of the algorithm back to at least $0.99$ using the following amplification technique, by only increasing the number of samples by a constant factor.
+
+Let $\mathrm{D}$ be a metric (e.g.\ trace distance, or Bures distance). Consider a tomography algorithm $\calA$ that takes as input $n$ samples of a state $\rho$, and outputs an estimator $\widehat{\brho}$ such that $\mathrm{D}(\widehat{\brho}, \rho) \leq \epsilon$ with probability at least, say, $0.51$. We define a new algorithm $\calA'$ that uses $n' = O(n \cdot \log (1/\delta) )$ samples, and outputs a state $\widehat{\brho}'$ such that $\mathrm{D}(\widehat{\brho}, \rho) \leq 3\epsilon$ with probability at least $1-\delta$. 
+
+The new algorithm divides the samples into $k = O(\log (1/\delta))$ groups of $n$ samples, and executes $\calA$ on each group of samples to obtain estimates $\widehat{\brho}_1, \dots, \widehat{\brho}_k$. Then $\calA'$ will output an estimate $\widehat{\brho}_i$ maximizing the following quantity:
+\begin{equation*}
+    N_i \coloneq \big|\{j \in [k] \mid \mathrm{D}(\widehat{\brho}_j, \widehat{\brho}_i)\leq 2\epsilon\}\big|.
+\end{equation*}
+See, e.g.\ \cite[Proposition 2.4]{HKOT23} for details. 
+
+For our purposes, we will set $\delta = 0.01$, and thus $\mathcal{A}'$ succeeds with high probability with $n' = O(n)$ samples, with a constant factor degradation in error. If $\mathcal{A}$ scales, say, inverse-polynomially in $\epsilon$, then $\mathcal{A}'$ can be used to output estimates to the same accuracy, with high probability, with the same overall sample complexity.
+
+
+
+
+% To amplify the success probability, we use the following generic transformation \angelos{due to?}. Let $\mathrm{D}$ be a metric (for example, the trace distance $\dtr$, or the Bures distance $\DBur$), and consider a tomography algorithm $\calA$ that takes $n$ copies of a state $\rho$ and outputs an estimator $\widehat{\brho}$ such that $\mathrm{D}(\widehat{\brho}, \rho) \leq \epsilon$ with probability at least, say, $0.75$. Define the algorithm $\calA'$ that takes $n' = O(n \cdot \log 1/\delta)$ copies of $\rho$, divides them into $k = O(\log 1/\delta)$ groups of $n$ samples, and executes $\calA$ on each group of samples to obtain the estimates $\widehat{\brho}_1, \dots, \widehat{\brho}_k$. Then $\calA'$ will output the estimate $\widehat{\brho}_i$ that maximizes the following quantity
+% \begin{equation*}
+%     N_i \coloneq \big|\{j \in [k] \mid \mathrm{D}(\widehat{\brho}_j, \widehat{\brho}_i)\leq 2\epsilon\}\big|.
+% \end{equation*}
+% That is, the output is the estimator that is within $2\epsilon$ of the most other estimators. Then, it was proved in \angelos{cite} that $\calA'$ succeeds with probability $1 - \delta$. For our purposes, we will set $\delta = 0.01$, and thus $\calA'$ succeeds with high probability, and takes $n' = O(n \cdot \log 1/\delta) = O(n)$ samples.
+
+% \angelos{do we need to re-analyze this, or just mention it? I couldn't find the lecture notes, so I just found it in page 6 of EQT I.}
+% \angelos{citation?}
+
+\subsection{On low-rank tomography algorithms}
+
+Our algorithms will often take copies of a rank-$r$ quantum state $\rho$, and output an estimator $\widehat{\brho}$ that is close to $\rho$ in some distance. However, it is not necessarily the case that $\widehat{\brho}$ is, itself, a rank-$r$ state. However, when we are dealing with tomography in some metric (e.g.\ the trace distance, or Bures distance) there exists a generic transformation to our algorithm that makes it output an estimator $\widehat{\brho}'$ of rank $r$.
+
+\begin{remark}
+    \label{rem:low-rank-tomography}
+    Let $\mathrm{D}$ be a metric. Also let $\calA$ be a tomography algorithm that takes $n$ samples of a rank-$r$ state $\rho$ and outputs an estimator $\widehat{\brho}$, not necessarily of rank $r$, such that $\mathrm{D}(\widehat{\brho}, \rho) \leq \epsilon$ with high probability. Then there exists a tomography algorithm $\calA'$ that takes $n$ samples of a rank-$r$ state $\rho$ and outputs a rank-$r$ estimator $\widehat{\brho}'$ such that $\mathrm{D}(\widehat{\brho}', \rho) \leq 2\epsilon$ with high probability.
+\end{remark}
+
+The new algorithm $\calA'$ will set $\widehat{\brho}'$ to be the rank-$r$ quantum state that is closest to $\widehat{\brho}$ in the metric $\mathrm{D}$. Since $\rho$ is also rank-$r$, this means that $\widehat{\brho}'$ is at least as close to $\widehat{\brho}$:
+\begin{equation*}
+    \mathrm{D}(\widehat{\brho}, \widehat{\brho}') \leq \mathrm{D}(\widehat{\brho}, \rho).
+\end{equation*}
+Thus $\mathrm{D}(\widehat{\brho}, \widehat{\brho}') \leq \epsilon$ with high probability.
+From the triangle inequality, we conclude that with high probability,
+\begin{equation*}
+    \mathrm{D}(\widehat{\brho}', \rho) \leq \mathrm{D}(\widehat{\brho}', \widehat{\brho}) + \mathrm{D}(\widehat{\brho}, \rho) \leq 2\epsilon.
+\end{equation*}
+
+
+
+
+\subsection{Representation theory}
+
+In this section, we review the representation theory needed to describe the debiased Keyl's algorithm. For a more detailed treatment of applying representation theory to quantum learning algorithms, see \cite[Chapter 2]{Wri16}. 
+%For more on the Clebsch-Gordan transform and its relation to Schur-Weyl duality in particular, see \cite[Chapter 7]{Har05}. 
+
+
+
+\subsubsection{Basics}
+
+The \emph{symmetric group} $S_n$ is the group of permutations of the set $[n]$. The \emph{unitary group} $U(d)$ is the group of $d \times d$ unitary matrices. More generally, for $V$ a complex, finite-dimensional Hilbert space, $U(V)$ is the group of unitary operators on $V$. 
+
+\begin{definition}[Representations]
+Let $G$ be a group. A \emph{complex, unitary, finite-dimensional representation} (henceforth, a \emph{representation}) of $G$ is a pair $(\mu, V)$, where $V$ is a finite-dimensional, complex Hilbert space, and $\mu: G \to U(V)$ is a group homomorphism. That is, $\mu(e) = I_V$, $\mu(g)$ is unitary for all $g \in G$, and $\mu(g \cdot h) = \mu(g) \cdot \mu(h)$ for all $g, h \in G$. The \emph{dimension} of the representation, denoted $\dim(\mu)$, is the dimension of $V$. 
+\end{definition}
+
+Commonly, a representation of $G$, $(\mu, V)$, is referred to either by $\mu$ or $V$, when the meaning is clear from context. 
+
+\begin{definition}[Characters]
+Let $G$ be a group, and let $\mu$ be a representation. The \emph{character} of $\mu$ is the function $\chi_\mu: G \to \C$ given by $\chi_\mu(g) = \tr ( \mu(g) )$. 
+\end{definition}
+
+\begin{definition}[Intertwining operators]
+    Let $G$ be a group, and let $(\mu_1, V_1)$ and $(\mu_2, V_2)$ be representations of $G$. Then a map $T: V_1 \to V_2$ is an \emph{intertwining operator}, or \emph{intertwiner}, if $T \cdot \mu_1(g) = \mu_2(g) \cdot T$ for all $g \in G$. We say $T$ \emph{intertwines} $\mu_1$ and $\mu_2$. 
+\end{definition}
+
+\begin{definition}[Isomorphic representations]
+Let $G$ be a group, and let $(\mu_1, V_1)$ and $(\mu_2, V_2)$ be representations of $G$. We say $\mu_1$ and $\mu_2$ are \emph{isomorphic} representations if there exists an invertible map $T$ that intertwines $\mu_1$ and $\mu_2$. We write $\mu_1 \cong \mu_2$, or, if we want to emphasize the group, $\mu_1 \stackrel{G}{\cong} \mu_2$.
+\end{definition}
+
+\begin{definition}[Irreducible representations]
+    Let $G$ be a group, and let $(\mu, V)$ be a representation of $G$. A subspace $W \subseteq V$ is \emph{invariant} if $\mu(g) \cdot W \subseteq W$ for all $g \in G$. An invariant subspace is \emph{trivial} if $W = \{0\}$ or $W = V$. The representation $\mu$ is \emph{irreducible} if $V$ has no nontrivial invariant subspaces. An irreducible representation is also called an \emph{irrep} for short. The set of all isomorphism classes of irreducible representations of $G$ is denoted $\widehat{G}$.  
+\end{definition}
+
+We will usually fix an irrep $\mu_i$ from each isomorphism class, and identify $\widehat{G}$ with the set $\{\mu_i\}$. 
+
+
+\begin{lemma}[Schur's lemma]
+    \label{lem:schur-lemma}
+    Let $G$ be a group, and let $(\mu_1, V_1)$ and $(\mu_2, V_2)$ be two irreducible representations of $G$. Let $T: V_1 \to V_2$ intertwine $\mu_1$ and $\mu_2$. If $\mu_1$ and $\mu_2$ are non-isomorphic, then $T = 0$. If instead $\mu_1 = \mu_2$, then 
+    \begin{equation*}
+        T = \frac{\tr(T)}{\dim(\mu_1)}\cdot I_{V_1}.
+    \end{equation*}
+\end{lemma}
+
+The following result, which we will make frequent use of, can be shown using Schur's lemma.
+
+\begin{lemma} \label{lem:unitary_isomorphism}
+    Let $G$ be a group, and let $(\mu_1, V_1)$ and $(\mu_2, V_2)$ be unitary, isomorphic representations of $G$. Then there exists a unitary $U: V_1 \to V_2$ intertwining $\mu_1$ and $\mu_2$. That is, for all $g \in G$, 
+    \begin{equation*}
+        U \cdot \mu_1(g) \cdot U^\dagger = \mu_2(g).
+    \end{equation*}
+\end{lemma}
+
+\begin{definition}[Direct sum of representations]
+    Let $G$ be a group, and let $(\mu_1, V_1)$, $\dots$, $(\mu_k, V_k)$ be representations of $G$. Then the \emph{direct sum} of $\mu_1, \dots, \mu_k$ is the representation $(\mu, V)$, where $V \coloneq V_1 \oplus \dots \oplus V_k$ and $\mu(g) \coloneq \mu_1(g) \oplus \dots \oplus \mu_k(g)$, for all $g \in G$. Equivalently, we can write $\mu(g) = \sum_{i=1}^k \ketbra{i} \otimes \mu_i(g)$. 
+
+    Generally, each representation $\mu_i$ may appear multiple times. If $\mu_i$ appears $m_i$ times, we also write $\mu = \bigoplus_{i=1}^{k} m_i \cdot \mu_i$, and refer to $m_i$ as the \emph{multiplicity} of $\mu_i$. 
+\end{definition}
+
+\begin{definition}[Complete reducibility]
+    Let $G$ be a group, and let $(\mu, V)$ be a representation. Then $\mu$ is \emph{completely reducible} if 
+    \begin{equation*}
+        \mu \cong \bigoplus_{i=1}^k m_i \cdot \mu_i,
+    \end{equation*}
+    with each $\mu_i$ irreducible. 
+\end{definition}
+
+Finite-dimensional unitary representations are completely reducible. 
+
+\begin{definition}[Restriction of representations]
+    Let $H$ be a subgroup of $G$, and let $\mu$ be a representation of $G$. The \emph{restriction of $\mu$ to $H$}, a representation of $H$, is denoted $\mu{\downarrow}^G_H$, and is given by 
+    \begin{equation*}
+        \mu{\downarrow}^G_H(h) = \mu(h).
+    \end{equation*}
+\end{definition}
+
+The restriction of an irreducible representation may itself be reducible. \emph{Branching rules} describe how restrictions decompose into irreps. 
+
+\begin{definition}[Branching rules]
+    Let $H$ be a subgroup of $G$, and let $\mu$ be a representation of $G$. A \emph{branching rule} is a statement of the form:
+    \begin{equation*}
+        \mu{\downarrow}^G_H \, \stackrel{H}{\cong} \bigoplus_{\mu_i \in \widehat{H}} m_i \cdot \mu_i.
+    \end{equation*}
+    If $m_i \in \{0,1\}$ for all $i$, then we say the branching rule is \emph{multiplicity-free}.
+\end{definition}
+
+
+\subsubsection{Partitions and Young diagrams}
+
+\begin{definition}[Partitions]
+Let $n$ be a nonnegative integer. A \emph{partition} of $n$ is a finite list of nonnegative integers $\lambda = (\lambda_1, \dots, \lambda_m)$ such that $\lambda_1 \geq \lambda_2 \geq \dots \geq \lambda_m \geq 0$ and $\lambda_1 + \dots + \lambda_m = n$. We write $\lambda \vdash n$. The \emph{size} of $\lambda$ is $|\lambda| = n$, and the \emph{length} of $\lambda$, denoted $\ell(\lambda)$, is the largest index $i$ with $\lambda_i > 0$. 
+\end{definition}
+
+\begin{remark} 
+Partitions which only differ by some number of trailing zeroes are considered equivalent. As we will see later, when considering the problem of learning a quantum state $\rho \in \C^d$, only partitions of length at most $d$ will be relevant to us. In this case, we will often view a partition as a tuple of length exactly $d$. 
+\end{remark}
+
+Partitions have diagrammatic representations known as Young diagrams.
+
+\begin{definition}[Young diagrams]
+    Let $\lambda \vdash n$. The \emph{Young diagram of shape $\lambda$} is a diagram consisting of $n$ boxes, organized into $\ell(\lambda)$ left-justified rows, such that the $i$-th row contains $\lambda_i$ boxes. We will also refer to boxes as \emph{cells}.
+\end{definition}
+
+\begin{figure}[h]
+\centering
+\ytableausetup{boxframe=normal}
+\begin{ytableau}
+~ & ~ & ~ & ~ & ~ & ~ \\
+~ & ~ & ~ & ~ & ~ & ~ \\
+~ & ~ \\
+~ \\
+\end{ytableau}
+\caption{The Young diagram above corresponds to the partition $\lambda = (6,6,2,1)$, with $|\lambda| = 15$ and $\ell(\lambda) = 4$.}
+\label{fig:example_Young_diagram}
+\end{figure}
+
+ See \Cref{fig:example_Young_diagram} for an example of a Young diagram. We use the following non-standard definition to refer to a consecutive group of rows with the same length, something that will be useful for describing our family of unbiased estimators. 
+
+\begin{definition}[Blocks in Young diagrams]
+    Let $\lambda = (\lambda_1, \dots, \lambda_d) \vdash n$ be a Young diagram. Then $\{i, i+1, \dots, j\}$ is a \emph{block} of $\lambda$ if
+    \begin{equation*}
+        \lambda_i = \lambda_{i+1} = \dots = \lambda_j,
+    \end{equation*}
+    and $\lambda_{i-1} > \lambda_i$ when $i > 1$, and $\lambda_{j} > \lambda_{j+1}$ when $j < d$.
+\end{definition}
+
+In the Young diagram in \Cref{fig:example_Young_diagram}, $\{1,2\}$, $\{3\}$ and $\{4\}$ are blocks. If we regard the corresponding partition as a tuple of length $d$, and $d \geq 5$, then $\{5, \dots, d\}$ is also a block. 
+
+\begin{definition}[Standard Young tableaux]
+Let $\lambda \vdash n$. A \emph{standard Young tableau} (SYT) of shape $\lambda$ is a filling of $\lambda$ with the numbers $\{1, \dots, n\}$, such that the entries strictly increase both from left to right, and from top to bottom. The set of all SYTs of shape $\lambda$ is denoted $\mathrm{SYT}(\lambda)$. 
+\end{definition}
+
+\begin{definition}[Semistandard Young tableaux]
+    Let $\lambda \vdash n$, and let $d$ be a positive integer. A \emph{semistandard Young tableau} of shape $\lambda$ and alphabet $[d]$ is a filling of $\lambda$ with numbers from $[d]$, such that the entries weakly increase from left to right, and strictly increase from top to bottom. The set of all SSYTs of shape $\lambda$ and alphabet $[d]$ is denoted $\mathrm{SSYT}(\lambda, d)$. 
+\end{definition}
+
+\begin{figure}[h!]
+\centering
+\ytableausetup{boxframe=normal}
+
+% Standard tableau
+\begin{ytableau}
+1 & 2 & 4 & 6 \\
+3 & 5 \\
+7
+\end{ytableau}
+\hspace{3cm}
+% Semistandard tableau
+\begin{ytableau}
+1 & 1 & 2 & 3 \\
+2 & 3 \\
+3
+\end{ytableau}
+
+\caption{Let $\lambda = (4,2,1)$. On the left, a standard Young tableau of shape $\lambda$. On the right, a semistandard Young tableau of shape $\lambda$ and alphabet $[3]$.}
+\label{fig:Young_tableaux_example_1}
+\end{figure}
+
+% \begin{example}
+% Let $\lambda = (6,6,2,1)$. Below, on the left, is an example of an SYT of shape $\lambda$. On the right is an example of an SSYT of shape $\lambda$ and alphabet $[10]$. 
+% \begin{equation*}
+% \ytableausetup{boxframe=normal}
+% \begin{ytableau}
+% 1 & 3 & 4 & 6 & 8 & 14\\
+% 2 & 5 & 9 & 10 & 13 & 15\\
+% 7 & 11 \\
+% 12 \\
+% \end{ytableau} \hskip 5em \begin{ytableau}
+% 1 & 1 & 1 & 2 & 3 & 5\\
+% 3 & 4 & 6 & 8 & 9 & 10\\
+% 4 & 5 \\
+% 9 \\
+% \end{ytableau}
+% \end{equation*}
+% \jack{Feel free to change. Not sure if this is very aesthetic.}
+% \john{First, $\lambda = (6, 6, 2, 1)$ in this case. But I think this might be too big of an example to clearly illustrate the difference between SYTs and SSYTs, in the sense that it's kinda hard to verify that the left tableau is actually strictly increasing along each row and column. But also, it might be good to use a smaller alphabet on the right and have more repeated numbers so it's super clear it's different than an SYT.} \jack{Do you have a recommended shape for the SYT?}
+% \end{example}
+
+
+\begin{notation}
+    We use the following additional notation.
+    \begin{itemize}
+        \item We also write $\square$ to denote the Young diagram corresponding to $\lambda = (1)$. 
+        \item The box in the $i$-th row and $j$-th column is denoted by $(i,j)$. 
+        \item The \emph{content} of $(i,j)$ is $\content_\lambda(i,j) \coloneq j - i$. 
+        \item The \emph{hook} of $(i,j)$ is the set of boxes in $\lambda$, $(k, \ell)$, such that $i = k$ and $j \leq \ell$, or $j = \ell$ and $i \leq k$. The \emph{hook-length} of $(i,j)$, denoted $\hook_\lambda(i,j)$, is the number of boxes in the hook of $(i,j)$. 
+        \item If $S$ is an SYT of shape $\lambda$, and $m \in [n]$ is the label of box $(i,j)$ in $S$, then we also write $\content_S(m) \coloneq \content_\lambda(i,j)$. 
+        \item Let $\lambda$ and $\mu$ are Young diagrams such that $\ell(\mu) \geq \ell(\lambda)$, and suppose for each $i \in \ell(\lambda)$ we have $\lambda_i \leq \mu_i$. We can view $\lambda$ as a subset of the boxes of $\mu$, and write $\lambda \subseteq \mu$. We also write $\mu \setminus \lambda$ for the subset of boxes of $\mu$ not in $\lambda$. 
+        \item If $\lambda \subseteq \mu$ and $| \mu \setminus \lambda| = 1$, then we write $\lambda \nearrow \mu$. The Young diagram of $\mu$ can be obtained by adding a single box to some row of $\lambda$. If this is the $i$-th row, we also write $\mu = \lambda + e_i$, or $\lambda = \mu - e_i$. 
+        \item If $\lambda \subseteq \mu$, and $\mu$ can be obtained from $\lambda$ by adding some number of boxes to $\lambda$, such that none of these additional boxes are in the same column, we write $\lambda \precsim \mu$. Equivalently, the row-lengths of $\lambda$ and $\mu$ \emph{interlace}, meaning $\mu_{i+1} \leq \lambda_{i} \leq \mu_{i}$ for all $i$, so that $\lambda_d \leq \mu_d \leq \lambda_{d-1} \leq \dots \leq \mu_2 \leq \lambda_1 \leq \mu_1$.  
+    \end{itemize}
+\end{notation}
+
+\begin{figure} [h]
+    %\resizebox{\textwidth}{!}{%
+    \centering
+    \begin{ytableau}
+          ~ & ~ & ~ \\
+          ~ & ~  \\
+          ~ \\
+    \end{ytableau}
+    \qquad
+    \begin{ytableau}
+          ~ & ~ & ~ \\
+          ~ & ~ & *(gray!30)~ \\
+          ~ \\
+    \end{ytableau}
+    \qquad
+    \begin{ytableau}
+          ~ & ~ & ~ & *(gray!30)~ \\
+          ~ & ~ & *(gray!30)~ \\
+          ~ 
+    \end{ytableau}
+    \qquad
+    \begin{ytableau}
+          ~ & ~ & ~ & *(gray!30)~ \\
+          ~ & ~ & *(gray!30)~ \\
+          ~ & *(gray!30)~ & *(gray!30)~
+    \end{ytableau}
+    %}
+    \caption{Four Young diagrams. On the left is $\lambda = (3,2,1)$. The remaining Young diagrams are $\mu_i$, for $i = 1, 2, 3$. Each $\mu_i$ satisfies $\lambda \subseteq \mu_i$, with the boxes of $\mu\setminus \lambda$ shaded. We have $\lambda \nearrow \mu_1$, with $\mu_1 = \lambda + e_2$, since the additional box is in the second row. The shaded box in $\mu_1$ is $(2,3)$, and the content of this cell is $\content(2,3) = 1$. Both $\mu_1$ and $\mu_2$ satisfy $\lambda \preceq \mu_i$, since there is at most one added box per column. However, $\lambda \not \precsim \mu_3$, since there are two additional boxes in the third column.}
+    \label{fig:examples_of_additional_notation}
+\end{figure}
+
+
+
+%Need something about $\mu \nearrow \lambda$. We will also write $\lambda = \mu + e_i$, or $\mu = \lambda - e_i$. 
+
+%Need something about containment of Young diagrams. Use symbol \precsim
+
+%Also need $\lambda \setminus \mu$. 
+
+
+\subsubsection{The irreducible representations of $S_n$} \label{irreps_of_Sn}
+
+We now describe the irreducible representations of the symmetric group. For more, see \cite{Sag01} for general theory, \cite[Chapter 7]{Har05} or \cite{VK05} for subgroup adapted bases, and \cite{VK05} for Young's orthogonal representation and the Jucys-Murphy element.
+
+\begin{theorem}
+    The irreducible representations of $S_n$ are indexed by partitions $\lambda \vdash n$. 
+\end{theorem}
+
+\begin{definition}
+    The irrep corresponding to $\lambda$ is $(\kappa_\lambda, \Specht_\lambda)$, where $\Specht_\lambda$ is called the \emph{Specht module}. We will abbreviate $\dim(\kappa_\lambda)$ by $\dim(\lambda)$. 
+\end{definition}
+
+The symmetric group has the following branching rule. 
+
+\begin{theorem} \label{thm:branching_rule_Sn}
+    Let $\lambda \vdash n$ be a partition. Consider $S_{n-1}$ as a subgroup of $S_n$ via the embedding that maps $\pi \in S_{n-1}$ to the permutation on $[n]$ that fixes $n$ and permutes everything else according to $\pi$. The branching rule for $\kappa_\lambda$, restricted to $S_{n-1}$, is
+    \begin{equation*}
+        (\kappa_\lambda){\downarrow}^{S_n}_{S_{n-1}} \cong \bigoplus_{\mu \nearrow \lambda} \kappa_\mu. 
+    \end{equation*}
+    Note that the branching rule is multiplicity-free. 
+\end{theorem}
+
+A multiplicity-free branching rule can be used to construct an explicit orthonormal basis for each irreducible representation. Such a basis is generally known as a \emph{subgroup adapted basis}. We now outline this construction for the symmetric group. From \Cref{thm:branching_rule_Sn}, we have the following decomposition of vector spaces.
+\begin{equation} \label{eq:branching_rule_Specht}
+    \Specht_\lambda \cong \bigoplus_{\mu \nearrow \lambda} \Specht_{\mu}.
+\end{equation}
+Taking the summands to be orthogonal reduces the problem to finding orthonormal bases for $\Specht_\mu$. We now recursively apply the branching rule to $S_{n-1}$, $S_{n-2}$, $\dots$, $S_1$ to obtain
+\begin{equation}\label{Young_orthogonal_basis_decomposition}
+    \Specht_\lambda \cong \bigoplus_{\lambda^{(1)} \nearrow \lambda^{(2)} \nearrow \dots \nearrow \lambda^{(n-1)} \nearrow \lambda^{n}} \Specht_{\lambda^{(1)}}.
+\end{equation}
+However, since $S_1$ is the trivial group, $\Specht_{\lambda^{(1)}}$ is a one-dimensional subspace, and contains a unique vector (up to phase). As a result, $\Specht_{\lambda}$ decomposes into the direct sum of one-dimensional subspaces indexed by chains of the form $\square = \lambda^{(1)} \nearrow \lambda^{(2)} \nearrow \dots \nearrow \lambda^{(n-1)} \nearrow \lambda^{n} = \lambda$. Moreover, such chains are in bijection with standard Young tableaux of shape $\lambda$, where the number $i \in [n]$ is placed in the box in the unique cell in $\lambda^{(i)} \setminus \lambda^{(i-1)}$ (taking $\lambda^{(0)} = \varnothing$). See \Cref{fig:SYT_bijection} for an illustration. 
+
+\begin{figure}
+\centering
+\ytableausetup{boxframe=normal}
+
+\[
+\begin{ytableau}
+*(gray!30)~
+\end{ytableau}
+\nearrow
+\begin{ytableau}
+~ & *(gray!30)~
+\end{ytableau}
+\nearrow
+\begin{ytableau}
+~ & ~ \\
+*(gray!30)~
+\end{ytableau}
+\nearrow
+\begin{ytableau}
+~ & ~ & *(gray!30)~ \\
+~
+\end{ytableau}
+\nearrow
+\begin{ytableau}
+~ & ~ & ~ \\
+~ & *(gray!30)~
+\end{ytableau}
+\hskip 5em
+\begin{ytableau}
+1 & 2 & 4 \\
+3 & 5
+\end{ytableau}
+\]
+
+\caption{On the left, a sequence of Young diagrams $(\lambda^{(i)})_{i \in [5]}$, each obtained from the last by adding a single box. The new box is shaded in each diagram. On the right, the SYT of shape $\lambda^{(5)}$ corresponding to the chain. The box added at the $i$-th step is labeled $i$. }
+\label{fig:SYT_bijection}
+\end{figure}
+
+The above construction gives us a canonical decomposition into one-dimensional subspaces. Taking these subspaces to be orthogonal, and choosing a unit-norm vector in each subspace gives us a \emph{Young-Yamanouchi basis}.
+
+\begin{definition}[Young-Yamanouchi basis]
+    Given $\lambda \vdash n$, a \emph{Young-Yamanouchi basis} for $\Specht_\lambda$ has a unit vector $\ket{S}$ for each standard Young tableau $S$ of shape $\lambda$, associated to the corresponding one-dimensional subspace in \Cref{Young_orthogonal_basis_decomposition}. 
+\end{definition}
+
+\begin{corollary}
+    $\dim(\lambda) = | \mathrm{SYT}(\lambda) |$. 
+\end{corollary}
+
+Young-Yamanouchi bases are canonical up to a choice of phase in each basis vector. \emph{Young's orthogonal basis} is a particularly nice basis, in which each permutation is represented by an orthogonal matrix.  
+
+% Since any permutation in $S_n$ can be decomposed into a product of transpositions of the form $(k,k+1)$, the following theorem determines the action of any permutation on $\Specht_\lambda$ in Young's orthogonal basis. 
+
+\begin{definition}[Young's orthogonal basis] \label{def:YOB}
+    Let $\lambda \vdash n$. \emph{Young's orthogonal basis} is a particular Young-Yamanouchi basis, which can be specified by the action of the transpositions $(i,i+1)$, for $i \in [n-1]$. If $i$ and $i+1$ occur in the same row of $S$, then 
+    \begin{equation*}
+    \kappa_\lambda(i,i+1) \cdot \ket{S} = +\ket{S}.
+    \end{equation*}
+    If, instead, $i$ and $i+1$ occur in the same column of $S$, then
+    \begin{equation*}
+    \kappa_\lambda(i,i+1) \cdot \ket{S} = -\ket{S}.
+    \end{equation*}
+    Finally, if $i$ and $i+1$ occur in neither the same row nor the same column of $S$, then swapping the locations of $i$ and $i+1$ in $S$ gives us another valid SYT $S'$, and 
+    \begin{equation*}
+    \kappa_\lambda(i,i+1) \cdot \ket{S} = \frac{1}{\Delta_S(i)} \ket{S} + \sqrt{1 - \frac{1}{\Delta_S(i)^2}} \ket{S'},
+    \end{equation*}
+    where $\Delta_S(i) \coloneq \content_S(i+1) - \content_S(i)$. 
+\end{definition}
+
+When written in this basis, the representation $\kappa_\lambda$ is also known as \emph{Young's orthogonal form}. Henceforth, we will take $\kappa_\lambda$ to mean Young's orthogonal form, unless otherwise mentioned.
+
+% \begin{theorem} Let $S$ be a SYT of shape $\lambda \vdash n$. Consider the action of the transposition $(i,i+1)$ on $\Specht_\lambda$, for $i < n$. If $i$ and $i+1$ occur in the same row of $S$, then 
+% \begin{equation*}
+%     \kappa_\lambda(i,i+1) \ket{S} = \ket{S};
+% \end{equation*}
+% else, if $i$ and $i+1$ occur in the same column of $S$, then
+% \begin{equation*}
+%     \kappa_\lambda(i,i+1) \ket{S} = -\ket{S};
+% \end{equation*}
+% \john{I honestly don't know: are you allowed to begin a sentence with ``Else,'' in English? My gut says no, but I'm willing to be convinced otherwise.}else, $i$ and $i+1$ occur in neither the same row nor the same column of $S$. In this last case, swapping the locations of $i$ and $i+1$ in $S$ gives us another valid SYT $S'$, and 
+% \begin{equation*}
+%     \kappa_\lambda(i,i+1) \ket{S} = \frac{1}{\Delta_S(i)} \ket{S} + \sqrt{1 - \frac{1}{\Delta_S(i)^2}} \ket{S'},
+% \end{equation*}
+% where $\Delta_S(i) \coloneq \content_S(i+1) - \content_S(i)$. 
+% \end{theorem}
+
+For a group $G$, the group algebra $\C[G]$ is the associative algebra whose elements are formal linear combinations of group elements with complex coefficients. The multiplication of basis elements is inherited from the group's operation, and can be linearly extended to multiplication of generic elements. Representations can be extended to the group algebra, as $\rho ( \sum_i c_i g_i) = \sum_i c_i \rho(g_i)$. 
+
+Jucys-Murphy elements play a prominent role in our analysis. 
+
+
+\begin{definition}[Jucys-Murphy element] \label{def:Jucys_Murphy}
+    For $i \in [n]$, the \emph{$k$-th Jucys-Murphy element} is the element of the group algebra $\C[S_n]$ given by
+    \begin{equation*}
+        X_i \coloneq \sum_{j < i} (j,i).
+    \end{equation*}
+\end{definition}
+
+\begin{theorem}
+    \label{thm:jucys-murphy-diag}
+    Let $\lambda \vdash n$. Consider $\kappa_\lambda(X_k)$ as an operator on $\Specht_\lambda$. Then Young's orthogonal basis is an eigenbasis of $\kappa_\lambda(X_k)$, with
+    \begin{equation*}
+        \kappa_\lambda( X_i) \cdot \ket{S} = \content_S(i) \cdot \ket{S}
+    \end{equation*}
+    for all standard Young tableaux $S$ of shape $\lambda$. 
+\end{theorem}
+
+We will sometimes identify $X_k$ with its action on a representation space, and use $X_k$ in place of $\mathcal{P}(X_k)$ or $\kappa_\lambda(X_k)$ whenever the representation is clear from context. 
+
+\subsubsection{The irreducible representations of $U(d)$} \label{sec:irreps_of_Ud}
+In this section, we describe the irreducible representations of the unitary group. For more, see \cite{GW09}. 
+
+
+\begin{definition}[Polynomial representations]
+    A finite-dimensional representation $(\mu, V)$ of a matrix group $G$ is \emph{polynomial}, if, expressed in some basis of $V$, every matrix element $\mu(g)_{ij}$ is a polynomial in the entries of $g \in G$. 
+\end{definition}
+
+A representation being polynomial is a basis-independent notion, since if the entries of $\mu(g)$ are polynomials in one basis, then they are also polynomials in any other basis. 
+
+\begin{theorem}
+    The polynomial irreps of $U(d)$ are indexed by partitions $\lambda$ of length at most $d$. The irrep corresponding to $\lambda$ is written $(\nu_\lambda, V^d_\lambda)$, where $V^d_\lambda$ is called the \emph{Schur(-Weyl) module}. 
+\end{theorem}
+
+ Since $\nu_\lambda$ is polynomial, we can extend the domain to be all matrices $M \in \C^{d \times d}$. Also, note that here we have an irrep corresponding to the empty partition, $\lambda = \varnothing$.
+
+We now turn to the characters of these irreps. 
+
+\begin{definition}
+    Let $x_1, \dots, x_d$ be indeterminates. For $\lambda \vdash n$, the \emph{Schur polynomial} $s_\lambda(x_1, \dots, x_d)$ is the degree-$n$ homogeneous polynomial defined as $s_\lambda(x_1, \dots, x_d) \coloneq \sum_{T} x^T$, where the sum is over all SSYTs $T$ of shape $\lambda$ and alphabet $[d]$, and 
+    \begin{equation*}x^T = \prod_{i=1}^d x_i^{w_T(i)}.\end{equation*}
+    Here, $w_T(i)$ is the number of boxes of $T$ labeled by $i$. 
+\end{definition}
+
+\begin{theorem} \label{thm:character_of_nu_lambda}
+    Let $U$ be a unitary with eigenvalues $\alpha_1, \dots, \alpha_d$. Then $\chi_{\nu_\lambda}(U) =  s_\lambda(\alpha_1, \dots, \alpha_d)$. 
+\end{theorem}
+
+We can extend the domain of $s_\lambda$ to all $M \in \C^{d\times d}$ by $s_\lambda(M) \coloneq \tr( \nu_\lambda(M))$. 
+
+Next, we construct an explicit orthonormal basis for each polynomial irrep of the unitary group using the following result. 
+
+\begin{theorem} \label{thm:Ud_branching_rule}
+    Let $\lambda$ be a partition with $\ell(\lambda) \leq d$, and fix a basis $\{ \ket{i} \}_{i \in [d]}$. For $d \geq 2$, consider the embedding of $U(d-1)$ into $U(d)$ via the following map:
+    \begin{equation*}
+        U \mapsto \begin{bmatrix} U & 0 \\ 0 & 1 \end{bmatrix}.
+    \end{equation*}
+    Under this mapping, we can identify $U(d-1)$ with its image, a subgroup of $U(d)$. When restricted to $U(d-1)$, we have the multiplicity-free branching rule
+    \begin{equation*}
+        (\nu_\lambda){\downarrow}^{U(d)}_{U(d-1)}(U) \cong \bigoplus_{\substack{\mu \precsim \lambda \\ \ell(\mu) \leq d-1, }} \nu_\mu(U).
+    \end{equation*}
+\end{theorem}
+
+We can use this branching rule to decompose $V^d_\lambda$ as
+\begin{equation*}
+    V^d_\lambda \cong \bigoplus_{\substack{\mu \precsim \lambda \\ \ell(\mu) \leq d-1, }} V^{d-1}_{\mu}.
+\end{equation*}
+As in the construction of Young's orthogonal basis in \Cref{irreps_of_Sn}, we can recursively restrict, eventually decomposing 
+\begin{equation*}
+    V^d_\lambda \cong \bigoplus_{\substack{\lambda^{(1)} \precsim \dots \precsim \lambda^{(n)} \\ \ell(\lambda^{(i)}) \leq i}} V^1_{\lambda^{(1)}},
+\end{equation*}
+where $\lambda^{(n)} = \lambda$. However, since $U(1)$ is Abelian, and since $V^1_{\lambda^{(1)}}$ an irrep of $U(1)$, $V^1_{\lambda^{(1)}}$ is a one-dimensional representation, and contains a unique vector, up to phase. Hence, $V^d_\lambda$ is isomorphic to a direct sum of one-dimensional subspaces labeled by chains \begin{equation*}\lambda^{(1)} \precsim \dots \precsim \lambda^{(n)} = \lambda,\end{equation*} where $\ell(\lambda^{(i)}) \leq i$. 
+Every such chain can be associated bijectively to a semistandard Young tableau of shape $\lambda$ and alphabet $[d]$, by filling the boxes of $\lambda^{(i)}\setminus \lambda^{(i-1)}$ with the number $i$, for each $i \in [d]$. See \Cref{fig:SSYT_bijection} for an illustration. 
+
+\begin{figure}
+\centering
+\ytableausetup{boxframe=normal}
+
+\[
+\begin{ytableau}
+*(gray!30)~
+\end{ytableau}
+\preceq
+\begin{ytableau}
+~ & *(gray!30)~ \\
+*(gray!30)~
+\end{ytableau}
+\preceq
+\begin{ytableau}
+~ & ~ & *(gray!30)~ \\
+~ & *(gray!30)~
+\end{ytableau}
+\preceq
+\begin{ytableau}
+~ & ~ & ~ & *(gray!30)~ \\
+~ & ~ \\ 
+*(gray!30)~
+\end{ytableau}
+\preceq
+\begin{ytableau}
+~ & ~ & ~ & ~ & *(gray!30)~\\
+~ & ~ & *(gray!30)~ & *(gray!30)~ \\ 
+~
+\end{ytableau}
+\hskip 5em
+\begin{ytableau}
+1 & 2 & 3 & 4 & 5\\
+2 & 3 & 5 & 5 \\
+4 
+\end{ytableau}
+\]
+
+\caption{On the left, a sequence of Young diagrams $(\lambda^{(i)})_{i \in [5]}$, such that $\lambda^{(i)} \preceq \lambda^{(i+1)}$ and $\ell(\lambda^{(i)}) \leq i$. The new boxes added at each step are shaded in each diagram. On the right, the SSYT of shape $\lambda^{(5)}$ corresponding to the chain. The boxes added at the $i$-th step are labeled $i$. }
+\label{fig:SSYT_bijection}
+\end{figure}
+
+Choosing a vector in each one-dimensional subspace gives a \emph{Gelfand-Tsetlin basis}. 
+
+\begin{definition}[Gelfand-Tsetlin basis]\label{GT_basis_and_highest_weight_vectors}
+    Given $\lambda$ with $\ell(\lambda) \leq d$, the \emph{Gelfand-Tsetlin (GT) basis for $V^d_\lambda$} has a unit vector $\ket{T}$ for each semistandard Young tableau $T$ of shape $\lambda$ and alphabet $[d]$. 
+\end{definition}
+
+
+
+\begin{corollary}
+    $\dim(V^d_\lambda) = | \mathrm{SSYT}(\lambda, d)|$.
+\end{corollary}
+
+The dimension of $V_{\lambda}^d$ can be computed using the Weyl dimension formula~\cite[Equation (7.18)]{GW09}:
+\begin{equation}
+    \label{eq:weyl-dim-formula}
+    \dim(V_{\lambda}^d) = \prod_{1 \leq i < j \leq d} \frac{(\lambda_i - \lambda_j) + (j - i)}{j-i}.
+\end{equation}
+It is also given by Stanley's hook-content formula~\cite[Equation (7.21.2)]{Sta99}:
+\begin{equation}
+    \label{eq:stanley's-hook-content-formula}
+    \dim(V_{\lambda}^d) = \prod_{(i,j) \in \lambda} \frac{d + \content_\lambda(i,j)}{\hook_\lambda(i,j)}.
+\end{equation}
+
+Certain GT basis vectors, called the \emph{highest weight vectors}, play a prominent role in Keyl's algorithm and our debiased version.
+
+\begin{definition}[Highest weight SSYTs, highest weight vectors] \label{def:highest_weight}
+    The \emph{highest weight SSYT}, denoted $T^\lambda$, is the SSYT of shape $\lambda$ for which every box in the $i$-th row is labelled $i$. The corresponding GT basis vector, $\ket*{T^\lambda}$, is called the \emph{highest weight vector}.
+\end{definition}
+
+\begin{figure}[h!]
+\centering
+\ytableausetup{boxframe=normal}
+\[
+\begin{ytableau}
+1 & 1 & 1 & 1 & 1\\
+2 & 2 & 2 & 2 \\
+3 
+\end{ytableau}
+\]
+\caption{The highest weight SSYT of shape $\lambda = (5,4,1)$.}
+\end{figure}
+
+
+We conclude this section with an example which will be particularly important to us later on: the irrep corresponding to $\lambda = (1)$.
+
+\begin{example} \label{ex:defining_rep}
+    The irrep $V^d_{(1)}$ turns out to be isomorphic to the \emph{defining representation}, in which which $U$ acts on $\C^d$ as itself. The Gelfand-Tsetlin basis is the computational basis $\{ \ket{i} \}_{i \in [d]}$ (up to phase).
+\end{example}
+
+
+% From \Cref{thm:Ud_branching_rule} applied to a diagonal matrix $\diag(\alpha_1, \dots, \alpha_d)$, we also have
+% \begin{equation*}\pi_\lambda( \diag(\alpha_1, \dots, \alpha_d) ) \cdot  \ket{T} = \alpha^T \cdot \ket{T}, \end{equation*}
+% where $\alpha^T = \prod_{i=1}^d \alpha_i^{n_i(T)}$, with $n_i(T)$ the number of occurrences of $i$ in the SSYT $T$. 
+
+% \jack{Somewhere around here show that $V^d_{(1)}$ is the defining representation}
+
+% \begin{definition}[Gelfand-Tsetlin basis]\label{GT_basis_and_highest_weight_vectors}
+%     Given $\lambda$ with $\ell(\lambda) \leq d$, the \emph{Gelfand-Tsetlin basis for $V^d_\lambda$} has a unit vector $\ket{T}$ for each semistandard Young tableau $T$ of shape $\lambda$ and alphabet $[d]$. The vector satisfies
+%     \begin{equation*}\pi_\lambda(\mathrm{diag}(\alpha_1, \dots, \alpha_d)) \ket{T} = \alpha^T \ket{T}.\end{equation*}
+%     When $\alpha$ is sorted in decreasing order, $\alpha^T$ is maximized for $T$ such that for each $i \in [d]$, every box in the $i$-th row of $T$ is filled with the number $i$. The vector $\ket{T}$ for this particular SSYT is denoted $\ket{T_\lambda}$, and is called the \emph{highest weight vector}.
+% \end{definition}
+
+% \begin{corollary}
+%     The dimension of $V^d_\lambda$ is equal to the number of semistandard Young tableaux of shape $\lambda$ and alphabet $[d]$. We therefore denote this number by $\dim(V^d_\lambda)$. 
+% \end{corollary}
+
+
+ 
+\subsubsection{Schur-Weyl duality} \label{sec:Schur-Weyl_duality}
+
+In state tomography, we are given as input $n$ copies of some unknown state $\rho$, i.e.\ we are given the state $\rho^{\otimes n}$. In this setting, there are two particularly natural representations of the groups $S_n$ and $U(d)$, acting on $(\C^d)^{\otimes n}$. 
+
+
+\begin{definition}\label{reps_P_and_Q}
+
+
+
+    The groups $S_n$ and $U(d)$ have the following representations acting on $(\C^d)^{\otimes n}$. The representation $\mathcal{P}^{(n)}(\pi)$ acts by permuting the $n$ tensor factors according to $\pi$, i.e.\ $\mathcal{P}^{(n)}(\pi)$ acts on a standard basis element $\ket{i_1} \otimes \dots \otimes \ket{i_n}$ as
+    \begin{equation*}
+    \mathcal{P}^{(n)}(\pi)\ket{i_1} \otimes \dots \otimes \ket{i_n} = \ket{i_{\pi^{-1}(1)}} \otimes \dots \otimes \ket{i_{\pi^{-1}(n)}}.
+\end{equation*}
+    The representation $\mathcal{Q}^{(n,d)}(U)$ acts on each tensor factor as $U$, i.e.\ $\mathcal{Q}^{(n,d)}(U)$ acts on a standard basis element as
+    \begin{equation*}
+    \mathcal{Q}^{(n,d)}(U)\ket{i_1} \otimes \dots \otimes \ket{i_n} = U \ket{i_1} \otimes \dots \otimes U\ket{i_n}. 
+\end{equation*}
+We will often just write $\mathcal{P}(\pi)$ and $\mathcal{Q}(U)$, when $n$ and $d$ are clear from context.  
+\end{definition}
+
+Since $\mathcal{P}(\pi)$ and $\mathcal{Q}(U)$ commute for any choices of $\pi$ and $U$, the product $\mathcal{P} \cdot \mathcal{Q}$ forms a representation of the product group $S_n \times U(d)$. Schur-Weyl duality provides us with a nice decomposition of this representation into products of irreps of $S_n$ and $U(d)$. 
+
+\begin{theorem}[Schur-Weyl duality] \label{schur_weyl_duality}
+Consider the representation $\mathcal{P} \cdot \mathcal{Q}$ of $S_n \times U(d)$. The action of this representation on $(\C^d)^{\otimes n}$ decomposes as
+\begin{equation*}
+    (\C^d)^{\otimes n} \cong \bigoplus_{\substack{\lambda \vdash n \\ \ell(\lambda) \leq d}} \Specht_\lambda \otimes V^d_\lambda. 
+\end{equation*}
+Therefore, there exists a fixed unitary $\USW{n}$ such that for all $\pi \in S_n$ and $U \in U(d)$, we have
+\begin{equation} \label{eq:Schur_transform}
+    \USW{n} \cdot \mathcal{P}(\pi)  \mathcal{Q}(U) \cdot \USWdagger{n} = \sum_{\substack{\lambda \vdash n \\ \ell(\lambda) \leq d}} \ketbra{\lambda} \otimes \kappa_\lambda(\pi) \otimes \nu_\lambda(U).
+\end{equation} 
+\end{theorem}
+
+In \Cref{sec:constructing_Schur_transform} we will construct the unitary $\USW{n}$, though for now, it suffices to know that such a unitary exists. After changing basis with $\USW{n}$, we will refer to the second register as the \emph{permutation register}, and the third register as the \emph{unitary register}, since $S_n$ and $U(d)$ act on these registers only. The collection of vectors of the form $\ket{\lambda} \otimes \ket{S} \otimes \ket{T}$, with $\lambda \vdash n$, $S \in \mathrm{SYT}(\lambda)$, and $T \in \mathrm{SSYT}(\lambda, d)$ forms the \emph{Schur basis}. The \emph{$\lambda$-subspace} is the subspace spanned by Schur basis vectors with fixed $\lambda$. We write $\Pi_\lambda$ for the projector defined by 
+    \begin{equation}\label{def:Pi_lambda}
+        \USW{n} \cdot \Pi_\lambda \cdot \USWdagger{n} =  \ketbra{\lambda} \otimes I_{\dim(\lambda)} \otimes I_{\dim(V^d_\lambda)}.
+    \end{equation}
+
+Recalling that the domain of $\mathcal{Q}$ can be extended to all matrices $M \in \C^{d \times d}$, we can apply Schur-Weyl duality to the state $\rho^{\otimes n}$, regarded as $\mathcal{P}(e) \cdot \mathcal{Q}(\rho)$, with $e$ the identity permutation. This gives us the following result. 
+
+\begin{corollary}[Schur-Weyl duality for quantum states]\label{eq:schur_weyl_rho^n}
+    There is a fixed unitary change of basis $\USW{n}$, and therefore an allowed quantum mechanical transformation, that puts an arbitrary input state $\rho^{\otimes n}$ into the following form:
+\begin{equation*}
+    \USW{n} \cdot \rho^{\otimes n} \cdot \USWdagger{n}=\sum_{\substack{\lambda \vdash n \\ \ell(\lambda) \leq d}} \ketbra{\lambda} \otimes I_{\dim(\lambda)} \otimes \nu_\lambda(\rho). 
+\end{equation*}
+\end{corollary}
+In other words, there is a fixed change-of-basis unitary which simultaneously block-diagonalizes all possible input states. 
+
+As a further example, which will be useful to us later, we have
+\begin{align}
+    \USW{n} \cdot \mathcal{P}(X_k) \cdot \USWdagger{n} & =\sum_{\substack{\lambda \vdash n \nonumber \\ \ell(\lambda) \leq d}} \ketbra{\lambda} \otimes \kappa_\lambda(X_k) \otimes I_{\dim(V^d_\lambda)} \\
+    & = \sum_{\substack{\lambda \vdash n \\ \ell(\lambda) \leq d}} \sum_{S \in \mathrm{SYT}(\lambda)} \content_S(k) \cdot \ketbra{\lambda} \otimes \ketbra{S} \otimes I_{\dim(V^d_\lambda)}, \label{eq:JM_Schur_basis}
+\end{align}
+using \Cref{thm:jucys-murphy-diag,schur_weyl_duality}. Thus, in the Schur basis, the Jucys-Murphy element acts diagonally. 
+
+
+% We will often drop the unitaries when clear from context, and instead write
+% \begin{equation}\label{dropped_USchur}
+%     \rho^{\otimes n} \cong  \sum_{\substack{\lambda \vdash n \\ \ell(\lambda) \leq d}} \ketbra{\lambda} \otimes I_{\dim(\lambda)} \otimes \nu_\lambda(\rho). 
+% \end{equation}
+
+
+
+
+\subsubsection{Weak Schur sampling} \label{sec:WSS}
+\begin{definition}[Weak Schur sampling]
+    \emph{Weak Schur sampling} (WSS) refers to performing the projective measurement $\{ \Pi_\lambda \}_{\substack{\lambda \vdash n, \ell(\lambda) \leq d}}$ on $\rho^{\otimes n}$, and induces a probability distribution on partitions $\lambda \vdash n$, denoted $\mathrm{WSS}_n(\rho)$.
+\end{definition}
+
+If $\rho$ has spectrum $\alpha = (\alpha_1, \dots, \alpha_d)$, weak Schur sampling yields outcome $\lambda$ with probability
+\begin{equation} \label{WSS_prob}
+    \Pr_{\blambda \sim \mathrm{WSS}_n(\rho)} [ \blambda = \lambda] = \tr(\Pi_{\lambda} \rho^{\otimes n}) = \dim(\lambda) \cdot \tr( \nu_{\lambda}(\rho) ) = \dim(\lambda) \cdot s_{\lambda}(\alpha). 
+\end{equation}
+
+\begin{remark} \label{WSS_rank_r_comment}
+    Suppose $\rho$ has rank $r$. Recall that the boxes of an SSYT are strictly increasing as we move down a column. Therefore, any SSYT with more than $r$ rows necessarily has a box containing a number larger than $r$. Therefore, each term of $s_\lambda(\alpha)$ contains at least one $\alpha_{i}$ for $i > r$ (see \Cref{thm:character_of_nu_lambda}). So if $\ell(\lambda) > r$, then $s_\lambda(\alpha) = 0$. That is, we always receive a Young diagram $\lambda$ with $\ell(\lambda) \leq r$. 
+\end{remark}
+
+If we perform WSS on $\rho^{\otimes n}$, and obtain outcome $\lambda$, the resulting post-measurement state is 
+\begin{equation}\label{WSS_state}
+    \frac{\Pi_\lambda \cdot \rho^{\otimes n} \cdot \Pi_\lambda}{\tr(\Pi_\lambda \cdot \rho^{\otimes n})} = \USWdagger{n} \cdot \Big( \ketbra{\lambda} \otimes \frac{I_{\dim(\lambda)}}{\dim(\lambda)} \otimes \frac{\nu_\lambda(\rho)}{s_\lambda(\alpha)} \Big) \cdot \USW{n}.
+\end{equation}
+Note that, in the Schur basis, the first two registers contain no quantum information, and may be discarded as they are classically simulable. 
+

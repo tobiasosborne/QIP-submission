@@ -1,0 +1,88 @@
+\section{Pauli Projection via Linear Combination of Unitaries}\label{sec:lcu}
+
+In this section, we introduce Pauli projection, which lets us ``filter out'' certain Pauli operators from the spectrum of a unitary. 
+Specifically, given a subspace of Pauli operators $S$ and query access to a unitary $U$, our goal is to apply the operator obtained from $U$ by zeroing out all $U$'s Pauli coefficients that are outside of $S$. 
+The procedure relies on block encodings and the linear combination of unitaries technique. 
+Although these tools are most commonly used for Hamiltonian simulation and related linear-algebraic tasks, we leverage them in a novel way to design algorithms for learning unitary channels. 
+
+We refer to the projected operator---obtained by restricting $U$ to its Pauli coefficients inside $S$---as the \emph{Pauli projection}, which we now formalize in the following definition.
+
+
+\begin{definition}[Pauli projection]\label{def:pauli-proj}
+Let $a, b, n \in \N$ with $a + b \leq n$, and let $A \in \C^{2^n \times 2^n}$ be a matrix. Given a subspace $S \subseteq \F_2^{2n}$, the Pauli projection of $A$ onto subspace $S$, denoted $\Pi_S(A)$, is defined as 
+\[
+    \Pi_S(A) \coloneqq \frac{1}{2^n}\sum_{x \in S} \tr(A W_x) W_x.
+\]
+In other words, we zero out all Pauli coefficients of $A$ that are outside of $S$.
+\end{definition}
+
+The Pauli projection of a unitary channel can be expressed as a convex combination of unitaries. In fact, it can be written as a Pauli twirl.
+
+\begin{lemma}\label{lemma:pauli-twirl}
+Let $U \in \C^{2^n \times 2^n}$ be a unitary matrix, and let $S \subseteq \F_2^{2n}$ be a subspace. The Pauli projection of $U$ onto $S$ can be expressed as a Pauli twirl:
+\[
+\Pi_S(U) = \E_{q \sim S^\perp}[W_q U W_q^\dagger], 
+\]
+where the Pauli operator $W_q$ is chosen uniformly at random from $S^\perp$.
+\end{lemma}
+\begin{proof}
+Let $W_x$ be an arbitrary Weyl operator.
+We have 
+\begin{align}
+    \E_{q \sim S^\perp}[W_q W_x W_q^\dagger]
+    &= \E_{q \sim S^\perp}[(-1)^{[q,x]}] W_x. 
+\end{align}
+If $x \in S$, then $\E_q[(-1)^{[q,x]}] = 1$. 
+However, if $x \notin S$, then $\E_q[(-1)^{[q,x]}] = 0$ by \cref{prop:sum-over-characters}. Hence, by linearity, we have that, for any operator $A$, the Pauli twirl will zero out all $W_x \notin S$, which is precisely the action of $\Pi_S(\cdot)$.
+\end{proof}
+
+Next, we recall a standard tool in quantum algorithms: block encodings.
+
+\begin{definition}[Block encoding {\cite[Definition 1.1]{tang2023quantum}} (See also {\cite[Definition 43]{gilyen2019qsvt}},{\cite[Definition 1]{rall2020physical-quantities}}]
+   Let $A \in \C^{r \times c}$, and let $U \in \C^{2^n \times 2^n}$ be a unitary matrix. We say that $U$ is a $Q$-\emph{block encoding} of $A$ if $U$ is implementable with $O(Q)$ gates and has the form 
+   \[
+   U = \begin{pmatrix}
+   A & \cdot \\ 
+   \cdot & \cdot 
+   \end{pmatrix},
+   \]
+   where $\cdot$ denotes unspecified block matrices.
+\end{definition}
+
+\begin{lemma}[{\cite[Lemma 1.5]{tang2023quantum}}]\label{lemma:block-encoding-state-prep}
+   Let $U \in \C^{2^n \times 2^n}$ be a $Q$-block encoding of $A \in \C^{r \times c}$, and let $\ket\psi \in \C^c$ be an input state. Then there is a quantum circuit using $1$ query to $U$ (and therefore $O(Q)$ gates) that prepares the state $\frac{A \ket\psi}{\norm{A\ket\psi}_2}$ with probability $\norm{A \ket\psi}_2^2$.
+\end{lemma}
+
+We use the linear combination of unitaries (LCU) method to construct block encodings of more general operators. 
+This technique allows one to turn a weighted sum of unitaries into a block encoding of the corresponding operator.
+
+\begin{lemma}[{\cite{childs-kothari-somma2017,gilyen2019qsvt}}]\label{lemma:lcu}
+ Let $A = \sum_k a_k U_k$ be a linear combination of unitary operators where $a_k \geq 0$. Define the preparation operator $\PREP$ as
+ \[
+ \PREP \ket{0} = \sum_k \sqrt{\frac{a_k}{\sum_k a_k}} \ket{k}, 
+ \]
+ and the select operator $\SEL$ as 
+ \[
+ \SEL \ket k \ket \psi = \ket k U_k \ket\psi. 
+ \]
+ Then the circuit $\PREP^\dagger \cdot \SEL \cdot \PREP$ is a block encoding of $\frac{A}{\sum_k a_k}$.
+\end{lemma}
+
+We are now ready to present the main algorithm of this section. In particular, given a single query to $U$ and a subspace of Pauli operators $S$, one can perform the mapping \[\ket\psi \mapsto \frac{\Pi_S(U)\ket\psi}{ \norm{\Pi_S(U)\ket\psi}_2}\] with postselection.
+
+\begin{lemma}\label{lemma:apply-pauli-projection}
+   Let $U \in \C^{2^n \times 2^n}$ be a unitary matrix, let $S\subseteq \F_2^{2n}$ be a subspace, and let $\ket\psi$ be an $n$-qubit input state. There is a quantum algorithm that uses a single query to $U$ and prepares the state $\frac{\Pi_S(U)\ket\psi}{\norm{\Pi_S(U)\ket\psi}_2}$ with probability $\norm{\Pi_S(U)\ket\psi}_2^2$. 
+   The algorithm uses $O(n \cdot \dim(S^\sympcomp)) = O(n^2)$ gates and requires $\dim(S^\perp) \leq 2n$ ancilla qubits.
+\end{lemma}
+\begin{proof}
+    By \cref{lemma:pauli-twirl}, we can write $\Pi_S(U) = \E_{q \sim S^\perp}[W_q U W_q^\dagger]$, where the expectation is over uniformly random $q \in S^\perp \subseteq \F_2^{2n}$.
+    Note that this is a convex combination of unitaries (i.e., the sum of the coefficients is $1$, so we don't run into scaling issues from \cref{lemma:lcu}). 
+    Let $\ell = \dim S^\perp$, and identify each operator in $S^\perp$ with an index $k \in [2^\ell]$. 
+    Let $\PREP$ denote a unitary that maps \( \ket{0^\ell} \) to the uniform superposition, i.e., Hadamard gates on $\ell$ qubits. 
+    Let the select operator $\SEL$ be $\ketbra{k}{k}\otimes W_k U W_k^\dagger$. Note that $\SEL$ can be decomposed as $(\ketbra{k}{k} \otimes W_k) \cdot (I^{\otimes \ell} \otimes U)\cdot (\ketbra{k}{k}\otimes W_k^\dagger)$, and hence can be implemented using two controlled-Pauli operations and a single query to $U$.
+    Then, by \cref{lemma:lcu}, $\PREP^\dagger \cdot \SEL \cdot \PREP$ is a block encoding of $\Pi_S(U)$. Finally \cref{lemma:block-encoding-state-prep} implies that we can prepare $\frac{\Pi_S(U)\ket\psi}{\norm{\Pi_S(U)\ket\psi}_2}$ with probability $\norm{\Pi_S(U)\ket\psi}_2^2$.
+
+    Constructing the unitary $\ketbra{k}{k} \otimes W_k$ can be done by first taking generators of $S^\sympcomp = \langle \{g_1, \dots, g_\ell\} \rangle$.
+    Then have each $W_{g_i}$ be controlled on qubit $i$ of the control register.
+    Each controlled $W_{g_i}$ can be constructed as the product of at most $2n$ controlled single-qubit Pauli operations (with the control, this becomes a two-qubit gate), for a total of at most $O(n \ell)$ two-qubit gates.\footnote{In the particular scenario that we will use \cref{lemma:apply-pauli-projection}, we can find a set of \emph{sparse} generators for $S^\sympcomp$ such that each controlled $W_{g_i}$ is already just a two-qubit gate. This leads to only needing $O(\dim(S^\sympcomp))$ many additional gates.}
+\end{proof}

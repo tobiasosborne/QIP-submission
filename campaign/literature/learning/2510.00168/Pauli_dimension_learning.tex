@@ -1,0 +1,289 @@
+\section{Reducing from \texorpdfstring{$k$}{\emph{k}}-Dimensionality to Block Diagonality}\label{sec:reduction-dimensionality}
+
+In this section, we describe how to reduce the problem of learning a $k$-Pauli-dimensional unitary channel to the problem of learning an $(a,b,\eps)$-approximately block-diagonal unitary channel, for suitable integers $a,b$ with $2a+b \le k$.
+Our reduction has two phases. In the first phase, we identify $\supp(U)$, the set of Pauli operators appearing in the expansion of the unknown unitary $U$. 
+We give two algorithms for this task: one that requires only forward access to $U$, and another that additionally uses inverse access; the latter achieves a quadratic reduction in query complexity compared to the former.
+In the second phase, we construct a Clifford circuit $C$ (using standard techniques) that maps the Pauli operators identified in the first phase into the canonical form $\paulisupport_{a,b}$.
+
+Together, these two phases yield the desired reduction.
+After the first phase, we obtain, with high probability, a subspace $S$ of Pauli operators that closely approximates $\supp(U)$.
+Conjugating $U$ by the Clifford $C$ from the second phase maps $S$ into the canonical form $\paulisupport_{a,b}$, ensuring that $C U C^\dagger$ is $(a,b,\eps)$-approximately block-diagonal.
+Consequently, the problem of learning $U$ reduces to that of learning an $(a,b,\eps)$-approximately block-diagonal unitary channel, which we solved in \cref{sec:learn-block-diag}.
+We now present both phases in detail, which together form the first step of the complete algorithm described in \cref{sec:complete-algo}.
+
+\subsection{Learning The Support}\label{ssec:learning-support}
+
+The first step of our reduction is to identify the Pauli support of the unknown unitary $U$.
+Recall that any $n$-qubit unitary can be expressed in the Pauli basis as
+\[
+U = \sum_{x \in \F_2^{2n}} \alpha_x W_x,
+\]
+where the coefficients form a probability distribution when squared in magnitude, since $\sum_x |\alpha_x|^2 = 1$.
+
+A convenient way to access this distribution is via the Choi state of $U$, defined as
+\[
+\ket{\Phi_U} \coloneqq \left(I^{\otimes n} \otimes U\right) \frac{1}{\sqrt{2^n}} \sum_{x \in \F_2^n}\ket{x} \otimes \ket{x}. 
+\]
+The states $\{\ket{\Phi_{W_x}} : x \in \F_2^{2n}\}$ form the \emph{Bell basis}. It is a standard fact (see, e.g., \cite{montanaro2010quantum}) that measuring $\ket{\Phi_U}$ in the Bell basis yields outcome $x$ with probability $|\alpha_x|^2$. Thus, repeated Bell-basis measurements of the Choi state provide us with independent samples from the distribution supported on $\supp(U)$.
+
+\subsubsection{Learning Without the Inverse}\label{subsec:learning-without-the-inverse}
+
+Our strategy to learn $\supp(U)$ without the inverse is to simply collect enough Bell samples and infer a low-dimensional subspace that captures most of the probability mass. 
+The following sampling lemma (proven in \cite{grewal2023efficient}) guarantees that a polynomial number of samples suffices.
+
+\begin{lemma}[{\cite[Lemma 2.3]{grewal2023efficient}}]\label{lem:subspace-sample-complexity}
+    Let $\calD$ be a distribution over $\F_2^d$, let $\eta, \delta \in (0, 1)$ and suppose \[
+    m \geq 2\frac{d + \log(1/\delta)}{\eta}.
+    \]
+    Let $S \subseteq \F_2^d$ be the subspace spanned by $m$ independent samples drawn from $\calD$. Then \[
+    \sum_{x \in S} \calD(x) \geq 1-\eta
+    \]
+    with probability at least $1-\delta$.
+\end{lemma}
+
+This result immediately gives the following corollary for quantum states.
+
+\begin{corollary}\label{cor:sampling-without-inverse}
+Let $\ket{\psi} \coloneqq \sum_{x \in \F_2^n} \beta_x \ket{x}$ be an $n$-qubit quantum state, and let $\eta, \delta \in (0,1)$.
+Suppose there exists a subspace $D \subseteq \F_2^n$ of dimension $d$ such that
+\[
+    \sum_{x \in D} \abs{\beta_x}^2 = 1. 
+\]
+Then there is an algorithm that, with probability at least $1-\delta$, outputs a subspace $A \subseteq \F_2^n$ satisfying
+\[
+    \sum_{x \in A} \abs{\beta_x}^2 \geq 1-\eta
+\]
+using at most $m = O\left(\tfrac{d + \log(1/\delta)}{\eta}\right)$ copies of $\ket{\psi}$, no additional gate complexity, and \[O\left(mn \cdot \min\{m, n\}\right)\] classical post-processing time.
+\end{corollary}
+\begin{proof}
+    By simply measuring $\ket \psi$ in the computational basis, we can apply \cref{lem:subspace-sample-complexity} to get enough samples, then perform Gaussian elimination to return a succinct set of generators for the span.
+\end{proof}
+
+Applying this to Bell samples from the Choi state $\ket{\Phi_U}$ gives us an efficient procedure for learning a subspace that contains nearly all of $\supp(U)$.
+
+\subsubsection{Learning With the Inverse}\label{subsec:learning-with-the-inverse}
+
+If we also have access to $U^\dagger$, then we can use amplitude amplification to obtain a more efficient support-learning algorithm.
+The key ingredient is fixed-point amplitude amplification, which allows us to boost the probability of detecting computational-basis strings with non-negligible support.
+
+\begin{lemma}[Fixed-point amplitude amplification {\cite{Yoder2014fixed}}]\label{lem:fixed-point-amplification}
+    Let $\ket \psi$ be an $n$-qubit quantum state and $\Pi$ a diagonal projector in the computational basis such that $\abs{\braket{\psi | \Pi | \psi}}^2 \geq \eta$ for some known $\eta > 0$.
+    Suppose we have unitaries $U, U^\dagger$ with $U\ket{0^n} = \ket \psi$.
+    Then there is an algorithm that outputs a computational-basis state $\ket x$ satisfying $\braket{x|\Pi|x} = 1$ and $\braket{x|\psi}\neq 0$ with probability at least $1-\delta$, using  $O\left(\frac{\log(1/\delta)}{\sqrt{\eta}}\right)$ queries to $U, U^\dagger$ and $O\left(\frac{\log(1/\delta)}{\sqrt{\eta}}\cdot n\right)$ gate complexity.
+\end{lemma}
+
+This tool allows us to find basis states in the support of $\ket{\psi}$ more efficiently than by simple sampling. 
+Combining it with the iterative spanning procedure from \cref{lem:subspace-sample-complexity} yields the following corollary, which improves the copy complexity by a quadratic factor in~$\eps$.
+
+\begin{corollary}\label{cor:sampling-with-inverse}
+Let $\ket{\psi} = \sum_{x \in \F_2^n} \beta_x \ket{x}$ be an $n$-qubit state, and let $\eta, \delta \in (0,1)$.
+Suppose there exists a subspace $D \subseteq \F_2^n$ of dimension $d$ such that
+\[
+    \sum_{x \in D} \abs{\beta_x}^2 = 1.
+\]
+Then there is an algorithm that outputs a subspace $A \subseteq \F_2^n$ such that
+\[
+    \sum_{x \in A} \abs{\beta_x}^2 \geq 1-\eta 
+\]
+with probability at least $1-\delta$ using $O\left(\frac{d}{\sqrt{\eta}}\log(d/\delta)\right)$ queries to $U$ and $U^\dagger$, $O\left(\frac{dn}{\sqrt{\eta}} \log(d/\delta)\right)$ gate complexity. and $O\left(d^3 n\right)$ classical processing time.
+\end{corollary}
+\begin{proof}
+We build up the target subspace iteratively. Let $A_0 = \{0\}$, and for $i=1,\dots,d$ repeat:
+\begin{enumerate}
+\item Define $\Pi_i$ to be the projector onto basis states outside of $A_{i-1}$.
+\item Run \cref{lem:fixed-point-amplification} with parameters $\alpha=\eps$ and failure probability $\delta/d$, obtaining some $\ket{x}$ with $\braket{x|\Pi_i|x}=1$ and $|\braket{x|\psi}|>0$.
+\item If such an $\ket{x}$ is obtained, update $A_i = \mathrm{span}(A_{i-1}, x)$ via Gaussian elimination; otherwise set $A_i = A_{i-1}$.
+\end{enumerate}
+
+    
+
+    By a union bound, all $d$ calls to fixed-point amplification succeed with probability at least $1-\delta$, provided that at each iteration $i$ the current subspace $A_{i-1}$ still has weight $< 1-\eps$.
+    If at some step the algorithm outputs an $\ket{x}$ with $\braket{x|\Pi_i|x}=0$, then by contrapositive this can only happen when $\sum_{x\in A_{i-1}}|\beta_x|^2 \geq 1-\eps$.
+    Since $A_0 \subseteq A_1 \subseteq \cdots \subseteq A_d$, we conclude in this case that the final $A_d$ already satisfies $\sum_{x\in A_d}|\beta_x|^2 \geq 1-\eps$.
+
+    On the other hand, if all $d$ iterations succeed in finding new basis states, then each $\ket{x}$ produced lies in $D$ (because the amplification subroutine always returns a string with nonzero overlap with $\ket{\psi}$).
+    Thus after $d$ steps we have $A_d = D$.
+    In either scenario, the output $A$ satisfies the desired guarantee.
+
+
+
+    Finally, \cref{lem:fixed-point-amplification} uses $O\left(\tfrac{1}{\sqrt{\eps}}\log(d/\delta)\right)$ queries and $O\left(\tfrac{n}{\sqrt{\eps}}\log(d/\delta)\right)$ gates per iteration.
+    Over $d$ iterations, this yields the claimed query and gate complexities.
+    Each update of $A_i$ requires Gaussian elimination in $O(nd^2)$ time, so across all $d$ iterations the total classical cost is $O(d^3 n)$.
+\end{proof}
+
+
+
+
+
+
+
+\subsection{Mapping to a Block-Diagonal Unitary via Clifford Circuits}\label{ssec:map-to-block-diagonal}
+
+Having identified an approximation to $\supp(U)$ in \cref{ssec:learning-support}, we now show how to map this support into the canonical form $\paulisupport_{a,b}$. 
+Along the way, we also determine how good an approximation of $\supp(U)$ is needed for our reduction to go through.
+
+A basic fact we rely on is that Clifford circuits normalize the Pauli group: for any Clifford $C$ and any $x \in \F_2^{2n}$, 
+\[
+    C W_x C^\dagger = \pm W_y
+\]
+for some $y \in \F_2^{2n}$. 
+Thus, conjugating $U$ by a suitable Clifford circuit that transforms its Pauli support into $\paulisupport_{a,b}$ yields a unitary $C U C^\dagger$ that is block-diagonal. 
+For a subspace $S \subseteq \F_2^{2n}$, we formally define
+\[
+    C S C^\dagger \coloneqq \{y \in \F_2^{2n} : \exists x \in S \text{ such that } C W_x C^\dagger = \pm W_y\}.
+\]
+
+Every Pauli subspace $S \subseteq \F_2^{2n}$ admits a canonical basis with respect to the symplectic inner product. 
+Specifically, $S$ can always be generated by vectors of the form
+\[
+    \{x_1, z_1, \dots, x_a, z_a, z_{a+1}, \dots, z_{a+b}\},
+\]
+where the symplectic products satisfy $[x_i, x_j] = [z_i, z_j] = 0$ and $[x_i, z_j] = \delta_{ij}$ for all $i,j$. 
+In this representation, $S$ naturally decomposes into a \emph{symplectic part} of dimension $2a$, spanned by the pairs $(x_i, z_i)$, and an \emph{isotropic part} of dimension $b$, spanned by $\{z_{a+1}, \dots, z_{a+b}\}$.
+This $(a,b)$-decomposition directly determines the block structure: 
+if $U$ has Pauli support contained in such an $S$, then after a suitable Clifford conjugation $U$ becomes $(a,b)$-block diagonal. 
+
+
+We can now state the main technical lemma of this section. 
+It shows that if we learn $\supp(U)$ to sufficient accuracy, then we can efficiently construct a Clifford circuit $\widetilde{C}$ such that $\widetilde{C} U \widetilde{C}^\dagger$ is $(a,b,\eps)$-approximately block diagonal.
+
+
+\begin{restatable}{lemma}{cliffordtoblock}\label{lem:clifford-to-block-junta}
+    Let $U$ be a $k$-Pauli dimensional unitary, let $S \coloneqq \supp(U)$, and recall that $S$ admits an $(a,b)$-decomposition into a symplectic part of dimension $2a$ and an isotropic part of dimension $b$ (so that $2a+b = k$). 
+    If one can learn a subspace $T \subseteq S$ satisfying
+    \[
+        \frac{1}{4^n}\sum_{x \in T} \abs{\tr(U W_x)}^2 \geq 1 - \frac{\eps^2}{2^{a+b+1}},
+    \]
+    then there exists a Clifford circuit $\widetilde{C}$ such that $\widetilde{C} U \widetilde{C}^\dagger$ is $(a^\prime, b^\prime, \eps)$-approximately block diagonal for some $a',b' \geq 0$ with $a^\prime + b^\prime \leq a+b$.
+    Moreover, $\widetilde{C}$ can be constructed in time $O(nk^2)$.
+\end{restatable}
+
+To prove this lemma, we require two results about subspaces of symplectic vector spaces. 
+The first is a semi-folklore decomposition procedure.
+Specifically, given subspaces $T \subseteq S \subseteq \F_2^{2n}$, one can efficiently find a basis for $T$ split into symplectic and isotropic parts, and extend this to a basis for $S$ such that the basis of $T$ is contained in that of $S$. 
+This result generalizes the Symplectic Gram-Schmidt procedure (see e.g., \cite[Lemma 2]{fattal2004entanglementstabilizerformalism}, \cite{wilde2009logical}, and \cite[Lemma 5.1]{grewal2023improved}) to work simultaneously on two subspaces (one a subspace of the other). 
+An explicit algorithm for obtaining this decomposition is somewhat subtle, and, to the best of our knowledge, does not appear in the literature, so we provide it for completeness. 
+The reader may safely skip these details of the proof in \cref{sec:deferred-proof} without missing any essential ideas of our main algorithm for learning $k$-dimensional unitary channels.
+
+\begin{restatable}{lemma}{symplecticgramschmidt}\label{lem:symplectic-gram-schmidt}
+    For subspaces $T \subseteq S \subseteq \F_2^{2n}$, there exist integers $a^\prime \leq a$ and $b^\prime \leq b$, together with an integer $\ell \leq b'$, such that
+    \[T = \langle z_1, x_1, \dots, z_{a^\prime}, x_{a^\prime}, z_{a^\prime+1}, \dots, z_{a^\prime+b^\prime} \rangle\]
+    and 
+    \[S = \langle T, x_{a^\prime+1}, \dots, x_{a^\prime + \ell}, z_{a^\prime+b^\prime+1}, x_{a^\prime+b^\prime+1}, \dots, z_{a+b^\prime-\ell}, x_{a+b^\prime-\ell}, z_{a+b^\prime-\ell+1}, \dots, z_{a+b}\rangle \]
+    where $[x_i, x_j] = [z_i, z_j] = 0$ and $[x_i, z_j] = \delta_{ij}$ for all $i,j$.
+    Moreover, such a basis can be found in time $O(n (a+b)^2)$ given any generating sets for $T$ and $S$.
+\end{restatable}
+
+The second result is another semi-folklore result that can be attributed to the techniques of \cite{aaronson2004simulation}. This algorithm is a minor generalization of \cite[Section 4.2]{berg2021simple} and \cite[Lemma 3.2]{grewal2023efficient}.
+\begin{lemma}\label{lem:standard-symplectic-basis}
+    Given generators 
+    \[\{z_1, x_1, \dots, z_{a^\prime}, x_{a^\prime}, z_{a^\prime+1}, \dots, z_{a^\prime+b^\prime}\}\]
+    for a subspace $T \subseteq \F_2^{2n}$, and additional generators
+    \[\{x_{a^\prime+1}, \dots, x_{a^\prime + \ell}, z_{a^\prime+b^\prime+1}, x_{a^\prime+b^\prime+1}, \dots, z_{a+b^\prime-\ell}, x_{a+b^\prime-\ell}, z_{a+b^\prime-\ell+1}, \dots, z_{a+b}\}\] 
+    that extend this to a generating set for a larger subspace $S \supseteq T$, 
+    where for all $i, j$, $[x_i, x_j] = [z_i, z_j] = 0$, and $[x_i, z_j] = \delta_{ij}$, there is a Clifford circuit $C$ such that $CTC^\dagger = \paulisupport_{a^\prime, b^\prime}$ and
+    \[
+        CSC^\dagger = 0^{n-a-b^\prime+\ell} \times \F_2^{a-a^\prime-\ell} \times 0^{b^\prime-\ell} \otimes \F_2^{a^\prime + \ell} \times 0^{n-a-b} \times \F_2^{a+b}. \footnote{When viewed as the set of phaseless Paulis, this becomes $I^{\otimes n-a-b} \otimes \{I, Z\}^{\otimes b-b^\prime+\ell} \otimes \{I, X, Y, Z\}^{\otimes a-a^\prime-\ell}  \otimes \{I, Z\}^{\otimes b^\prime-\ell} \otimes \{I, X, Y, Z \}^{\otimes a^\prime + \ell} $ such that it can be easily seen that $CSC^\dagger \subseteq \paulisupport_{a+b^\prime-\ell, b-b^\prime+\ell} \subseteq \paulisupport_{a+b, 0}$.}
+    \] 
+    Moreover, this Clifford circuit can be found in time $O(n(a+b))$.
+\end{lemma}
+
+
+
+
+Before proving the main lemma of this section, we record one final technical fact. It shows that if most of the Pauli weight of an $(a,b)$-block diagonal unitary is concentrated on a smaller subspace $\paulisupport_{a',b'}$, then the unitary is close (in operator norm) to its Pauli projection onto $\paulisupport_{a',b'}$.
+
+\begin{lemma}\label{lem:pauli-support-to-op-bound}
+Let $U$ be an $(a,b)$-block diagonal unitary, and suppose there exists $a',b' \in \N$ with $a^\prime + b^\prime \leq a + b$ such that 
+\[
+\frac{1}{4^n}\sum_{x \in \paulisupport_{a^\prime\!\!, b^\prime}} \abs{\tr(W_x U)}^2 \geq 1 - \frac{\eps^2}{2^{a+b}}
+\]
+and $\paulisupport_{a^\prime\!\!, b^\prime} \subseteq \supp(U)$.
+Then $\opnorm{\Pi_{\paulisupport_{a^\prime, b^\prime}}(U) - U} \leq \eps$.
+\end{lemma}
+\begin{proof}
+    Because $U$ is $(a, b)$-block diagonal, we can write $U = I^{\otimes n-a-b} \otimes U^\prime$ for some $a+b$ qubit unitary $U^\prime$ (recall that an $(a,b)$-block diagonal matrix is also $(a+b, 0)$-block diagonal).
+    Observe that
+    \[
+        \frac{1}{2^n}\tr((I^{\otimes n-a-b} \otimes W_x) \cdot U) = \frac{1}{2^n}\tr(I^{\otimes n-a-b} \otimes (W_x\cdot U^\prime)) = \frac{1}{2^{a+b}} \tr(W_x U^\prime).
+    \]
+    
+    Now let \[\Pi_{\paulisupport_{a^\prime, b^\prime}}(U) = I^{\otimes n-a-b} \otimes \Pi_{\paulisupport_{a^\prime, b^\prime}}(U^\prime).\footnote{Technically, these $\paulisupport_{a^\prime, b^\prime}$ are different, as the number of preceding identity matrices changes from $n-a-b$ to $(a+b) - (a^\prime + b^\prime)$.}\]
+    By \cref{fact:-weyl-to-frob} and the fact that $\frac{1}{4^{a+b}}\sum_{x \in \supp(U^\prime)} \abs{\tr(W_x U^\prime)}^2 = 1$, 
+    \begin{align*}
+        \fnorm{\Pi_{\paulisupport_{a^\prime, b^\prime}}(U^\prime)-U^\prime}
+        &= \sqrt{2^{a+b}}\cdot \sqrt{ \frac{1}{4^{a+b}}\sum_{x \in \supp(U^\prime)\setminus \paulisupport_{a^\prime, b^\prime}} \abs{\tr(W_x U^\prime)}^2}\\
+        &= \sqrt{2^{a+b}}\cdot\sqrt{1 - \frac{1}{4^{a+b}}\sum_{x \in \paulisupport_{a^\prime, b^\prime}} \abs{\tr(W_x U^\prime)}^2}\\
+        &= \sqrt{2^{a+b}}\cdot\sqrt{1 - \frac{1}{4^n}\sum_{x \in \paulisupport_{a^\prime, b^\prime}} \abs{\tr((I^{\otimes n-a-b} \otimes W_x) \cdot  U)}^2}\\
+        &\leq \eps.
+    \end{align*}
+    Finally, note that
+    \begin{align*}
+        \opnorm{\Pi_{\paulisupport_{a^\prime, b^\prime}}(U) - U}
+        &= \opnorm{I^{\otimes n-a-b}\otimes\left( \Pi_{\paulisupport_{a^\prime, b^\prime}}(U^\prime) - U^\prime\right)}\\
+        &= \opnorm{\Pi_{\paulisupport_{a^\prime, b^\prime}}(U^\prime)-U^\prime} && (\text{\cref{fact:frob-repeat-identity}})\\
+        &\leq \fnorm{\Pi_{\paulisupport_{a^\prime, b^\prime}}(U^\prime)-U^\prime} && (\text{\cref{fact:schatten-norm-conversion}})\\
+        & \leq \eps.\qedhere
+    \end{align*}
+\end{proof}
+
+By combining \cref{lem:symplectic-gram-schmidt,lem:standard-symplectic-basis,lem:pauli-support-to-op-bound}, we can prove \cref{lem:clifford-to-block-junta}.
+
+\cliffordtoblock*
+\begin{proof}
+    Let us assume we know what $S$ is for a moment.
+    \Cref{lem:symplectic-gram-schmidt} guarantees that $T$ and $S$ satisfy the requirements to run \cref{lem:standard-symplectic-basis} such that there exists a Clifford circuit $C$ where $CTC^\dagger = \paulisupport_{a^\prime, b^\prime}$ and $CSC^\dagger \subseteq \paulisupport_{a, b}$ for some $a^\prime +b^\prime \leq a+b$.
+    Let $U_\text{BD} \coloneqq C U C^\dagger$.
+    Using \cref{lem:pauli-support-to-op-bound,lem:round-to-unitary} we see that $U_\text{BD}$ is $(a^\prime, b^\prime, \eps)$-approximately block diagonal.
+
+    Of course, this $C$ requires knowledge of $S$, which we don't actually have, but it still exists nevertheless, as does $U_{\text{BD}}$.
+    Now let $\widetilde{C}$ be the unitary that \emph{just} takes $CTC^\dagger = \paulisupport_{a^\prime, b^\prime}$.\footnote{This is just a weaker statement than that of \cref{lem:standard-symplectic-basis}.}
+    It can be found with just generators of $T$ in time $O(nk^2)$.
+    Importantly, take (Clifford) unitary $C_2 = C \widetilde{C}^\dagger$, which normalizes
+    \[
+        C_2 \left(\paulisupport_{a^\prime, b^\prime}\right) C_2^\dagger = C_2 \left(\widetilde{C} T \widetilde{C}^\dagger \right) C_2^\dagger = C T C^\dagger = \paulisupport_{a^\prime, b^\prime}.
+    \]
+    Observe that this also implies
+    \[
+        C_2^\dagger \left(\paulisupport_{a^\prime, b^\prime}\right) C_2 = \paulisupport_{a^\prime, b^\prime}.
+    \]
+    
+    As $U_\text{BD}$ is within $\eps$-close to some $(a^\prime, b^\prime)$-block diagonal unitary $V$ in operator distance, by unitary invariance
+    \[
+        \opnorm{U_\text{BD} - V} = \opnorm{C_2^\dagger U_{\text{BD}} C_2 - C_2^\dagger V C_2} \leq \eps.
+    \]
+    
+    Finally, by \cref{fact:block-diagonal-equiv} note that $\supp(V) \subseteq \paulisupport_{a^\prime, b^\prime}$.
+    Therefore $\supp\left(C_2^\dagger V C_2\right) \subseteq \paulisupport_{a^\prime, b^\prime}$, so $C_2^\dagger V C_2$ is \emph{also} $(a^\prime,b^\prime)$-block diagonal, by \cref{fact:block-diagonal-equiv} once again.
+    As we established that $C_2^\dagger U_{\text{BD}} C_2$ is close to this $(a^\prime,b^\prime)$-block diagonal unitary $C_2^\dagger V C_2$, it follows that \[C_2^\dagger U_{\text{BD}} C_2 = \widetilde{C} C^\dagger \left(C U C^\dagger\right) C \widetilde{C}^\dagger = \widetilde{C} U \widetilde{C}^\dagger\] is $(a^\prime, b^\prime, \eps)$-approximately block-diagonal, completing the proof.
+\end{proof}
+
+\begin{remark}
+The techniques of \cref{cor:sampling-without-inverse,cor:sampling-with-inverse,lem:clifford-to-block-junta} immediately yield property testers for $k$-Pauli dimensionality: an $O(k/\eps^2)$-query tester with only forward access to $U$, and an $O(k \log k / \eps)$-query tester when queries to the inverse $U^\dagger$ are also allowed, both in \nameref{def:frob-dist}.
+Related results for $k$-juntas are known: Chen, Nadimpalli, and Yuen~\cite{chen2023testing} give a $\widetilde{O}(\sqrt{k}/\eps)$-query tester in the same distance measure, assuming inverse access.
+We conjecture that a $\widetilde{O}(\sqrt{k}/\eps)$-query property tester for $k$-Pauli dimensionality should also be possible.
+\end{remark}
+
+
+
+
+
+    
+
+    
+
+
+
+    
+
+
+
+
+
+
+
+
+
+
+

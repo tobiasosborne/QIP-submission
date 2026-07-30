@@ -1,0 +1,393 @@
+\section{Learning Approximately Block-Diagonal Unitaries}\label{sec:learn-block-diag}
+
+In this section, we develop an algorithm for learning unitary channels that are approximately block-diagonal. 
+The algorithm for learning $k$-Pauli-dimensional unitary channels, which we present in \cref{sec:complete-algo}, will follow from a reduction to the approximately block-diagonal setting. 
+We begin by formally defining ``approximately block-diagonal.''
+
+\begin{definition}[Block-diagonal matrix]
+Let $a, b, n \in \N$ with $a + b \leq n$, and let $A \in \C^{2^n \times 2^n}$ be a matrix. 
+We say that $A$ is $(a,b)$-block-diagonal if there exists $2^b$ matrices $A_y \in \C^{2^a \times 2^a}$ such that $A = I^{\otimes n-a-b} \otimes \left( \bigoplus_{y \in \{0,1\}^b}A_y \right)$.
+That is, $A$ is a block-diagonal matrix whose diagonal blocks are $A_1$, \dots, $A_{2^b}$, each of size $2^a \times 2^a$, and this $2^{a+b} \times 2^{a+b}$ block structure is repeated $2^{n-a-b}$ times along the diagonal. 
+\end{definition}
+
+
+Let $A = I^{\otimes n-a-b} \otimes \left( \bigoplus_{y \in \{0,1\}^b}A_y \right)$ be an $(a,b)$-block-diagonal matrix.
+It is helpful to view $A$ as acting on $n$ qubits, grouped into three registers: 
+the first $n-a-b$ qubits are unaffected by $A$; the second $b$ qubits select which diagonal block we are in; and the last $a$ qubits index a column within that block. 
+For $x \in \{0, 1\}^{n-a-b}$, $y \in \{0, 1\}^b$, and $z \in \{0, 1\}^a$, we have $A(\ket x \! \ket y \! \ket z) = \ket{x} \ket{y} (A_y \ket z)$.
+
+
+
+\begin{definition}[Block-diagonal unitary]
+A matrix $U \in \C^{2^n \times 2^n}$ is an $(a,b)$-block-diagonal unitary if it is both unitary and an $(a,b)$-block-diagonal matrix.
+\end{definition}
+
+
+
+\begin{definition}[Approximately block-diagonal unitary]
+    Let $a,b,n \in \N$ with $a+b \leq n$, and let $U \in \C^{2^n \times 2^n}$ be a unitary matrix. We say $U$ is $(a,b,\eps)$-approximately block-diagonal (with respect to a given matrix norm $\norm{\cdot}$) if there exists an $(a,b)$-block-diagonal unitary $V$ satisfying $\norm{U-V} \leq \eps$. 
+\end{definition}
+
+Unless otherwise stated, $(a,b,\varepsilon)$-approximately block-diagonal unitaries are always with respect to the operator norm $\opnorm{\cdot}$.
+
+With these definitions in place, we can now state our main technical result for this section: a tomography algorithm that efficiently estimates approximately block-diagonal unitaries in diamond norm.
+
+\begin{restatable}{theorem}{approxblockdiag}\label{thm:approx-block-diag}
+Let $a,b, n \in \N$ with $a + b \leq n$.
+There is a tomography algorithm that, given query access to an $(a,b,\eps)$-approximately block diagonal unitary channel $U \in \C^{2^n \times 2^n}$ as well as parameters $\delta, \eps > 0$, applies $U$ at most $O\left(2^{a+b}\cdot (2^a+b)\frac{\log(1/\delta)}{\eps^2}\right)$ times and outputs an estimate $V$ satisfying $\distphop(U, V) \leq O(\eps)$ with probability at least $1-\delta$. 
+Moreover:
+\begin{itemize}
+    \item The output $V$ is $(a,b)$-block-diagonal.
+    \item The algorithm runs in time $\poly\!\left(n,\, 2^{2a+b},\, \varepsilon^{-1},\, \log \delta^{-1}\right)$.
+    \item The algorithm uses only forward access to $U$ (i.e., it does not require $U^\dagger$ or controlled-$U$).
+    \item The algorithm uses $2n - 2a -b$ additional qubits of space.
+\end{itemize}
+\end{restatable}
+
+
+Parameter counting shows that $\Omega(2^{2a +b})$ queries are necessary, so our dependence on $a$ and $b$ is optimal up to an additive logarithmic factor in $b$.
+Achieving this optimal scaling requires some care.
+Ideally, we would like to simply treat $U$ as being truly block-diagonal and therefore learn all of the relevant blocks of $U$ in parallel (recall that learning them sequentially would require $O(4^{a+b})$ queries to recover the relative phases between blocks), as described in \cref{para:k-pauli-dimension}.
+However, because $U$ is only $\eps$-close to block-diagonal, its off-diagonal blocks behave like noise, and a na\"ive parallel approach will fail.
+
+To overcome this, we replace $U$ with a Pauli projection $\Pi_{\paulisupport_{a,b}}(U)$ (\cref{def:pauli-support-block-diagonal,def:pauli-proj}) that has three crucial properties: (i) it is exactly $(a,b)$-block diagonal, (ii) it is within $2\eps$ of $U$ in operator norm, and (iii) it can be efficiently applied using LCUs and block encodings. 
+With this operator in hand, our algorithm essentially applies $\Pi_{\paulisupport_{a,b}}(U)$ to states of our choice and then uses state tomography to recover the columns of all blocks of $\Pi_{\paulisupport_{a,b}}(U)$ simultaneously, thereby achieving the optimal dependence on $a$ and $b$. 
+
+We now present our learning algorithm.
+
+\begin{algorithm}[H]
+\SetKwInOut{Promise}{Promise}
+\caption{Learning approximately block-diagonal unitaries}
+\label{alg:base-approx-bd}
+\DontPrintSemicolon
+\KwInput{Query access to an $(a,b,\eps)$-approximately block diagonal unitary $U$ for $\eps \leq 1/K$ where $K \geq 1$ is some universal constant}
+\KwOutput{Description of a $(a,b)$-block-diagonal unitary $V$ such that $\distphop(U, V) \leq O(\eps)$ with probability at least $\frac{2}{3}$}
+
+\ForEach{$z \in \{0,1\}^a$}{
+Use \cref{lemma:apply-pauli-projection} to apply $\Pi_{\paulisupport_{a,b}}(U)$ to the $n$-qubit state $\ket{0^{n-a-b}}\ket{+}^{\otimes b}\ket{z}$.
+\label{alg-step:postselect}
+
+Discard the first register to obtain an $(a+b)$-qubit state $\ket{\psi_z}$ on the remaining qubits. 
+
+Run the pure state tomography algorithm described in \cref{lem:state-tomo} on $\ket{\psi_z}$ to error $\eps \cdot \sqrt{\frac{2^a}{2^a+b}}$ and failure probability $\exp(-5 \cdot 2^{a+b})$. Denote the output of this step by $\ket{\wh{\psi_z}}$.
+}
+\label{alg-step:tomography}
+
+\ForEach{$y \in \{0, 1\}^b$}{
+\label{alg-step:collate-0}
+
+Construct a matrix $A_y \in \C^{2^a \times 2^a}$ whose $z$th column is $\sqrt{2^b} \cdot \left(\bra{y} \otimes I^{\otimes a}\right) \ket{\wh{\psi_z}}$.
+\label{alg-step:collate-1}
+
+Compute $A_y = L_y\Sigma_y R_y^\dagger$, the SVD of $A_y$. Let $V_y = L_y R_y^\dagger$.
+}
+\label{alg-step:collate-2}
+
+Let $V = I^{\otimes n-a-b} \otimes \left(\bigoplus_{y \in \{0, 1\}^b} V_y\right)$.
+\label{alg-step:merge-blocks}
+
+Repeat the above procedure on $U (I^{\otimes n-a} \otimes \!H^{\otimes a})$ to recover $V' = I^{\otimes n-a-b} \otimes \!\left(\!\bigoplus_{y \in \{0, 1\}^b} V_y'\right)$.
+\label{alg-step:fix-phase1}
+
+Let $D \in \C^{2^a \times 2^a}$ be the diagonal unitary obtained from applying \cref{lem:phase-align-unitary} to $V_0$ and $V_0'$.
+\label{alg-step:fix-phase3}
+
+
+\Return $V (I^{\otimes n-a} \otimes D) = I^{\otimes n-a-b} \otimes \left(\bigoplus_{y \in \{0, 1\}^b} V_y D\right)$.
+\label{alg-step:fix-phase5}
+\end{algorithm}
+
+The core of the algorithm lies in the first two stages.
+The initial foreach loop performs tomography to learn (up to relative phase) the columns of every block of $\Pi_{\paulisupport_{a,b}}(U)$ in parallel, and the second foreach loop assembles these into block matrices and rounds each to the nearest unitary via polar decomposition (i.e., sets the singular values to be $1$).
+The final stage approximately recovers the relative phases between the columns within each block; this phase-alignment procedure follows the approach of \cite[Proposition 2.3]{haah2023query} (see \cref{lem:phase-align-unitary}).
+
+We now turn to the analysis of \cref{alg:base-approx-bd}.
+We begin by proving a series of lemmas that will be important in the analysis.
+Recall that $\paulisupport_{a,b} \subseteq \F_2^{2n}$ can be viewed as the set of phaseless Paulis $I^{\otimes n - a -b}\otimes \{I,Z\}^{b} \otimes \{I,X,Y,Z\}^{\otimes a}$. Let $\Pi_{\paulisupport_{a,b}}(U)$ denote the Pauli projection of $U$ onto the corresponding subspace. 
+We will prove that $\Pi_{\paulisupport_{a,b}}(U)$ is exactly $(a,b)$-block diagonal and close to $U$. 
+
+\begin{fact}\label{fact:block-diagonal-equiv}
+    For a matrix $A$, the following are all equivalent conditions:
+    \begin{enumerate}
+        \item $A$ is $(a,b)$-block diagonal.
+        \item $\supp(A) \subseteq \paulisupport_{a,b}$.
+        \item $\Pi_{\paulisupport_{a,b}}(A) = A$.
+    \end{enumerate}
+\end{fact}
+\begin{proof}
+We start by showing that the first two conditions are equivalent.
+Suppose $A$ is an $(a,b)$-block diagonal matrix. Then 
+\[
+A 
+= I^{\otimes n - a - b} \otimes \left(\bigoplus_{y \in \{0,1\}^b} A_y \right) 
+= I^{\otimes n - a - b} \otimes \sum_{y \in \{0,1\}^b} \ketbra{y}{y} \otimes A_y, 
+\]
+where each $A_y \in \C^{2^a \times 2^a}$.
+It is easy to check that $b$-qubit operator $\ketbra{y}{y}$ is only supported on $\{I,Z\}^{\otimes b}$ for all $y \in \{0,1\}^b$. 
+Each $A_y$ is trivially supported on $\{I,X,Y,Z\}^{a}$, because $\{I,X,Y,Z\}^{a}$ is a complete basis for operators on $a$-qubits. 
+Hence, $\supp(A) \subseteq \paulisupport_{a,b}$. 
+Conversely, suppose that $A$ is supported in $\paulisupport_{a,b}$.
+Each operator in $\paulisupport_{a,b}$ is $(a,b)$-block diagonal, and so any linear combination of them is also $(a,b)$-block diagonal.
+
+
+Now we show that conditions 2 and 3 are equivalent.
+Let $A$ be an operator with $\supp(A) \subseteq \paulisupport_{a,b}$.
+Then it is obvious that $\Pi_{\paulisupport_{a,b}}$ will have no effect on $A$, because it only affects Pauli coefficients outside of $\supp(A)$. 
+Conversely, if $\Pi_{\paulisupport_{a,b}}(A)=A$, then all of the Pauli coefficients outside of $\paulisupport_{a,b}$ must be $0$, i.e., $\supp(A) \subseteq \paulisupport_{a,b}$.
+\end{proof}
+
+
+\begin{lemma}\label{lem:learn-projection}
+    If $U$ is $(a,b,\eps)$-approximately block diagonal for any unitarily invariant norm $\norm{\cdot}$, then $\norm{U-\Pi_{\paulisupport_{a,b}}(U)} \leq 2\eps$.
+\end{lemma}
+\begin{proof}
+Because $U$ is $(a,b,\eps)$-approximately block diagonal, there exists an $(a,b)$-block diagonal unitary $V$ such that $\norm{U - V}\leq \eps$.
+Then
+\begin{align}
+    \norm{U - \Pi_{\paulisupport_{a,b}}(U)} 
+    &\leq \norm{U - V} + \norm{V - \Pi_{\paulisupport_{a,b}}(U)} \\
+    &= \norm{U - V} + \norm{\Pi_{\paulisupport_{a,b}}(V -U)} \\
+    &= \norm{U - V} + \norm{\Ex_q\left[W_q(V -U)W_q\right]} \\
+    &\leq \norm{U - V} + \Ex_q\left[\norm{W_q(V -U)W_q}\right] \\
+    &= \norm{U - V} + \norm{U-V} \\
+    &\leq 2\eps. 
+\end{align}
+The first line uses the triangle inequality. The second line uses the fact that $\Pi_{\paulisupport_{a,b}}(V) = V$ by \cref{fact:block-diagonal-equiv}. The third line follows from \cref{lemma:pauli-twirl}. The fourth line is the triangle inequality. The fifth line follows from the fact that the norm is unitarily invariant.
+\end{proof}
+
+
+
+Next, we show that if a unitary $U$ is close to some $(a,b)$-block diagonal matrix (not necessarily unitary), then $U$ is also close to a genuine $(a,b)$-block diagonal unitary. 
+In other words, we can ‘round’ the approximate block-diagonal structure to an exact one without losing more than a constant factor in error. 
+Moreover, this rounding can be done in polynomial time in the matrix dimension. 
+One should view the non-unitary block diagonal matrix here as the approximation to $\Pi_{\paulisupport_{a,b}}(U)$ produced by the learning algorithm (i.e., before the SVD step in the second foreach loop).
+
+\begin{lemma}\label{lem:round-to-unitary}
+Let $U$ be a unitary and suppose there exists an $(a,b)$-block diagonal matrix $A$ (not necessarily unitary) such that $\norm{U - A} \leq \eps$ for some unitarily invariant norm $\norm{\cdot}$. Then $U$ is an $(a,b,2\eps)$-approximately block diagonal unitary.
+
+Moreover, given a classical description of $A$, there is an algorithm that outputs an $(a,b)$-block diagonal unitary $V$ satisfying $\norm{U - V} \leq 2\eps$, and this algorithm runs in $O(2^{3a+b})$ time. 
+\end{lemma}
+\begin{proof}
+We can write $A$ in block form as 
+$A = I^{\otimes n-a-b} \otimes \left(\bigoplus_{y \in \{0, 1\}^b} A_y \right).$
+For each block $A_y \in \C^{2^a \times 2^a}$, compute its SVD $A_y = L_y \Sigma_y R_y^\dagger$. 
+Define $V \coloneqq I^{\otimes n-a-b} \otimes \left(\bigoplus_{y \in \{0, 1\}^b} L_y R_y^\dagger\right)$.
+By construction, $V$ is $(a,b)$-block diagonal, and, in particular, it is the unitary obtained from the polar decomposition of $A$. 
+
+It is a standard fact that, in any unitarily invariant norm, the unitary from the polar decomposition is the closest unitary to a given matrix. Thus,
+\[
+\norm{V - A} \leq \norm{U - A} \leq \eps,
+\]
+since $U$ is also unitary.
+The triangle inequality gives
+\[
+\norm{U - V} \;\leq\; \norm{U - A} + \norm{A - V} \;\leq\; 2\eps,
+\]
+so $U$ is an $(a,b,2\eps)$-approximately block diagonal unitary.  
+
+Finally, the runtime: computing an SVD (or equivalently, the polar decomposition) of a $2^a \times 2^a$ matrix takes $O(2^{3a})$ time. Since there are $2^b$ blocks, the total cost is $O(2^{3a+b})$.
+\end{proof}
+
+Together, \cref{lem:learn-projection,lem:round-to-unitary} show that the following two conditions are equivalent up to constant factors:
+\begin{enumerate}
+    \item $U$ is close to some $(a,b)$-block-diagonal unitary $V$, and 
+    \item $U$ is close to its Pauli projection $\Pi_{\paulisupport_{a,b}}(U)$.
+\end{enumerate}
+For our analysis we will primarily analyze $U$ only through its Pauli projection.
+
+
+The next lemma analyzes the cost of applying the Pauli projection $\Pi_{\paulisupport_{a,b}}(U)$. In particular, it bounds the number of queries to $U$ required in order to generate a sufficient number of copies of the projected state for use in the state tomography procedure.
+
+\begin{lemma}\label{lem:post-selection-sample-complexity}
+Let $U$ be an $(a,b,\eps)$-approximate block diagonal unitary,  and let $\ket{\psi}$ be any $n$-qubit state.
+For any constant $c > 0$, there is a procedure that, given access to copies of $\ket{\psi}$ and using at most \[\frac{4}{1-2\eps} \cdot \frac{c \cdot 2^{a+b} + \log(1/\delta)}{\eps^2}\] queries to $U$, prepares $\frac{c \cdot 2^{a+b}}{\eps^2}$ copies of the state 
+\[\frac{\Pi_{\paulisupport_{a,b}}(U)\ket{\psi}}{\norm{\Pi_{\paulisupport_{a,b}}(U)\ket{\psi}}_2}\] 
+with probability at least $1-\exp(-2^{a+b})$.
+\end{lemma}
+\begin{proof}
+By \cref{lemma:block-encoding-state-prep,lemma:lcu}, we successfully prepare a single copy of the desired state using a single query to $U$ with probability $\norm{\Pi_{\paulisupport_{a,b}}(U)\ket\psi}_2^2$.
+By \cref{lem:learn-projection}, $\Pi_{\paulisupport_{a,b}}(U)$ is $2\eps$-close to a unitary in operator norm, so 
+$\norm{\Pi_{\paulisupport_{a,b}}(U)\ket\psi}_2^2 \geq 1 - 2\eps$.
+
+To obtain $d = \frac{c \cdot 2^{a+b}}{\eps^2}$ copies, we repeat the procedure over many independent trials. 
+By \cref{lemma:bernoulli_bound_mult}, with $p \geq 1-2\eps$, $d = \frac{c \cdot 2^{a+b}}{\eps^2}$, and $\delta = \frac{\delta}{\exp(2^{a+b})}$, gives that
+\[
+M \leq \frac{4}{1 - 2\eps}  \cdot \frac{c \cdot 2^{a+b} + \log(1/\delta)}{\eps^2} 
+\]
+suffices.
+\end{proof}
+
+We also record the following basic fact, which says that rescaling the columns of a matrix can only perturb it by an amount proportional to the rescaling factor.
+This is relevant when dealing with the $\frac{1}{\norm{\Pi_{\paulisupport_{a,b}}(U) \ket \psi}_2}$ factor in \cref{lemma:lcu}. 
+
+\begin{fact}\label{lem:re-normalize-dist}
+    Let $A$ be a matrix such that $\opnorm{A} \leq 1$.
+    Then for arbitrary diagonal matrix $D \coloneqq \diag(d_1, \dots, d_{2^n})$, 
+    $\opnorm{AD - A} \leq \max_{i} \abs{d_i - 1}$.
+\end{fact}
+\begin{proof}
+    \[
+        \opnorm{AD - A} 
+        = \opnorm{A(D - I)}  
+        \leq \opnorm{A}\opnorm{D - I} \leq \max_{i} \abs{d_i - 1}. \qedhere\]
+    
+
+
+\end{proof}
+
+Finally, we also need two technical ingredients from \cite{haah2023query}. The first is a state tomography algorithm whose error lies in a Haar-random direction. The second is a post-processing routine that aligns the relative phases of the reconstructed unitary’s columns.
+
+\begin{lemma}[{\cite[Proposition 2.2]{haah2023query}} and {\cite[Theorem 2, Section 4.3]{Guta_2020}}]\label{lem:state-tomo}
+    There is a pure state tomography algorithm with the following behavior. Given access to copies of an $n$-qubit pure state $\ket \psi$, it sequentially and nonadaptively makes von Neumann measurements on $O\left(\frac{2^n + \log(1/\delta)}{\eps^2}\right)$ copies of $\ket \psi$.\footnote{As with \cite[Footnote 4]{haah2023query}, we can only make such measurements up to a certain machine precision depending on the underlying hardware. However, this only adds a time complexity that is dominated by other terms in \cref{alg:base-approx-bd}.} Then, after classically collating and processing the measurement outcomes in $O(8^n)$ time, it outputs (a classical description of) an estimate pure state 
+    \[\ket{\wh{\psi}} = \phi \sqrt{1-\wh{\eps}^2} \ket \psi + \wh{\eps} \ket{w}\]
+    such that:
+    (1) $\phi$ is a complex phase;
+    (2) the trace distance, $\wh{\eps}$, is at most $\eps$ except with probability at most $\frac{\delta}{\exp(5d)}$;
+    (3) the vector $\ket w$ is distributed Haar-randomly among all states orthogonal to $\ket \psi$.
+\end{lemma}
+
+\begin{lemma}[Proof of {\cite[Proposition 2.3]{haah2023query}}]\label{lem:phase-align-unitary}
+    Let $V, V' \in \C^{2^n \times 2^n}$ be classical descriptions of unitary matrices. Suppose there exist diagonal unitaries $\Phi_V, \Phi_{V'}$ and an operator $A\in\C^{2^n \times 2^n}$ such that $\opnorm{A \Phi_V - V} \leq \eps \leq \frac{1}{8}$ and $\opnorm{A H^{\otimes n} \Phi_{V'} - V'} \leq \eps \leq \frac{1}{8}$. 
+    Then there is an algorithm that outputs a description of a diagonal unitary $D$ such that $\distphop(D, \Phi_V^\dagger) \leq 24\eps$ using $O(8^n)$ classical time. 
+\end{lemma}
+
+The proof of \cite[Proposition 2.3]{haah2023query} assumes that $A$ is unitary.
+However, the argument does not use this, and in fact the proof goes through for arbitrary $A$.
+
+
+
+
+
+With all the ingredients in place, we can now prove \cref{thm:approx-block-diag}, the main theorem of this section, which establishes the correctness of \cref{alg:base-approx-bd}.
+We restate the theorem for convenience. 
+
+\approxblockdiag*
+
+\begin{proof}
+    
+    We assume $\eps \leq 1/C$ for some constant $C > 1$ to be fixed later. If instead $\eps > 1/C$, we may run \cref{alg:base-approx-bd} with $\eps = 1/C$, incurring only a constant-factor overhead of $C^2$, which is absorbed into the big-$O$ notation. In addition, we assume $a+b$ is a sufficiently large constant so that, for a universal constant $C'$ to be specified later, $\tfrac{a C'}{2^{a+b}} \leq \frac{1}{2}$. Note that if $a+b = O(1)$, then our desired query complexity can be achieved by na\"ively learning the entire $2^{a+b}\times 2^{a+b}$ block to Frobenius distance (as in \cite{chen2023testing}).
+    This would still have $O(8^{a+b}/\eps^2) = O(1/\eps^2)$ query complexity as desired. 
+
+    By \cref{fact:block-diagonal-equiv}, the Pauli projection $\Pi_{\paulisupport_{a,b}}(U)$ can be expressed in block-diagonal form as 
+    \begin{equation}\label{eq:pauli-proj}
+    \Pi_{\paulisupport_{a,b}}(U) = I^{\otimes n-a-b} \otimes \bigoplus_{y \in \{0, 1\}^b} B_y.
+    \end{equation}
+    Since $\Pi_{\paulisupport_{a,b}}(U)$ is obtained via a block-encoding (\cref{lemma:apply-pauli-projection}), we have $\opnorm{\Pi_{\paulisupport_{a,b}}(U)} \leq 1$.
+    Furthermore, \cref{lem:learn-projection} gives that $\opnorm{\Pi_{\paulisupport_{a,b}}(U) - U} \leq 2\eps$. 
+    Thus for every normalized state $\ket\psi$, $\norm{\Pi_{\paulisupport_{a,b}}(U)\ket\psi}_2 \geq 1-2\eps$. 
+
+    Define $\alpha_z \coloneqq \norm{\Pi_{\paulisupport_{a,b}}\ket{0^{n-a-b}}\ket{+}^{\otimes b}\ket{z}}_2 \geq 1-2\eps$. 
+    In \cref{alg-step:postselect}, we apply the postselection procedure of \cref{lemma:apply-pauli-projection} to prepare copies of the normalized state
+     \begin{equation}\label{eq:state-tomo-input}
+        \frac{\Pi_{\paulisupport_{a,b}}(U)\ket{0^{n-a-b}}\ket{+}^{\otimes b}\ket{z}}{\alpha_z} = \ket{0^{n-a-b}} \left(\frac{1}{\sqrt{2^b}} \sum_{y \in \{0, 1\}^b}\ket{y}\otimes \frac{B_y}{\alpha_z} \ket{z}\right) \eqqcolon \ket{0^{n-a-b}}\ket{\psi_z}
+     \end{equation}
+    which are then passed to the tomography step (\cref{alg-step:tomography}).
+    By \cref{lem:post-selection-sample-complexity}, \[O\left(\tfrac{2^{a+b}}{\eps^2(1-2\eps)} \frac{2^a+b}{2^a}\right) = O\left(\frac{2^{a+b}}{\eps^2}(1+\frac{b}{2^a})\right)\] queries to $U$ suffice to produce the required number of copies, with failure probability at most $\exp(-5\cdot 2^{a+b})$. A union bound then guarantees that postselection succeeds for all $2^a$ columns except with probability at most $1/100$. Therefore, the overall query complexity of this stage (and the whole algorithm) is $O\left(\tfrac{2^{a+b}}{\eps^2}(2^a+b)\right)$. 
+
+    Let us now focus on the output of \cref{lem:state-tomo} run on \cref{alg-step:tomography}. For each $z \in \{0,1\}^a$, the tomography algorithm produces a classical approximation $\ket{\wh{\psi_z}}$ of $\ket{\psi_z}$ defined in \cref{eq:state-tomo-input}.  
+    Conditioned on the tomography succeeding, the algorithm returns a state of the form
+    \begin{equation}\label{eq:state-tomo-output}
+        \ket{\wh{\psi_z}} = \phi_z \sqrt{1-\eps_z^2} \left(\frac{1}{\sqrt{2^b}} \sum_{y \in \{0, 1\}^b}\ket{y}\otimes \frac{B_y}{\alpha_z} \ket{z}\right) + \eps_z \ket{w_z} 
+        = \phi_z \sqrt{1 - \eps_z^2} \ket{\psi_z} + \eps_z \ket{w_z}
+    \end{equation}
+    where $\ket{w_z}$ is an $(a+b)$-qubit Haar-random state orthogonal to $\ket{\psi_z}$, $\eps_z \leq \eps \sqrt{\frac{2^a}{2^a+b}}$ is the accuracy of the tomography algorithm for the $z$th column, and $\phi_z$ is a random global phase. 
+    By \cref{lem:state-tomo}, the tomography algorithm succeeds with probability at least $1-\exp(-5 \cdot 2^{a+b})$. By a union bound, all $2^a$ tomography algorithms succeed simultaneously except with probability at most $1/100$.
+    In what follows, we condition on this success event. 
+
+    Recall that our goal is to recover the matrices $B_y$ that appear in \cref{eq:pauli-proj}. The next step of the algorithm (\cref{alg-step:collate-1}) is to collate our state estimates (\cref{alg-step:tomography}) into block matrices $A_y$. For the analysis, express each $A_y$ in the form 
+    \[
+        A_y = B_y D \Phi E + W_y F, 
+    \]
+    where the matrices $D, \Phi, E, W_y, F$ are defined as follows.
+    $D = \diag(\{\alpha_z^{-1}\})$ is the diagonal matrix of scaling factors $\alpha_z^{-1}$; $\Phi = \diag(\{\phi_z\})$ is the diagonal matrix of phases $\phi_z$; $E \coloneqq \diag(\{\sqrt{1-\eps_z^2}\}_z)$ and $F \coloneqq \diag(\{\eps_z\}_z)$ are the diagonal matrices of error terms.
+    Lastly, for each $y \in \{0,1\}^b$, $W_y$ is the error matrix whose columns are given by 
+    \[\sqrt{2^b} \cdot \left(\bra{y} \otimes I\right) \ket{w_z}.\]
+    
+    We will show that the operator norm of the error matrices $W_y$ is negligible using tools from random matrix theory. 
+    To set this up, introduce uniformly random angles $\theta_z \in [0, 2\pi)$ and independent random variables random variables $\delta_1, \dots, \delta_{2^a}$, where each $\delta_z$ is distributed as $\abs{\braket{0 | \mathrm{Haar}}}^2$ for a Haar-random state $\ket{\mathrm{Haar}}$. In particular, each $\delta_z$ is a subexponential random variable with parameter $\norm{\delta_z}_{\psi_1} = \tfrac{1}{2^{a+b}}$. (Recall that $\norm{\cdot}_{\psi_1}$ is the subexponential norm, which is standard notation in probability theory.)
+    Define
+    \[
+        \ket{h_z} \coloneqq \sqrt{\delta_z} e^{i \theta_z} \ket{\psi_z} + \sqrt{1-\delta_z} \ket{w_z} 
+        = \sqrt{\delta_z} e^{i \theta_z} \frac{1}{\sqrt{2^b}} \sum_{y \in \{0, 1\}^b}\ket{y}\otimes \tfrac{B\prime_y}{\alpha_z} \ket{z} + \sqrt{1-\delta_z} \ket{w_z}.
+    \]
+    By construction, each $\ket{h_z}$ is an independent Haar-random state on $(a+b)$-qubits.
+    Let $M \in \C^{2^{a+b} \times 2^a}$ be the matrix whose columns are the $\ket{h_z}$ and then let $M_y \coloneqq (\bra{y} \otimes I^{\otimes a}) M$. 
+    Standard results in random matrix theory (\cite[Theorems 3.4.6 and 4.6.1]{Vershynin_2018}) show that for a fixed $y \in \{0, 1\}^b$, $\opnorm{M_y} \leq O\left(\frac{\sqrt{2^a+b}}{\sqrt{2^{a}}}\right)$ with probability at least $1-\exp(-5 \cdot (2^a+b))$.\footnote{We note that \cite{haah2023query} applies \cite{Vershynin_2018} in a similar manner. Note that each $\sqrt{2^{a+b}}\ket{w_z}$ is mean-zero, subgaussiank, and isotropic with $\norm{2^{a+b}\ket{w_z}}_{\psi_2} = 1$. Therefore, $\sqrt{2^a}(\bra{y} \otimes I^{\otimes a}) \ket{w_z}$ is mean-zero, subgaussian, and isotropic with parameter $\norm{\sqrt{2^a}(\bra{y} \otimes I^{\otimes a}) \ket{w_z}}_{\psi_2} = 1$.}
+    By a union bound, all $M_y$ satisfy $\opnorm{M_y} \leq  O\left(\frac{\sqrt{2^a+b}}{\sqrt{2^{a}}}\right))$ with probability at least $1-\exp(-5 \cdot 2^a)$.
+    Now decompose $\sqrt{2^b} M_y =  B_y D \Delta_0 + W_y \Delta_1$ where $\Delta_0 \coloneqq \diag(\{\sqrt{\delta_z} \cdot e^{-i \theta_z}\}_z)$ and $\Delta_1 \coloneqq \diag(\{\sqrt{1-\delta_z}\}_z)$.
+    We therefore can bound $\opnorm{W_y}$ as follows. 
+    \[
+    \opnorm{W_y} \leq \left(\sqrt{2^b} \cdot \opnorm{M_y} + \opnorm{B_y D \cdot  \Delta_0}\right) \cdot \opnorm{\Delta_1^{-1}} \leq  \frac{O\left(\frac{\sqrt{2^a+b}}{\sqrt{2^{a}}}\right) + O\left(\max_z \sqrt{\delta_z}\right)}{\sqrt{1 - \max_z \delta_z}}.
+    \]
+    Because the $\delta_z$ are subexponential random variables with parameter $\norm{\delta_z}_{\psi_1} = \tfrac{1}{2^{a+b}}$, standard tail bounds \cite[Proposition 2.7.1, Lemma 2.7.6, Theorem 3.4.6]{Vershynin_2018} imply that, for any fixed $z$, $\delta_z \leq \tfrac{a C'}{2^{a+b}}$ except with failure probability at most $\frac{1}{100 \cdot 2^a}$ for a universal constant $C' > 0$. It is this constant $C'$ for which we need $\frac{aC^\prime}{2^{a+b}} \leq \frac{1}{2}$.
+    By a union bound over all $2^a$ columns, this bound holds simultaneously for every $z$ except with probability at most $1/100$. Conditioned on this event, we have 
+    \begin{equation}\label{eq:haar-term-small}
+    \opnorm{W_y} \leq O\left(\frac{\sqrt{2^a+b}}{\sqrt{2^{a}}}\right)
+    \end{equation}
+    for all $y \in \{0,1\}^b$.
+
+
+    
+    
+    Next, we have that for all $y \in \{0, 1\}^b$,
+    \begin{align}\label{eq:per-block-bound}
+        \opnorm{B_y\Phi - A_y} 
+        &=\opnorm{B_y\Phi -B_yD\Phi} + \opnorm{B_y D \Phi - A_y} \nn 
+        &\leq \opnorm{B_y - B_yD} + \opnorm{B_y D \Phi - A_y} \nn
+        &= \opnorm{B_y - B_yD} + \opnorm{B_y D \Phi - B_y D \Phi E + W_y F} \nn
+        &\leq \opnorm{B_y - B_yD} + \opnorm{B_y D} \opnorm{I - E} + \opnorm{W_y}\opnorm{F} \nn
+        &\leq O(\eps). 
+    \end{align}
+    Recall that $\opnorm{I-E} = \max_{z \in \{0, 1\}^b} 1-\sqrt{1-\eps_z^2} \leq \eps_z \leq 1$ and $\opnorm{F} = \max_{z \in \{0, 1\}^b} \eps_z \leq  \eps \frac{2^a}{2^a+b}$.
+    In the above, most steps follow from the triangle inequality and the submultiplicativity of the operator norm. In the second-to-last line, we use that, by \cref{lem:re-normalize-dist}, $\opnorm{B_y - B_y D } \leq \frac{1}{1-2\eps} - 1 = \frac{2\eps}{1-2\eps} \leq O(\eps)$ and we apply \cref{eq:haar-term-small}.
+    Importantly, we have assumed that $\eps \leq 1/C$ for a universal constant $C > 0$. We take $C$ to be sufficiently large so that this bound is less than $\tfrac{1}{16}$. 
+    Thus, when we round our output $A_y$ to the unitary $V_y$ in \cref{alg-step:collate-2}, the distance to $B_y \Phi$ will at most double to $\frac{1}{8}$ by \cref{lem:round-to-unitary}.
+    
+    
+    We now correct for the relative phases in $\Phi$.
+    By the group structure of $\paulisupport_{a,b}$, we have that
+    \[
+        \Pi_{\paulisupport_{a,b}}\left(U (I^{\otimes n-a} \otimes H^{\otimes a})\right) 
+        = \Pi_{\paulisupport_{a,b}}(U) (I^{\otimes n-a} \otimes H^{\otimes a}) = I^{\otimes n-a-b} \otimes \left(\bigoplus_{y \in \{0, 1\}^b} B_y H^{\otimes a} \right)
+    \]
+    is an $(a,b)$-block diagonal matrix that is close to $U (I^{\otimes n-a} \otimes H^{\otimes a})$.
+    By the same reasoning as the analysis above, \cref{alg-step:fix-phase1} recovers an $(a, b)$-block-diagonal unitary whose blocks $V'_y$ are at most $\frac{1}{8}$-far from $B_y H^{\otimes a} \Phi'$ for some other random phases $\Phi'$.%
+    Hence, invoking \cref{lem:phase-align-unitary} on $V_0$ and $V_0^\prime$ in \cref{alg-step:fix-phase3} yields a diagonal unitary $D$ such that $\distphop(\Phi^\dagger, D) \leq O(\eps)$.
+
+    Let $V = I^{\otimes n-a-b} \otimes \bigoplus_{y \in \{0, 1\}^b} V_y$ be the output of \cref{alg-step:merge-blocks}.
+    By the triangle inequality and unitary invariance,
+    \begin{align}\label{eq:fix-phases}
+        \distphop(\Pi_{\paulisupport_{a,b}}(U), V (I^{\otimes n-a} \otimes D))
+        &= \max_{y \in \{0, 1\}^b} \distphop(B_y, V_y D)\nn
+        &\leq \max_{y \in \{0, 1\}^b} \distphop(B_y, V_y \Phi^\dagger) + \distphop(V_y \Phi^\dagger, V_y D)\nn
+        &\leq \max_{y \in \{0, 1\}^b} \opnorm{B_y - V_y \Phi^\dagger} + \distphop(\Phi^\dagger,  D)\nn
+        &\leq O(\eps). 
+    \end{align}
+    The last line follows from \cref{eq:per-block-bound} and the fact that $\distphop(\Phi^\dagger, D) \leq O(\eps)$.
+    We note that it is essential to invoke \cref{lem:phase-align-unitary} on a $2^a \times 2^a$ block (rather than the entire unitary) to avoid an exponential dependence on $n$ in the final query and time complexity.
+
+    We finally bound the distance between the output of the algorithm to $U$.
+    Utilizing the triangle inequality once more:
+    \begin{align*}
+       \distphop(U, V (I^{\otimes n-a} \otimes D))
+        &\leq \distphop\left(U, \Pi_{\paulisupport_{a,b}}(U) \right) + \distphop\left(\Pi_{\paulisupport_{a,b}}(U), V (I^{\otimes n-a} \otimes D)\right) \\
+        &\leq \opnorm{U - \Pi_{\paulisupport_{a,b}}(U)} + O(\eps) \\
+        &\leq O(\eps). 
+    \end{align*}
+    The second line follows from \cref{eq:fix-phases}, and the last line follows from \cref{lem:learn-projection}.
+
+    The total failure probability is some small constant that we can suppress to an arbitrary $\delta$ by incurring a multiplicative $\log(1/\delta)$ factor in query complexity via standard amplification (see e.g., \cite[Proposition 2.4]{haah2023query}).
+    The total runtime in $a+b$ is dominated by the complexity of running state tomography from \cref{lem:state-tomo}, which requires $O(8^{a+b})$ time, for $2^b \cdot \log(1/\delta)$ many repetitions.
+    The $n$ and $\eps$ dependence is dominated by simply measuring the state for each tomography algorithm, which requires $O(n)$ per copy and $O\left(n \cdot \frac{2^{2a+b}}{\eps^2} (1+\frac{b}{2^a}) \log(1/\delta)\right)$ in total.
+    The $\delta$ dependence is dominated by the $8^a 2^b \log^2(1/\delta)$ from \cite[Proposition 2.4]{haah2023query}.
+    This gives a total runtime of
+    \[
+   O\!\left(
+    n \tfrac{2^{a+b}}{\varepsilon^{2}} \left(2^a+b\right) \log \tfrac{1}{\delta}
+    + 2^{3a+4b} \log \tfrac{1}{\delta}
+    + 2^{3a+b} \log^{2} \tfrac{1}{\delta}
+\right)
+= \mathrm{poly}\!\bigl(n,\, 2^{2a+b},\, \varepsilon^{-1},\, \log \delta^{-1}\bigr).\qedhere
+    \]
+\end{proof}
+

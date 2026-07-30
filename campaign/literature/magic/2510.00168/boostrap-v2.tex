@@ -1,0 +1,148 @@
+\section{Learning \texorpdfstring{$k$-Pauli}{k-Pauli} Dimensionality}\label{sec:complete-algo}
+
+In this section, we present our algorithms for learning $k$-Pauli-dimensional unitary channels and quantum $k$-juntas. 
+We build on the previous two sections, which reduced the problem to learning approximately block-diagonal unitaries and gave algorithms for that task. This section is organized into three parts. First, we describe a base algorithm that learns $k$-Pauli-dimensional unitaries whose query complexity scales quadratically with the desired precision. Next, we apply the bootstrap technique of \cite{haah2023query} to upgrade this algorithm to achieve Heisenberg scaling. Finally, we show how our results yield a query-optimal algorithm for learning quantum juntas.
+
+\subsection{Base Algorithm for \texorpdfstring{$k$-Pauli}{k-Pauli} Dimensionality}\label{subsec:base-algo}
+
+We begin by giving our algorithm for learning $k$-Pauli-dimensional unitary channels whose query complexity scales quadratically with the desired precision.
+
+\begin{theorem}\label{thm:pauli-dimension-base}
+Let $a,b,n \in \N$ with $a+b \leq n$.
+Let $U \in \C^{2^n \times 2^n}$ be a $k$-Pauli-dimensional unitary whose support is a $k$-dimensional Pauli subspace that admits a decomposition into a $2a$-dimensional symplectic part and a $b$-dimensional isotropic part, i.e., $\supp(C U) C^\dagger = \paulisupport_{a,b}$ for some Clifford circuit $C$.
+There is a tomography algorithm that, given query access to $U \in \C^{2^n \times 2^n}$ and parameters $\delta, \eps > 0$, outputs an estimate $V$ satisfying $\distphop(U, V) \leq \eps$ with probability at least $1-\delta$. 
+Moreover, the algorithm satisfies the following properties:
+\begin{itemize}
+    \item $\supp(V) \subseteq \supp(U)$.
+    \item The algorithm makes at most $O\left(2^{a+b}\left(2^{a}+ b\right) \frac{\log (1/\delta)}{\eps^2}\right)$ queries to $U$ and only requires forward access, i.e., it does not require $U^\dagger$ or controlled-$U$).
+    \item The algorithm runs in time $\poly\!\left(n,\, 2^{2a+b},\, \varepsilon^{-1},\, \log \delta^{-1}\right)$.
+    \item The algorithm uses $\max\{2n - 2a -b, n\}$ additional qubits of space.
+\end{itemize}
+\end{theorem}
+\begin{proof}
+    To reduce from $k$-Pauli dimensional to $(a,b,\eps)$-approximately block diagonal, we will sample from the Choi state of $U$ to learn elements of its support. This requires $n$ extra ancilla qubits.
+    Call the span of our samples (the number of which is to be determined momentarily) $A$.
+    Using \cref{lem:clifford-to-block-junta} we need
+    \[
+        \frac{1}{4^n}\sum_{x \in A} \abs{\tr(W_x U)}^2 \geq 1 - \frac{\eps^2}{K \cdot 2^{a+b}}
+    \]
+    to find a Clifford circuit $C$ such that $C U C^\dagger$ is $(a,b,\eps/K^\prime)$-approximately block diagonal for sufficiently large constant $K^\prime$.
+    By \cref{cor:sampling-with-inverse,cor:sampling-without-inverse} we only need $O\left( \frac{\sqrt{2^{a+b}}}{\eps} \cdot (2a+b) \cdot \log(\frac{2a+b}{\delta})\right)$ queries with the inverse and $O\left( \frac{2^{a+b}}{\eps^2} \cdot (2a+b) \cdot \log(1/\delta)\right)$ without the inverse.
+    Finally, apply \cref{thm:approx-block-diag} to learn this $(a,b, \eps/K^\prime)$-approximately block diagonal unitary channel to $\eps$ in $\distphop(\cdot, \cdot)$.
+    Each query to $C U C^\dagger$ only queries $U$ once so we end up using $O\left(2^{2a+b}/\eps^2\right)$ queries as desired.
+
+    We need $n$ ancilla qubits to construct the Choi state of $U$, and $2n-(2a+b)$ qubits from \cref{thm:approx-block-diag}.
+    The Clifford circuit from \cref{lem:clifford-to-block-junta} requires $O(n(a+b)^2)$ time.
+    The time complexity of either \cref{cor:sampling-with-inverse} or \cref{cor:sampling-without-inverse} is $O\left( n \cdot \frac{\sqrt{2^{a+b}}}{\eps} \cdot (2a+b) \cdot \log(\frac{2a+b}{\delta})\right)$ with the inverse, and $O\left(\frac{n}{\eps^4} 4^{a+b} \cdot (2a+b)^2 \log^2(1/\delta)\right)$ without the inverse, respectively.
+    Combined with the time complexity of \cref{alg:base-approx-bd}, we get a total complexity of $\poly\!\left(n,\, 2^{2a+b},\, \varepsilon^{-1},\, \log \delta^{-1}\right)$.
+\end{proof}
+
+Note that our algorithm admits two different time complexities: one when we only have access to $U$, and another when we additionally have $U^\dagger$ available.
+The distinction arises solely in the support-learning phase, depending on whether we use the algorithm from \cref{subsec:learning-without-the-inverse} or the more efficient variant from \cref{subsec:learning-with-the-inverse}.
+However, while \cref{subsec:learning-with-the-inverse} is also more query efficient, the query complexity of \cref{thm:pauli-dimension-base} is ultimately dominated by \cref{thm:approx-block-diag} so the only benefit is a better time complexity.\footnote{If, however, one could improve \cref{thm:approx-block-diag} to have query complexity $Q = o(2^{a+b}(2^a+b)$ then using \cref{cor:sampling-with-inverse} would lead to an improved query complexity of $Q$ as well. This would not hold when using \cref{cor:sampling-without-inverse}, as it would become the dominating subroutine.}
+
+\subsection{Bootstrapping to Heisenberg Scaling}
+
+To achieve the optimal $1/\eps$ Heisenberg scaling, we augment \cref{thm:pauli-dimension-base} using the bootstrapping technique of \cite{haah2023query}. 
+The high-level idea is as follows. Suppose we first learn an approximation $V_1$ with $\distphop(U, V_1) \leq \eps$.
+Then $UV_1^\dagger$ is itself $\eps$-close to the identity. 
+Applying the base algorithm to $(UV_1^\dagger)^2$ yields a unitary $V_2$ such that $\distphop(V_2, (UV_1^\dagger)^2) \leq \eps$.
+Taking a square root, $\sqrt{V_2}$ provides an approximation to $UV_1^\dagger$ that is accurate up to $\eps/2$, so that $\distphop(U, \sqrt{V_2} V_1) \leq \eps/2$.
+Iterating this process with higher powers progressively reduces the error, ultimately yielding Heisenberg scaling.
+The procedure is captured in the following lemma.
+
+
+\begin{lemma}[{\cite[Theorem 3.3, Remark 3.4]{haah2023query}}]\label{lem:bootstrap}
+Suppose we are given oracle access to an unknown unitary $U \in \C^{d \times d}$ belonging to a subgroup $G$ of unitaries that is closed under fractional powers (i.e., $U^{1/p} \in G$ for all $U \in G$ and $p \in \N$).
+Assume further that there exists an algorithm $\calA$ that, given oracle access to $U \in G$, outputs a unitary $V \in G$ with with $\distphop(U,V) \leq \frac{1}{600}$ with probability at least $0.51$.
+Then, for any error parameters $\eps, \delta \in (0,1)$, there is an algorithm that outputs a unitary $V^\prime \in G$ with the following guarantees:
+\begin{itemize}
+\item $\distphop(U, V^\prime) \leq \eps$ with probability at least $1-\delta$;
+\item $\Ex\left[\distphop(U, V^\prime)^2\right] \leq (1+32\delta)\eps^2$;
+\item $V^\prime \in G$.
+\end{itemize}
+Moreover, if $\calA$ uses $Q$ queries, then the new algorithm uses only $O\left(\frac{Q}{\eps}\log(1/\delta)\right)$ queries. 
+
+Let $T$ denote the runtime of $\calA$ (to achieve constant error and constant success probability), $D$ the time to compute distances between elements in $G$, $P$ the time to compute a fractional power of a unitary in $G$, $M$ the time to multiply elements of $G$, and $S$ the time to synthesize a circuit for elements of $G$ given their classical descriptions.
+Then the overall runtime of the new algorithm is
+
+\[
+    O\left(\left(\frac{S \cdot Q}{\eps} + \left(T+P+M + D\log (1/\delta)\right)\log(1/\eps)\right) \log(1/\delta)\right). \qedhere
+\]
+\end{lemma}
+
+
+
+An immediate corollary of \cref{thm:pauli-dimension-base,lem:bootstrap} is an optimal algorithm for learning $k$-Pauli-dimensional unitary channels.
+We emphasize that, for the bootstrapping to work, we crucially rely on the fact that the output $V$ of \cref{thm:pauli-dimension-base} satisfies $\supp(V) \subseteq \supp(U)$.
+In other words, our learner is \emph{proper}: it always returns a unitary with support contained in that of $U$.
+
+\begin{corollary}\label{cor:pauli-dimension-bootstrap-finegrain}
+Let $a,b,n \in \N$ with $a+b \leq n$.
+Let $U \in \C^{2^n \times 2^n}$ be a $k$-Pauli-dimensional unitary whose support is a $k$-dimensional Pauli subspace that admits a decomposition into a $2a$-dimensional symplectic part and a $b$-dimensional isotropic part, i.e., $\supp(CUC^\dagger) = \paulisupport_{a,b}$ for some Clifford circuit $C$.
+There is a tomography algorithm that, given query access to $U \in \C^{2^n \times 2^n}$ and parameters $\delta, \eps > 0$, outputs an estimate $V$ satisfying $\distdiamond(U, V) \leq \eps$ with probability at least $1-\delta$. 
+Moreover, the algorithm satisfies the following properties:
+\begin{itemize}
+    \item $\supp(V) \subseteq \supp(U)$.
+    \item The algorithm makes at most $O\left(2^{a+b}(2^a+b) \frac{\log (1/\delta)}{\eps}\right)$ to $U$ and only requires forward access, i.e., it does not require $U^\dagger$ or controlled-$U$).
+    \item The algorithm runs in time $\poly\!\left(n,\, 2^{2a+b},\, \varepsilon^{-1},\, \log \delta^{-1}\right)$.
+    \item The algorithm uses between $n$ and $2n-1$ additional qubits of space.
+\end{itemize}
+\end{corollary}
+\begin{proof}
+    Let $A = \langle \supp(U)\rangle$ be the $k$-dimensional subspace that contains $\supp(U)$ and let $G$ be the unitary subgroup involving unitaries whose support lies within $A$.
+    Because \cref{thm:pauli-dimension-base} always outputs an element of $G$, and because $G$ is closed under fractional powers, we can combine \cref{thm:pauli-dimension-base} and \cref{lem:bootstrap} to get Heisenberg scaling.
+    Finally, use \cref{fact:op-to-diamond} to convert the distance to diamond distance.
+
+    Using our reduction of \cref{lem:clifford-to-block-junta} to the block-diagonal case, we can compute the distance between elements of $G$, arbitrary fractional powers, and multiply elements all in time $O(8^a \cdot 2^b + n(2a+b)^2)$.\footnote{This technically requires full knowledge of $G$, rather than an approximation of $G$ like we will get from \cref{lem:clifford-to-block-junta,thm:pauli-dimension-base}. However, we only need to compute these values relative to the outputs of \cref{thm:pauli-dimension-base}, all of which we always know the exact support of.}
+    Constructing an arbitrary element of $G$ can be done using $O(4^a \cdot 2^b \cdot \poly\log(2^{a+b}/\eps))$ many additional gates using the Solovay-Kitaev theorem.
+    Including the runtime of \cref{thm:pauli-dimension-base}, we find the total runtime to be $\poly\!\left(n,\, 2^{2a+b},\, \varepsilon^{-1},\, \log \delta^{-1}\right)$.
+\end{proof}
+
+When $b = O(2^a)$, the algorithm is provably query-optimal (up to a constant).
+An important instance of this is our algorithm for quantum $k$-juntas (\cref{subsec:juntas}), where $a=k$ and $b=0$.
+We conjecture that the version without inverse access is query optimal for all parameters. Establishing this would likely require techniques along the lines of \cite{tang2025amplitudeamplificationestimationrequire}.
+
+\begin{remark}[Time complexities of our algorithm]\label{remark:time-complexity}
+    While calculating the exact runtime of \cref{cor:pauli-dimension-bootstrap-finegrain} is tricky, a rough upper bound on the complexity is:
+    \[
+        \widetilde{O}\left(\left(2^{3a+b} \left(\frac{2^{a+b}}{\eps} + 8^b + \log(1/\delta)\right) + n\left(4^{a+b} + \log(1/\delta)\right)\right) \log(1/\delta)\right)
+    \]
+    using only forward access to $U$.
+    If one were to use \cref{cor:sampling-with-inverse}, then the resulting runtime would be
+    \[
+        \widetilde{O}\left(\left(2^{3a+b}\left(\frac{2^{a+b}}{\eps} + 8^b + \log(1/\delta)\right) + n\left(2^{2a+b} + \log(1/\delta)\right)\right) \log(1/\delta)\right)
+    \]
+    using queries to $U^\dagger$ as well.
+\end{remark}
+
+
+
+Finally, let us state the performance of our algorithm solely in terms of $k$ (as $a$ and $b$ are generally unknown quantities). Because $2a+b = k$ and $a+b \leq k$, this follows easily from \cref{cor:pauli-dimension-bootstrap-finegrain}.
+
+\begin{corollary}\label{cor:pauli-dimension-bootstrap}
+Let $U \in \C^{2^n \times 2^n}$ be a $k$-Pauli dimensional unitary.
+There is a tomography algorithm that, given query access to an $k$-Pauli dimensional unitary $U \in \C^{2^n \times 2^n}$ as well as parameters $\delta, \eps > 0$, outputs an estimate $V$ satisfying $\distdiamond(U, V) \leq \eps$ with probability at least $1-\delta$. 
+Moreover, the algorithm satisfies the following properties:
+\begin{itemize}
+    \item $\supp(V) \subseteq \supp(U)$.
+    \item the algorithm makes at most $O\left(2^k \cdot k\frac{\log (1/\delta)}{\eps}\right)$ queries to $U$ and only requires forward access, i.e., it does not require $U^\dagger$ or controlled-$U$).
+    \item The algorithm runs in time
+        \[
+        \widetilde{O}\left(4^k\left(n + \frac{1}{\eps}\right)\log(1/\delta) + \left(n + \left(2 \sqrt{2}\right)^k \right) \log^2(1/\delta)\right)
+    \] when only given forward access to $U$. 
+    \item The algorithm runs in time 
+    \[
+        \widetilde{O}\left(2^k\left(n + \frac{2^k}{\eps}\right)\log(1/\delta) + \left(n + \left(2 \sqrt{2}\right)^k \right) \log^2(1/\delta)\right)
+    \] when given access to both $U$ and $U^\dagger$. 
+
+    \item The algorithm uses between $n$ and $2n-1$ additional qubits of space.
+\end{itemize}
+\end{corollary}
+
+
+
+
+
+
+

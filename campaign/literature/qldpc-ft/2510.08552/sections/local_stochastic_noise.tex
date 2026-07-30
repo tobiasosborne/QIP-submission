@@ -1,0 +1,299 @@
+\section{Fault Tolerance for Local-Stochastic Noise}
+\label{sec:local-stochastic}
+
+In this section, we show that all 3D gadgets in our protocol exhibit thresholds under local-stochastic noise. Results guaranteeing fault tolerance against local-stochastic noise are typically more relevant than adversarial noise since local-stochastic noise can encompass more realistic error models for LDPC codes such as circuit-level noise. Specifically, we will show that any LDPC code equipped with an LDPC syndrome metacode and exhibiting small-set linear soundness admits a single-shot threshold for transversal logical state preparation. While our analytical results will require certain expansion properties of the underlying code or chain complex, we note that numerical evidence already suggests that generic (LDPC) 3D HGP codes, whose underlying chain complexes are not necessarily expanding, exhibit sustainable single-shot thresholds with respect to two-stage \cite{quintavalle2021single} and single-stage decoders \cite{Higgott_2023_improved}.
+
+We first review the definition of local-stochastic noise, which encompasses both the independent error model as well as short-range correlations from constant-depth circuit-level noise.
+
+\begin{definition}[Local-stochastic error]
+\label{def:local-stochastic}
+    An error pattern $e$ on a vertex set $V$ is local-stochastic with parameter $0\leq p\leq 1$ if, for all subsets $v \subseteq V$,
+    \begin{align}\label{eq:LS noise}
+        \mathbb{P}[v \subseteq e] \leq p^{\abs{v}} \, .
+    \end{align}
+\end{definition}
+
+Note that the independent single-qubit error model with probability $p$ corresponds to an equality in \eqref{eq:LS noise}. For a local-stochastic error model on $n$ qubits, there will typically be $\Theta(n)$ errors at a given instance, which can be much larger than the minimum distance of a code; e.g. all of our codes have $d=o(n)$. One may then worry that such a large error will be uncorrectable. However, one can show that these random errors rarely conspire to form a logical operator of the code \cite{Kovalev_2013, gottesman2013fault}. The main idea is that since our code is LDPC, there are large regions of physical qubits that do not talk to each other through the parity checks. As a consequence, a typical error configuration at low error rates consists of small, disconnected clusters that are each handled independently by a decoder. To quantify how large a typical error cluster can be, also known as the cluster size distribution, we will utilize some known combinatorial results on graphs with bounded degrees.
+
+\begin{lemma}[Cluster bound; Lemma 2 in \cite{gottesman2013fault}, Lemma 5 in \cite{Aliferis_2008}] \label{lem:cluster bound}
+    Consider a vertex set $V$ of size $t$ in a simple graph with maximum degree $z$. Let $N_s(V)$ be the number of vertex sets of size $s\geq t$ whose connected components each contain a vertex in $V$. Then
+    \begin{align}
+        N_s(V) \leq {\rm e}^{t-1}(z{\rm e})^{s-t} \, ,
+    \end{align}
+    where $\mathrm{e}$ is the usual base of the natural logarithm.
+\end{lemma}
+
+
+\subsection{State preparation of the 3D HGP code}
+
+In this subsection, we will prove that the logical $\ket{\overline{0}}/\ket{\overline{+}}$ state preparation of 3D HGP code $\calQ_G$ is fault-tolerant against sufficiently small local-stochastic noise. In particular, assuming that the initial syndrome error is local-stochastic with a sufficiently small but constant parameter $q<1$, we will show that the residual error after two-stage decoding is also local-stochastic with a small (but possibly worse) parameter $\gamma(q)<1$ that vanishes with $q$. As a reminder, to (transversally) prepare the logical $\ket{\overline{0}}$ state, we initialize all physical qubits in $\ket{0}$ and subsequently measure all $X$-checks.
+
+It will be useful to define the syndrome adjacency graph $\mathcal{G}_S$ as the simple graph where parity checks are vertices, and two vertices share an edge if and only if the corresponding parity checks share a metacheck in $\mbf{M}$. If $\mbf{M}$ is $(v_{\rm c},v_{\rm r})$-LDPC, any check participates in at most $v_{\rm c}$ metachecks, and each of these neighboring metachecks involves at most $v_{\rm r}-1$ other checks. Hence, $\mathcal{G}_S$ has maximum degree $v_{\rm c}(v_{\rm r}-1)$. Likewise, define the qubit adjacency graph $\mathcal{G}_Q$ as the simple graph where qubits are vertices, and two vertices share an edge if and only if the corresponding qubits share a parity check in $\mbf{H}$. If $\mbf{H}$ is $(w_{\rm c},w_{\rm r})$-LDPC, then $\mathcal{G}_Q$ has maximum degree $w_{\rm c}(w_{\rm r}-1)$.
+
+Let $\mbf{s}_{\rm true}$ be the true syndrome and $\mbf{s}_{\rm err}$ the syndrome error such that $\mbf{s}_{\rm obs} = \mbf{s}_{\rm true} + \mbf{s}_{\rm err}$ is the observed, corrupted syndrome. Our decoder for $\mbf{M}$, which we will call a metadecoder, will output a syndrome correction $\mbf{s}_{\rm corr}$ such that $\mbf{s}_{\rm rep} = \mbf{s}_{\rm obs} + \mbf{s}_{\rm corr}$ is the repaired or inferred syndrome. The metadecoder succeeds if $\mbf{s}_{\rm rep} \in \im{\mbf{H}}$; since $\mbf{s}_{\rm true} \in \im{\mbf{H}}$ by default, the success requirement is equivalent to $\mbf{s}_{\rm err} + \mbf{s}_{\rm corr} \equiv \mbf{s}_{\rm res} \in \im{\mbf{H}}$. We call $\mbf{s}_{\rm res}$ the \emph{residual} syndrome, since it will end up as the syndrome for the eventual residual error.
+
+First, assuming a certain minimality condition on our metadecoder, we will adapt an argument by Bomb\'in \cite{Bombin_2015_single} to show that the residual syndrome inherits the local-stochastic property.
+
+\begin{lemma}[Residual syndrome is local-stochastic \cite{Bombin_2015_single}]
+\label{lem:LS residual syndrome}
+    Suppose $\mbf{M} \in \mathbb{F}^{r \times m}_2$ is $(v_{\rm c},v_{\rm r})$-LDPC with $v_{\rm c},v_{\rm r}=O(1)$, and we have access to a minimum-weight decoder for $\mbf{M}$. Suppose the original syndrome error was local-stochastic with parameter $q<1/(2\nu)^2$ with $\nu = {\rm e} v_{\rm c}(v_{\rm r}-1)$. Then for any $s \in S$,
+    \begin{align}
+        \mathbb{P}[s \subseteq s_{\rm res}] \leq \beta^{\abs{s}} \quad,\quad \beta = \frac{2\nu\sqrt{q}}{1-2\nu\sqrt{q}} \, .
+    \end{align}
+    In other words, the residual syndrome is local-stochastic with parameter $\beta$.
+\end{lemma}
+
+\begin{proof}
+    The metadecoder takes in a syndrome error $s_{\rm err}$ and outputs a residual syndrome $s_{\rm res} \in \ker{\mbf{M}}$. Since codewords of $\mbf{M}$ form connected clusters on the syndrome adjacency graph $\mathcal{G}_S$, the residual syndrome $s_{\rm res}$ will partition into connected components on $\mathcal{G}_S$. Since, within each component $c_{\rm err} \subseteq s_{\rm err}$, our metadecoder chooses a $c_{\rm corr}$ of minimal weight, we have $\abs{c_{\rm corr}} \leq \abs{c_{\rm err}}$ by noting that $c_{\rm err}$ is itself a possible solution for $c_{\rm corr}$. As a consequence, within the residual syndrome $s_{\rm res}$, at least half of its support must contain the entire syndrome error. For any connected $c \in \ker{\mbf{M}}$, the probability that $c$ is a connected component of the residual syndrome can then be bounded by
+    \begin{align}\label{eq:P[s=s_res]}
+        \mathbb{P}[c \subseteq s_{\rm res}] \leq \sum_{j=\lceil \abs{c}/2\rceil}^{\abs{c}} {\abs{c}\choose j} q^{\abs{j}} \leq 2^{\abs{c}} q^{\abs{c}/2} = (2\sqrt{q})^{\abs{c}} \, .
+    \end{align}
+    Now, the probability that $s \in S$ is a subset of the residual syndrome can be bounded by counting the number of clusters with connected components that contain $s$ in the syndrome adjacency graph $\mathcal{G}_S$ and multiplying this number by \eqref{eq:P[s=s_res]}. Let $\nu = {\rm e} v_{\rm c}(v_{\rm r}-1)$, i.e. the maximum degree of $\mathcal{G}_S$ times ${\rm e}$. The number of such clusters $N_u(s)$ of size $u\geq\abs{s}$ that contain $s$ is upper-bounded by $N_u(s) \leq {\rm e}^{s-1}\nu^{u-s} \leq \nu^{u}$ from Lemma \ref{lem:cluster bound}. Hence, we have
+    \begin{align}
+        \mathbb{P}[s \subseteq s_{\rm res}] \leq \sum_{\substack{c\supseteq s \\ c \in \ker{\mbf{M}}}} \mathbb{P}[c \subseteq s_{\rm res}] \leq \sum_{j=\abs{s}}^{m} \nu^{j} (2\sqrt{q})^{j} = \sum_{j=\abs{s}}^{m} (2\nu\sqrt{q})^j \, .
+    \end{align}
+    When $2\nu\sqrt{q}<1$, the geometric series in the last expression converges, and we arrive at
+    \begin{align}
+        \mathbb{P}[s\subseteq s_{\rm res}] \leq \frac{(2\nu\sqrt{q})^{\abs{s}}}{1-2\nu\sqrt{q}} \leq \left( \frac{2\nu\sqrt{q}}{1-2\nu\sqrt{q}} \right)^{\abs{s}} \equiv \beta^{\abs{s}} \, ,
+    \end{align}
+    where $\beta \rightarrow 0$ when $q \rightarrow 0$.
+\end{proof}
+
+We will now show that, with high probability, the residual syndrome outputted by the metadecoder is physical, i.e. $s_{\rm res} \in \im{\mbf{H}}$.
+
+\begin{lemma}[Syndrome repair success]
+\label{lem:LS metacheck success}
+    Suppose $\mbf{M} \in \mathbb{F}^{r \times m}_2$ is $(v_{\rm c},v_{\rm r})$-LDPC with $v_{\rm c},v_{\rm r}=O(1)$, and we have access to a minimum-weight decoder for $\mbf{M}$. If the syndrome noise is local-stochastic with parameter $q<1/(4\nu)^2$ with $\nu = {\rm e}v_{\rm c}(v_{\rm r}-1)$ and $d_{\rm ss} = \Omega(m^b)$ for some $b>0$, then
+    \begin{align}
+        \mathbb{P}[s_{\rm res} \in \im{\mbf{H}}] = 1 - \mathrm{e}^{-\Omega(d_{\rm ss})} \, .
+    \end{align}
+\end{lemma}
+
+\begin{proof}
+    A metacheck failure occurs when the metadecoder outputs a repaired syndrome belonging to a nontrivial homology class in $\ker{\mbf{M}}\,/\,\im{\mbf{H}}$. A nontrivial operator in $\ker{\mbf{M}}\,\setminus\,\im{\mbf{H}}$ must contain a connected cluster of size at least $d_{\rm ss}$ on $\mathcal{G}_S$; otherwise, each of its connected components is individually in $\ker{\mbf{M}}$ and has size less than $d_{\rm ss}$. By the Union lemma (Lemma 2 in \cite{BPT_2010}), the entire operator then belongs to $\im{\mbf{H}}$ by definition of $d_{\rm ss}$.
+    
+    Our minimum-weight metadecoder can only fail when there exists a connected component of the residual syndrome on $\mathcal{G}_S$ of size $u\geq d_{\rm ss}$. Let $\nu = {\rm e} v_{\rm c}(v_{\rm r}-1)$. The number of connected clusters $N_u$ of size $u$ can be crudely upper-bounded by $N_u \leq m \nu^u$, since there are $m$ initial vertices to seed the cluster and at most $\nu^u$ clusters of size $u$ originating from the seed vertex from Lemma \ref{lem:cluster bound}. The probability of a metacheck failure can then be bounded by
+    \begin{align}
+        \mathbb{P}[s_{\rm res} \notin \im{\mbf{H}}] \leq \sum_{\substack{\text{connected } c \\ \abs{c}\geq d_{\rm ss}}} \mathbb{P}[c \subseteq s_{\rm res}] \leq \sum_{u=d_{\rm ss}}^{m} m\nu^{u} (2\sqrt{q})^{u} = m \sum_{u=d_{\rm ss}}^{m} (2\nu\sqrt{q})^{u} \, ,
+    \end{align}
+    where in the second inequality we used \eqref{eq:P[s=s_res]}. When $2\nu\sqrt{q}<1$, the geometric series in the last expression converges, and we arrive at
+    \begin{align}
+        \mathbb{P}[s_{\rm res} \notin \im{\mbf{H}}] \leq m \cdot \frac{(2\nu\sqrt{q})^{d_{\rm ss}}}{1-2\nu\sqrt{q}} \leq m\cdot \left( \frac{2\nu\sqrt{q}}{1-2\nu\sqrt{q}} \right)^{d_{\rm ss}} = \mathrm{e}^{-\Omega(d_{\rm ss})}
+    \end{align}
+    which is exponentially decaying with $d_{\rm ss}$ when $2\nu\sqrt{q}<1/2$ and $d_{\rm ss} = \Omega(m^b)$ for any $b>0$.
+\end{proof}
+
+At this point, we have shown that the entire residual syndrome is physical with high probability by showing it for each connected component. It remains to show that the residual error corresponding to this residual syndrome is also local-stochastic. To obtain the residual error from the residual syndrome, we will again employ a minimum-weight decoder.
+
+\begin{lemma}[Residual error is local-stochastic]
+\label{lem:LS residual error}
+    Suppose that $H \in \F^{m\times n}_2$ is $(w_{\rm c},w_{\rm r})$-LDPC and $(t,f)$-sound with $t=\Omega(n^b)< d_{\rm ss}$ and $f(x)=\alpha x$ for $b,\alpha>0$. Let $\omega = {\rm e}w_{\rm c}(w_{\rm r}-1)$. Then for $\omega\beta<1$, with probability $1-\mathrm{e}^{-\Omega(t)}$, for any error $e \in Q$,
+    \begin{align}
+        \mathbb{P}[e \subseteq e_{\rm res}] \leq \gamma^{\norm{e}} \quad,\quad \gamma = \left(\frac{\omega\beta}{1-\omega\beta}\right)^{1/\alpha} \, ,
+    \end{align}
+    where $\gamma\rightarrow 0$ when $\beta\rightarrow 0$.
+\end{lemma}
+
+\begin{proof}
+    Lemma \ref{lem:LS metacheck success} tells us that when $\nu\beta<1$, then with probability $1-\mathrm{e}^{-\Omega(d_{\rm ss})}$, the residual syndrome $s_{\rm res} \in \im{H}$ is the union of connected syndrome clusters on $\mathcal{G}_S$ each of size less than $d_{\rm ss}$. Note that $t<d_{\rm ss}$ by the definitions of soundness and single-shot distance. Lemma \ref{lem:soundness implies confinement} tells us that our linear soundness implies linear confinement up to radius $t_c=t/w_{\rm c}$. For $t=\Omega(n^b)$ with $b>0$, the same argument tells us that with probability $1-\mathrm{e}^{-\Omega(t_c)}$, each residual syndrome component is associated with a residual error cluster with size less than the linear confinement radius $t_c$. Since each residual syndrome component is disjoint by definition, the entire residual error obeys linear confinement.
+    The probability of an error $e\in Q$ being the residual error is bounded by
+    \begin{align}
+        \mathbb{P}[e=e_{\rm res}] = \mathbb{P}[s(e) = s_{\rm res}] \leq (2\sqrt{q})^{\norm{e}/\alpha} \, .
+    \end{align}
+    Now consider the subset event $e \subseteq e_{\rm res}$ for some $e \in Q$. Linear confinement implies that the residual syndrome must then have weight at least $\norm{e}/\alpha$. Observe that if the other errors in $e_{\rm res} - e$ are disconnected from $e$ in $\mathcal{G}_Q$, then they would not affect the fact that $s(e) \subseteq s_{\rm res}$, and we would have $\mathbb{P}[e\subseteq e_{\rm res}] = \mathbb{P}[s(e) \subseteq s_{\rm res}]$. However, there could be errors connected to $e$ in $\mathcal{G}_Q$ that could cause some unsatisfied checks in $s(e)$ to become satisfied and thus nullify the condition $s(e) \subseteq s_{\rm res}$. Nonetheless, due to linear confinement, doing so will spawn new unsatisfied checks. We can upper bound $\mathbb{P}[e \subseteq e_{\rm res}]$ by counting the number of vertex sets in $\mathcal{G}_Q$ (with maximum degree $w_{\rm c}(w_{\rm r}-1)$) whose connected components contain a vertex in $e$ and multiplying each vertex set by the probability of encountering its syndrome in the residual syndrome. Let $\omega = {\rm e}w_{\rm c}(w_{\rm r}-1)$. The number of choices of such $c \in Q$ of size $\ell$ that can cover $e$ in $\mathcal{G}_Q$ is at most $N_\ell(e) \leq {\rm e}^{\abs{e}-1} \omega^{\ell-\abs{e}} \leq \omega^\ell$ by Lemma \ref{lem:cluster bound}. The probability that $e$ belongs to the residual error is then bounded by
+    \begin{align}
+        \mathbb{P}[e \subseteq e_{\rm res}] \leq \sum_{c \supseteq e} \mathbb{P}[s(c) \subseteq s_{\rm res}] \leq \sum_{\ell\geq\norm{e}/\alpha} N_\ell(e)\, \beta^\ell \leq \sum_{\ell\geq\norm{e}/\alpha} (\omega\beta)^\ell \, .
+    \end{align}
+    When $\omega\beta<1$, the geometric series in the last expression converges, and we arrive at
+    \begin{align}
+        \mathbb{P}[e \subseteq e_{\rm res}] \leq \frac{(\omega\beta)^{\norm{e}/\alpha}}{1-\omega\beta} \leq \left(\frac{\omega\beta}{1-\omega\beta}\right)^{\norm{e}/\alpha} = \gamma^{\norm{e}} \, ,
+    \end{align}
+    where $\gamma\rightarrow 0$ when $\beta\rightarrow 0$.
+\end{proof}
+
+We note that linear soundness is a key ingredient of this lemma, in order to translate from a local-stochastic syndrome to a local-stochastic error. Specifically, we used the exponential suppression from linear confinement to beat the combinatorial growth when counting covering sets. To this end, Corollary \ref{cor:3D HGP linear soundness} tells us that our 3D HGP code $\calQ_G$ exhibits the required linear soundness for the residual error to be local-stochastic. The final ingredient is to show that this local-stochastic residual error is correctable by our minimum-weight decoder with high probability. For LDPC codes, it has been shown that $d=\Omega(\log n)$ is sufficient for a threshold against sufficiently small local-stochastic noise, using percolation arguments \cite{Kovalev_2013, gottesman2013fault}. We will use essentially the same arguments, but adapted to our setting.
+
+\begin{theorem}[Residual error is correctable]
+    Suppose $M \in \mathbb{F}^{r \times m}_2$ is $(v_{\rm c},v_{\rm r})$-LDPC with $v_{\rm c},v_{\rm r}=O(1)$ and $d_{\rm ss} = m^a$ with $a>0$. In addition, suppose that $H \in \mathbb{F}^{m \times n}_2$ is $(w_{\rm c},w_{\rm r})$-LDPC with $w_{\rm c},w_{\rm r}=O(1)$ and also $(t,f)$-sound with $t=\Omega(n^b)< d_{\rm ss}$ and $f(x)=\alpha x$ for $b,\alpha>0$. Assume we also have access to minimum-weight decoders for both $M$ and $H$. If the syndrome error is local-stochastic with parameter $q<\left[ 2\nu(1+\omega+16^\alpha \omega^{1+2\alpha}) \right]^{-2}$ for $\nu={\rm e}v_{\rm c}(v_{\rm r}-1)$ and $\omega={\rm e}w_{\rm c}(w_{\rm r}-1)$, then with probability $1-\mathrm{e}^{-\Omega(t)}$, the residual error $e_{\rm res}$ is correctable with minimum-weight decoding.
+\end{theorem}
+
+\begin{proof}
+    Lemma \ref{lem:LS metacheck success} tells us that our residual syndrome $s_{\rm res} \in \im{H}$ with probability $1-\mathrm{e}^{-\Omega(t)}$ when $q<1/(4\nu)^2$. Lemma \ref{lem:LS residual error} further tells us that, with probability $1-\mathrm{e}^{-\Omega(t)}$, the residual error is local-stochastic with parameter $\gamma(q)$. Since our decoder chooses a correction $\hat{e}_{\rm res}$ of minimal weight, we have $\norm{\hat{e}_{\rm res}} \leq \norm{e_{\rm res}}$ by minimality. By an analogous calculation to \eqref{eq:P[s=s_res]}, the combined residual error and its correction $\tilde{e}_{\rm res} = e_{\rm res} + \hat{e}_{\rm res}$ is then local-stochastic with parameter $2\sqrt{\gamma}$. By definition of correction, we must have $\tilde{e}_{\rm res} \in \ker{H}$, which means that it is either trivial ($\norm{\tilde{e}_{\rm res}}=0$) or a nontrivial logical operator ($\norm{\tilde{e}_{\rm res}} \geq d$).
+
+    Recall that the qubit adjacency graph $\mathcal{G}_Q$ has maximum degree $w_{\rm c}(w_{\rm r}-1)$. By the Union lemma \cite{BPT_2010}, a nontrivial logical operator in $\ker{H}$ must correspond to a connected cluster of size at least $d$ on $\mathcal{G}_Q$; otherwise, one of its connected components will be simultaneously nontrivial and have size less than $d$, which would contradict the definition of minimum distance. Since we have $d > t_c = \Omega(n^b)$ by the definition of confinement, a connected cluster of size $d$ would also imply a connected cluster of size $t_c$. Hence the decoding failure probability can be bounded by the probability of encountering a cluster of size $t_c$ or greater. Let $\omega={\rm e}w_{\rm c}(w_{\rm r}-1)$. The total number of clusters of size $u$ can be bounded by $N_u \leq n\omega^u$ by Lemma \ref{lem:cluster bound}. At the same time, Lemma \ref{lem:LS residual error} tells us that the probability of encountering any particular cluster decays exponentially in its size. Hence, we have
+    \begin{align}
+        \mathbb{P}[e_{\rm res} \text{ uncorrectable}] \leq \sum_{j=t_c}^{n} n \omega^j (2\sqrt{\gamma})^j \leq n \sum_{j\geq t_c} (2\omega\sqrt{\gamma})^j \, .
+    \end{align}
+    When $2\omega\sqrt{\gamma} < 1$, the geometric series in the last expression converges, and we arrive at
+    \begin{align}
+        \mathbb{P}[e_{\rm res}\text{ uncorrectable}] \leq n \cdot \frac{(2\omega\sqrt{\gamma})^{t_c}}{1-2\omega\sqrt{\gamma}} \leq n \cdot \left( \frac{2\omega\sqrt{\gamma}}{1-2\omega\sqrt{\gamma}} \right)^{t_c} = \mathrm{e}^{-\Omega(t_c)}
+    \end{align}
+    when $2\omega\sqrt{\gamma}<1/2$ and $t_c = \Omega(n^b)$ for any $b>0$. Plugging in the definitions of $\gamma$ (Lemma \ref{lem:LS residual error}) and $\beta$ (Lemma \ref{lem:LS residual syndrome}), the previous condition becomes $q<\left[ 2\nu(1+\omega+16^\alpha \omega^{1+2\alpha}) \right]^{-2}$.
+\end{proof}
+
+As a final remark, we note that the above proof can straightforwardly be adapted to the case where one wishes to add additional (independent) local-stochastic physical noise on top of the residual error: since both distributions are local-stochastic, one can substitute in the combined distribution, which would also be local-stochastic (with a slightly worse parameter).
+
+
+\subsection{Fault tolerance of the entire protocol}
+
+We note that the composability of our gadgets with local-stochastic noise follows a similar analysis to that with adversarial noise; we briefly mention the modifications here. In particular, the residual errors for the state preparation gadgets and single-shot decoder is local-stochastic, which means that each transversal gadget in Figure \ref{fig:dimensional_expansion_circuit_2} will only add additional local-stochastic noise to the already existing local-stochastic noise for the next gadget. Assuming that the local-stochastic noise in the separate gadgets are independent, then their composition is also local-stochastic. As long as the composed local-stochastic noise is small enough, then it will be corrected by the single-shot decoder.
+
+
+% \subsection{3D $\rightarrow$ 2D dimensional collapse}
+
+% Besides state preparation, the other nontrivial gadget is the code-switch between the 3D thickened HGP code and its 2D HGP boundary perpendicular to the axis of the 1D repetition code. Using a spacetime mapping \cite{Bolt_2016_foliated, hong2024single, hillmann2024single}, we can interpret the axis of the 1D repetition code as an arrow of time, pointing towards the final 2D HGP boundary. We will first review the procedure in the absence of errors, and then introduce errors later. To be concrete, let us suppose we have extended the logical $\bar{X}$ operators using a length-$L$ repetition code, so our 3D thickened code has parity-check matrices given by \eqref{eq:3D HGP H_X,H_Z}. To ``collapse'' the third dimension corresponding to the 1D repetition code, we will single out one of the two boundary 2D HGP codes on either side of the 1D repetition code and then measure $X$ on all other physical qubits in the bulk. From the form of the 3D $Z$-parity-check matrix $\tilde{\mbf{H}}_Z$ \eqref{eq:3D HGP H_Z}:
+% \begin{align}\renewcommand*{\arraystretch}{1.3}
+%     \tilde{\mbf{H}}_Z = \left(\begin{array}{c|c}
+%         \mbf{H}_Z \otimes \ident \;\; & \mathbf{0}  \\
+%         \ident \otimes \mbf{H}_{\rm rep} & \; \mbf{H}^\top_X \otimes \ident
+%     \end{array}\right) \, ,
+% \end{align}
+% we see that the only $Z$-checks that survive (commute with) the $X$ measurements are given by $\mbf{H}_Z \otimes \mathbf{e}_L$, where $\mathbf{e}_L$ is a unit vector of length $L$ with the one in the rightmost coordinate. $\mbf{H}_Z \otimes \mathbf{e}_L$ is precisely the $Z$-checks of the 2D HGP code $\mbf{H}_Z$ on the boundary indexed by $\mathbf{e}_L$. The story for the $X$-checks is more complicated. From the form of the 3D $X$-parity-check matrix $\tilde{\mbf{H}}_X$:
+% \begin{align}\label{eq:3D thickened H_X}
+%     \tilde{\mbf{H}}_X = \big(\, \mbf{H}_X \otimes \ident \;\big|\; \ident \otimes \mbf{H}^\top_{\rm rep} \,\big) \, ,
+% \end{align}
+% we see that the $X$-checks on the 2D boundary have support on some of the qubits that we have measured out. Fortunately, we are measuring in the $X$ basis, and so these boundary checks survive, but their eigenvalues becomes scrambled due to the random measurement outcomes on the bulk qubits that they touch. Due to the structure of the 1D repetition code, every boundary $X$-check only touches a single qubit that is measured in $X$, and so the outcome of this $X$ measurement is the new eigenvalue of the boundary $X$-check. In order to return to the codespace, we need to apply a $Z$-correction to the remaining 2D HGP code to unflip all the unsatisfied $X$-checks. However, unlike the case for logical state preparation, we cannot just apply any arbitrary $Z$-correction since our logical state is not necessarily $\ket{\bar{0}}$. Fortunately, there is a way to compute the exact $Z$-correction based on the bulk measurement outcomes \cite{Scruby_2022, hong2024single}. The idea is based on the observation that the quantum state of the bulk prior to the measurements is in a uniform superposition over all $Z$-stabilizer elements, and the measurements collapse this superposition onto a single representative. The bulk measurement outcomes can then be used to reconstruct this bulk $Z$-stabilizer element, which then gives us the desired $Z$-correction on the 2D boundary.
+
+% How does the above story change when we add noise? Since $X$ noise commutes with the $X$ measurements, we do not have to worry about adverse $X$ error propagation during the dimensional collapse. If the $X$ noise is bounded (local-stochastic) in the bulk, such as the residual error from state preparation in the previous section, then it is also bounded (local-stochastic) on the boundary by inclusion. The case for $Z$ noise is trickier. $Z$ errors can potentially interfere with our bulk $Z$-stabilizer reconstruction mentioned above, and so we must first correct these unwanted $Z$ errors before proceeding. Using the bulk $X$ measurement outcomes, we can infer the values of the bulk $X$-checks, which will detect these unwanted $Z$ errors. Unfortunately, because we do not measure one of the boundaries, we do not have a complete bulk $X$-syndrome and must instead deal with an incomplete $X$-syndrome. Nonetheless, we can use the spacetime mapping to reliably compute our $Z$-correction. The key observation is that the qubits on the right block of \eqref{eq:3D thickened H_X} link parallel 2D HGP $X$-checks on neighboring 2D planes. Starting from the opposite boundary, we can interpret $Z$ errors on these linking qubits as effective syndrome measurement errors of the 2D HGP $X$-checks on that plane. If our 2D HGP code is equipped with a single-shot decoder, which is already one of our assumptions for the entire fault-tolerant scheme, then it is possible to handle these effective syndrome measurement errors. The entire algorithm for reconstructing the bulk $Z$-stabilizer as well as handling unwanted $Z$ noise is recited below.
+
+% \begin{algorithm}[H]
+%     \caption{$Z$-correction for 3D $\rightarrow$ 2D $X$-collapse \cite{hong2024single}}
+%     \label{alg:collapse correction}
+%     \begin{algorithmic}[1]
+%     \State \textbf{Input:} bulk $X$-measurement outcomes $\{\mathbf{m}_i\}$, bulk $X$-syndromes $\{\mathbf{s}_i\}$, and a single-shot decoder \textsf{Dec} for the 2D HGP code
+%     \State \textbf{Output:} boundary $Z$-correction vector $\mathbf{z} \in \mathbb{F}^n_2$
+%     \State $\mathbf{z} \gets \rm{zeros}(n)$  \Comment{stored $Z$-correction}
+%     \State $\hat{\mathbf{s}} \gets \rm{zeros}(m)$  \Comment{$X$-syndrome correction}
+%     \For{$\tau=1$ \textbf{to} $d-1$}  \Comment{$\tau=1$ is the opposite boundary}
+%         \State $\mathbf{s}' \gets \mathbf{s}_\tau + \hat{\mathbf{s}}$
+%         \State $(\hat{\mathbf{s}}, \hat{\mathbf{z}}) \gets \mathsf{Dec}(\mathbf{s}')$  \Comment{$\hat{\mathbf{z}}$ is the physical correction}
+%         \State $\mathbf{z} \gets \mathbf{z} + \mathbf{m}_\tau + \hat{\mathbf{z}}$
+%     \EndFor
+%     \Return{$\mathbf{z}$}
+%     \end{algorithmic}
+% \end{algorithm}
+
+% If the decoder for the 2D HGP code exhibits a sustainable single-shot threshold against local-stochastic noise, then the dimensional collapse will be fault-tolerant under the same noise model by the spacetime mapping: collapsing the length-$L$ third dimension is equivalent to $L$ rounds of noisy syndrome measurements. The efficient local decoders of \cite{fawzi2020constant, Hong_2025_thermal} or the theoretical decoder of \cite{quintavalle2021single} all suffice for this task, with each particular decoder exhibiting a different single-shot threshold.
+
+
+
+
+
+% \subsection{Towards linear confinement in 3D HGP codes}
+
+% Suppose we have 3 classical Tanner codes $\calC_a, \calC_b, \calC_c$ with parity check matrices 
+% \begin{enumerate}
+%     \item $\mbf{H}_a\,:\, \F_2^{n_a} \to \F_2^{m_a}$
+%     \item $\mbf{H}_b\,:\, \F_2^{n_b} \to \F_2^{m_b}$
+%     \item $\mbf{H}_c\,:\, \F_2^{n_c} \to \F_2^{m_c}$
+% \end{enumerate}
+% that have column and row weights at most $w$.
+% In addition, we assume all codes have a size of the same order, $n$.
+% We also write $N = n^3$.
+
+% We can associate the parity-check matrix $\mbf{H}_i$ with cohomology groups $H_i^0 = \ker \mbf{H}_i$ and $H_i^1 = \F_2^{m_a} / \im \mbf{H}_i$ for $i \in \{a, b, c\}$.
+
+% Using the HGP construction and Kunneth formula, we can obtain the 3D HGP code $\calQ$ with 
+% \[H^1 =  H_a^1 \otimes H_b^0 \otimes H_c^0 \oplus
+%         H_a^0 \otimes H_b^1 \otimes H_c^0 \oplus
+%         H_a^0 \otimes H_b^0 \otimes H_c^1\]
+
+% Now consider the case where $\mbf{H}_c$ is the one that corresponds to a generalized repetition code, i.e., $\mbf{H}_G$
+%   and $\mbf{H}_a, \mbf{H}_b$ come from Tanner codes
+%   whose local codes have rate $< 1/2$ and $> 1/2$.
+
+% Note that we gauge out all the logical qubits other than the ones that correspond to the cohomology subspace $H_a^1 \otimes H_b^0 \otimes H_c^0$.
+
+% Now, we state our main theorem for showing the confinement of errors to a small volume. 
+% Let $\calA_Q$ be the 4-term chain complex for $\calQ$ with vector spaces $\{A^i\}_{i = 0}^{3}$ and coboundary operator $\delta$.
+% Recall that $B^2$ are the 2-boundaries in $\calA_{\calQ}$ which are the $Z$ stabilizers. 
+% \begin{theorem}
+%   For any $\mbf{b} \in B^2 = \im \delta^1$,
+%     with $\|\mbf{b}\| < d$,
+%     there exist $\mbf{a} \in A^1$,
+%     such that $\mbf{b} = \delta \mbf{a}$
+%     and $\supp \mbf{a} \subset S_a, S_b, S_c$
+%     where $|S_a|, |S_b|, |S_c| < |b| (w+2)$ where
+%   $d$ is the minimum among the distances of the 3 classical codes $\calC_a, \calC_b, \calC_c$.
+% \end{theorem}
+
+% \begin{proof}
+%   We project the support of $\mbf{b}$ to the 3 directions.
+%   Let $T_a^0, T_a^1$ be the projection to direction $a$.
+%   The superscript $0$ and $1$ correspond to the projection to $[n_a]$ and $[m_a]$.
+%   Similarly, we define $T_b^0, T_b^1, T_c^0, T_c^1$.
+
+%   Let $S_a^0 = T_a^0$, $S_a^1 = N(T_a^0) \cup T_a^1$, and $S_a = S_a^0 \cup S_a^1$.
+%   Here $N(T_a^0)$ is the set of neighbors of $T_a^0$ in the Tanner graph of $\mbf{H}_a$.
+%   Similarly, we define $S_b^0, S_b^1, S_b, S_c^0, S_c^1, S_c$.
+%   It is clear that $|S_a| \le |T_a^0| (w+1) + |T_a^1| \le |\mbf{b}| (w+2)$.
+
+%   Let $\mbf{H}_a': \F_2^{S_a^0} \to \F_2^{S_a^1}$
+%     be the restriction of $\mbf{H}_a$ to the domain $S_a^0$.
+%   Similarly, we define $\mbf{H}_b', \mbf{H}_c'$.
+%   Let
+%   \begin{equation}
+%     \mbf{H}'
+%     := \mbf{H}_a' \otimes \mbf{H}_b' \otimes \mbf{H}_c'
+%     \cong {A^0}' \to {A^1}' \to {A^2}' \to {A^3}'.
+%   \end{equation}
+
+%   \begin{claim}
+%     $H^0(\mbf{H}_a') = 0$.
+%   \end{claim}
+%   \begin{proof}
+%     All we need to show is $Z^0(\delta_a') = 0$,
+%       i.e. $\delta_a' c = 0 \implies c = 0$ where $Z^0$ is the 0-cocyle.
+%     Because $S_a^1 \supseteq N(S_a^0)$,
+%       $\mbf{H}_a' c = 0$ implies $\delta_a (\iota_a c) = 0$,
+%       where $\iota_a: \F_2^{S^0_a} \hookrightarrow \F_2^{n_a}$ is the natural embedding.
+%     Since $\iota_a c$ has a small weight less than the distance,
+%       $|\iota_a c| \le |T_a^0| \le |b| < d$.
+%       that means $\iota_a c = 0$, i.e. $c = 0$ as desired.
+%   \end{proof}
+
+%   \begin{claim}
+%     $H^2(\mbf{H}') = 0$.
+%   \end{claim}
+%   \begin{proof}
+%     By Künneth formula,
+%     \begin{equation}
+%       H^2(\mbf{H}')
+%       = {H^1_a}' \otimes {H^1_b}' \otimes {H^0_c}'
+%       \oplus {H^1_a}' \otimes {H^0_b}' \otimes {H^1_c}'
+%       \oplus {H^0_a}' \otimes {H^1_b}' \otimes {H^1_c}'
+%       = 0
+%     \end{equation}
+%   \end{proof}
+
+%   \begin{claim}
+%     Since $H^2(\mbf{H}') = 0$, and $\mbf{H}' \mbf{b} = 0$,
+%       $(\mbf{H}')^{-1}(\mbf{b})$ is nonempty.
+%     Let $\mbf{c} \in (\mbf{H}')^{-1}(\mbf{b})$
+%       and $\mbf{a} = \iota \mbf{c}$.
+%     Then $\mbf{b} = \mbf{H} \mbf{a}$,
+%       where $\iota: {A^*}' \hookrightarrow A^*$ is the natural embedding
+%     \begin{equation}
+%       % draw C^0 -> C^1 -> C^2 -> C^3
+%       %      |      |      |      |
+%       %     C^0' -> C^1' -> C^2' -> C^3'
+%       % with vertical down arrows being embeddings
+%       \begin{tikzcd}
+%         A^0 \arrow[r] \arrow[d, "\iota"]
+%           & A^1 \arrow[r] \arrow[d, "\iota"]
+%           & A^2 \arrow[r] \arrow[d, "\iota"]
+%           & A^3 \arrow[d, "\iota"] \\
+%         A^{0'} \arrow[r]
+%           & A^{1'} \arrow[r]
+%           & A^{2'} \arrow[r]
+%           & A^{3'}
+%       \end{tikzcd}
+%     \end{equation}
+%     It is clear that $\bf{a}$ is supported in $S_a \times S_b \times S_c$.
+%   \end{claim}
+%   \begin{proof}
+%     It is clear that $\mbf{b} = \mbf{H}'(\mbf{c})$.
+%     Because $\mbf{H} \iota = \iota \mbf{H}'$,
+%       we have $\mbf{b} = \delta(\iota \mbf{c}) = \delta \mbf{a}$.
+%   \end{proof}
+% \end{proof}

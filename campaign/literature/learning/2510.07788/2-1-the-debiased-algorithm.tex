@@ -1,0 +1,361 @@
+
+% \angelos{WIP...}
+
+% \angelos{\textbf{Update}: Do we want to include Keyl's measurement (and maybe WSS?) in this section? Or should we change it to be solely the family of unbiased estimators?}
+
+% In this section, we formally introduce our unbiased entangled tomography algorithm. As explained in XXX, our algorithm measures $\rho^{\otimes n}$ as in Keyl's algorithm, obtaining a Young diagram $\blambda = (\blambda_1, \dots, \blambda_d) \vdash n$ and a unitary matrix $\bU \in U(d)$. The Young diagram is produced in the first phase of Keyl's algorithm, in which we perform the weak Schur sampling measurement on the state $\rho^{\otimes n}$. The second phase of Keyl's algorithm performs a measurement based on projection to highest weight vectors. Finally, we use the Young diagram box donation transformation from~\Cref{def:yd-box-donation} to compute an estimate for the spectrum of the state $\widehat{\balpha} = \blambda^{\uparrow}/n$, and output the state $\widehat{\brho} = \bU \cdot \widehat{\balpha} \cdot \bU^{\dagger}$.
+
+% In section XXX, we formally describe the remaining ingredients of Keyl's algorithm, namely \emph{weak Schur sampling} and the \emph{highest weight vector measurement}. This will conclude our definition of the debiased Keyl's algorithm. Moreover, in~\Cref{sec:unbiased-family} we show that in addition to our debiased Keyl's estimator, there is an entire family of estimators that produce unbiased algorithms of quantum state tomography. Some of these estimators have simpler descriptions than our original estimator and will be useful in some intermediate steps of our proofs. We also show that our original debiased Keyl's estimator is the family member with the minimal variance.
+
+Here, we formally introduce our unbiased entangled tomography algorithm. In \Cref{sec:Keyl's_algorithm}, we describe Keyl's algorithm. In \Cref{sec:debiased_Keyl's_algorithm}, we formally state our debiased version of Keyl's algorithm. Lastly, in~\Cref{sec:unbiased-family} we show that in addition to our debiased Keyl's algorithm, there is an entire family of unbiased estimators for quantum state tomography. Some of these estimators have simpler descriptions than our original estimator and will be useful in some intermediate steps of our proofs. We also show that our original debiased Keyl's algorithm is the family member with the minimal variance. 
+
+\subsection{Keyl's algorithm} \label{sec:Keyl's_algorithm}
+Keyl’s algorithm leverages tools from representation theory to perform quantum state tomography \cite{Key06}. It starts by performing weak Schur sampling, and uses the Young diagram $\blambda \vdash n$ it receives to form an estimate for the spectrum of $\rho$, as described in \Cref{sec:WSS}. It continues by measuring in the irrep $V^d_{\blambda}$ to learn an estimate for the change of basis unitary that rotates the computational basis onto the eigenbasis of $\rho$, using the highest weight vector introduced in \Cref{GT_basis_and_highest_weight_vectors}. Finally, it combines these ingredients to produce an estimate for the state $\rho$ itself.
+
+\begin{definition}[Keyl's algorithm] \label{def:keyl's_algorithm}Given $n$ copies of a quantum state $\rho \in \C^{d}$:
+\begin{enumerate}
+    \item Perform WSS on $\rho^{\otimes n}$ to obtain a Young diagram $\blambda \vdash n$, and the corresponding state $\rho_{\blambda}$, as in \Cref{WSS_state}. Discard the first two registers, leaving only $\nu_{\blambda}(\rho)/s_{\lambda}(\alpha)$. Set $\widehat{\balpha}_0 = \blambda/n$. 
+    \item Measure in $V^d_{\blambda}$ using the POVM $M_{\blambda}$, where $M_{\blambda} = \{M_{\blambda, U}\}_{U}$ is a POVM whose elements are labeled by $U \in U(d)$ and defined as follows:
+    \begin{equation*}
+        M_{\lambda, U} = \dim(V^d_\lambda) \cdot \nu_{\lambda}(U) \ketbra{T_\lambda} \nu_{\lambda}(U)^\dagger \cdot \dU, 
+    \end{equation*}
+    where $\dU$ is the Haar measure on $U(d)$. Let $\bU$ be the measurement outcome. We write $\bU \sim K_{\blambda}(\rho)$. 
+    \item Output $\widehat{\brho} \coloneq \bU \cdot \widehat{\balpha}_0 \cdot \bU^\dagger$. 
+\end{enumerate}
+\end{definition}
+
+Equivalently, Keyl's algorithm can be described by a single measurement, with outcomes labeled by the pair $(\lambda, U)$, and
+\begin{equation} \label{eq:Keyl's_algorithm_Ms}
+    M_{\lambda, U} = \USWdagger{n} \cdot \Big( \dim(V^d_\lambda) \cdot \ketbra{\lambda} \otimes I_{\dim(\lambda)} \otimes \nu_\lambda(U) \ketbra{T_\lambda} \nu_\lambda(U)^\dagger \cdot \dU \Big) \cdot \USW{n}.
+\end{equation}
+
+To see that the POVM described in the second step of the algorithm is a valid POVM, let us define
+\begin{equation*}
+    N_{\lambda} \coloneq \int_U M_{\lambda, U} = \dim(V^d_\lambda) \int_U \nu_\lambda(U) \ketbra{T_\lambda} \nu_\lambda(U)^\dagger  \cdot \dU.
+\end{equation*}
+For $M_\lambda$ to form a POVM, we need $N_\lambda = I_{\dim(V^d_\lambda)}$. We note that for any $V \in U(d)$,
+\begin{align*}
+    \nu_\lambda(V) N_\lambda \nu_\lambda(V)^\dagger &= \dim(V^d_\lambda) \int_U \nu_\lambda(VU) \ketbra{T_\lambda} \nu_\lambda(VU)^\dagger  \cdot \dU \\
+    &= \dim(V^d_\lambda) \int_W  \nu_{\lambda}(W) \ketbra{T_\lambda} \nu_{\lambda}(W)^\dagger  \cdot \mathrm{d}W = N_\lambda,
+\end{align*}
+so that $N_{\lambda}$ is an intertwining operator. Here we have defined $W = VU$, and used the left-invariance of the Haar measure. Then, since $\nu_\lambda$ is an irreducible representation, Schur's lemma (\Cref{lem:schur-lemma}) implies that $N_{\lambda} = \tr(N_\lambda) \cdot I_{\dim(V^d_\lambda)} / \dim(V^d_{\lambda})$. However,
+\begin{equation*}
+    \tr(N_\lambda) = \dim(V^d_\lambda) \int_U \tr( \nu_\lambda(U) \ketbra{T_\lambda} \nu_{\lambda}(U)^\dagger) \cdot \dU = \dim(V^d_\lambda) \int_U \dU = \dim(V^d_\lambda),
+\end{equation*}
+so that $N_{\lambda} = I_{\dim(V^d_\lambda)}$.
+
+We next provide some intuition for why the second step is able to learn a unitary that approximately diagonalizes $\rho$. We have
+\begin{equation}
+    \label{eq:keyl-weight-on-U}
+    \tr( M_{\lambda, U} \cdot \nu_{\lambda}(\rho) ) = \dim(V^d_\lambda) \cdot \bra{T_\lambda} \nu_\lambda(U^\dagger \rho U ) \ket{T_\lambda}.
+\end{equation}
+As noted by Keyl \cite[Equation 141]{Key06}, it turns out that the matrix elements $\bra{T_\lambda} \nu_\lambda(U^\dagger \rho U) \ket{T_\lambda}$ can be re-expressed as $\Delta_\lambda(U^\dagger \rho U)$. This quantity is defined for a matrix $Z \in \C^{d\times d}$ as
+\begin{equation*}
+    \Delta_\lambda(Z) \coloneq \prod_{i=1}^d \mathrm{pm}_i(Z)^{\lambda_i - \lambda_{i+1}},
+\end{equation*}
+where $\mathrm{pm}_i$ is the $i$-th principal minor of $Z$, and we take $\lambda_{d+1} = 0$. Since $U^\dagger \rho U$ has eigenvalues $\alpha_1 \geq \dots \geq \alpha_d$, and $\mathrm{pm}_i(U^\dagger \rho U) \leq \prod_{j=1}^i \alpha_j$, we have 
+\begin{equation*}
+    \bra{T_\lambda} \nu_\lambda(U^\dagger \rho U) \ket{T_\lambda} = \prod_{i=1}^{d} \mathrm{pm}_i(U^\dagger \rho U)^{\lambda_i - \lambda_{i+1}} \leq \prod_{i=1}^{d} \prod_{j=1}^i \alpha_i^{\lambda_i - \lambda_{i+1}} = \prod_{i=1}^d \alpha_i^{\lambda_i}. 
+\end{equation*}
+This maximum is attained if and only if $U^\dagger \rho U$ is diagonal in the computational basis, with decreasingly sorted eigenvalues. In other words, this maximum is attained if $\rho = U \cdot \diag(\alpha_1, \dots, \alpha_d) \cdot U^\dagger$, so that $U$ is the change of basis unitary rotating the computational basis onto the eigenbasis of $\rho$. Therefore, the probability density of obtaining $U$ is maximal at the correct unitary. 
+
+\subsection{The debiased Keyl's algorithm} \label{sec:debiased_Keyl's_algorithm}
+
+Keyl's algorithm measures a Young diagram $\blambda \vdash n$ and a unitary matrix $\bU \in U(d)$, and outputs $\bU \cdot ( \blambda/n ) \cdot \bU^\dagger$. In order to debias Keyl's algorithm, it turns out that we can perform a simple, deterministic transformation on $\blambda$, called \emph{donation}, and output $\bU \cdot ( \mathrm{donate}(\blambda)/ n) \cdot \bU^\dagger$. Donation and the debiased Keyl's algorithm were both defined in the introduction, but we restate their definitions here for convenience.
+
+\begin{definition}[Young diagram box donation; \Cref{def:yd-box-donation}, restated]
+    \label{def:yd-box-donation_main}
+    Let $\lambda = (\lambda_1, \ldots, \lambda_d)$ be a Young diagram.
+    Then $\mathrm{donate}(\lambda) \in \Z^d$ is the vector defined as
+    \begin{equation*}
+        \mathrm{donate}(\lambda)_i = \lambda_i - \sum_{j=1}^{i-1} 1[\lambda_j > \lambda_i] + \sum_{j=i+1}^d 1[\lambda_i > \lambda_j].
+    \end{equation*}
+    Intuitively, each row of the Young diagram $\lambda$ ``donates'' a box to each row which starts off longer than it
+    and receives a box from each row which starts off shorter than it.
+    Note that $\mathrm{donate}(\lambda)$ need not be a Young diagram, even if $\lambda$ is,
+    as it might have negative entries. We will also use the notation $\lambda^\uparrow$ for $\donate(\lambda)$. 
+\end{definition}
+
+See \Cref{fig:donation} for an example of donation. 
+
+\begin{figure}
+    \centering
+    \begin{ytableau}
+          ~ & ~ & ~ & ~ \\
+          ~ & ~ & ~ & ~ \\
+          ~ & ~ \\
+          ~ \\
+          \none
+    \end{ytableau}
+    \qquad
+    \Large
+    \begin{tabular}{c}
+        \\ \\ \\
+        $\xrightarrow[]{\mathrm{donate}}$  \\
+    \end{tabular}
+    \normalsize
+    \qquad
+    \begin{ytableau}
+        \none & \none & \none & \none & ~ & ~ & ~ & ~ & ~ & ~ & ~ \\
+        \none & \none & \none & \none & ~ & ~ & ~ & ~ & ~ & ~ & ~ \\
+        \none & \none & \none & \none & ~ & ~  \\
+        \none & \none & \none & *(gray!30)~ \\
+        *(gray!30)~ & *(gray!30)~ & *(gray!30)~ & *(gray!30)~ 
+    \end{ytableau}
+    \caption{Take $d = 5$. On the left is the Young diagram corresponding to $\lambda = (4,4,2,1,0)$, with $d = 5$. On the right is $\mathrm{donate}(\lambda) = (7,7,2, -1,-4)$. The gray-colored boxes correspond to rows with a negative length. Note that $\donate(\lambda)$ is not necessarily a Young diagram, since it may have negative entries, but $\donate(\lambda)$ is a weakly decreasing list of integers with sum $|\lambda|$, and $\donate(\lambda)$ is constant on the blocks of $\lambda$.}
+    \label{fig:donation}
+\end{figure}
+
+\begin{definition}[Debiased Keyl's algorithm; \Cref{def:debiased-keyl}, restated]
+\label{def:debiased-keyl_main}
+Given $n$ copies of a quantum state $\rho \in \C^{d \times d}$,
+the \emph{debiased Keyl's algorithm} works as follows.
+\begin{enumerate}
+\item Measure $\rho^{\otimes n}$ as in Keyl's algorithm (\Cref{def:keyl's_algorithm}), producing a Young diagram $\blambda = (\blambda_1, \ldots, \blambda_d) \vdash n$ and a unitary matrix $\bU \in U(d)$.
+\item Set $\widehat{\balpha} = \blambda^{\uparrow}/n$. Output $\widehat{\brho} = \bU \cdot \widehat{\balpha} \cdot \bU^{\dagger}$.
+\end{enumerate}
+\end{definition}
+
+In \Cref{sec:first_moment}, we prove that the debiased Keyl's algorithm is, in fact, an unbiased estimator of $\rho$. 
+
+
+\subsection{A family of unbiased estimators}
+\label{sec:unbiased-family}
+
+Note that our estimator is equivalent to performing Keyl's algorithm, and then replacing the empirical Young diagram $\blambda / n$ with $\widehat{\balpha}$. It turns out that in addition to the algorithm given in \Cref{def:debiased-keyl_main}, there is a family of related unbiased estimators that use slightly different Young diagram transformations than $\blambda^{\uparrow}$. In this section, we describe this family of unbiased estimators, while highlighting a few particular members that we will use in our proofs. We end this section by showing that the original estimator $\widehat{\balpha}$ is the family member with the minimum variance.
+
+We start by defining the set of legal Young diagram transformations, which generalizes the box donation from~\Cref{def:yd-box-donation}.
+\begin{definition}[Legal Young diagram transformation]
+    A map $f$ from Young diagrams to $\R^d$ is a \emph{legal Young diagram transformation} if for all Young diagrams $\lambda = (\lambda_1, \dots, \lambda_d)$, $\mu = f(\lambda) \in \R^d$ is a vector that satisfies
+    \begin{equation*}
+        \sum_{i \in B} \mu_i = \sum_{i \in B} \lambda^{\uparrow}_i
+    \end{equation*}
+    for every block of rows $B$ in $\lambda$.
+\end{definition}
+
+\begin{figure}
+    \centering
+    \begin{tikzpicture}[>=stealth, every node/.style={anchor=center}]
+        % Top diagram
+        \node (top) at (0, 0) {
+            \begin{ytableau}
+                ~ & ~ & ~ \\
+                ~ & ~ & ~ \\
+                ~ & ~ & ~ \\
+                ~ & ~ \\
+                ~ \\
+                ~ \\
+            \end{ytableau}
+        };
+
+        % Bottom left diagram
+        \node (left) at (-5, -5) {
+            \begin{ytableau}
+                \none & \none & \none & ~ & ~ & ~ & ~ & ~ & ~ \\
+                \none & \none & \none & ~ & ~ & ~ & ~ & ~ & ~ \\
+                \none & \none & \none & ~ & ~ & ~ & ~ & ~ & ~ \\
+                \none & \none & \none & ~ \\
+                *(gray!30)~ & *(gray!30)~ & *(gray!30)~ \\
+                *(gray!30)~ & *(gray!30)~ & *(gray!30)~ \\
+            \end{ytableau}
+        };
+
+        % Bottom right diagram
+        \node (right) at (5, -5) {
+            \begin{ytableau}
+                \none & \none & \none & \none & ~ & ~ & ~ & ~ & ~ & ~ & ~ & ~  \\
+                \none & \none & \none & \none & ~ & ~ & ~ & ~ & ~ & ~ \\
+                \none & \none & \none & \none & ~ & ~ & ~ & ~  \\
+                \none & \none & \none & \none & ~ \\
+                \none & \none & *(gray!30)~ & *(gray!30)~ \\
+                *(gray!30)~ & *(gray!30)~ & *(gray!30)~ & *(gray!30)~ \\
+            \end{ytableau}
+        };
+
+        % Arrows with labels
+        \draw[->, thick] (top.south west) 
+            to[out=240, in=90] 
+            node[pos=0.4, above left] {donate} 
+            (left.north);
+
+        \draw[->, thick] (top.south east) 
+            to[out=300, in=90] 
+            node[pos=0.35, above right] {staircase} 
+            (right.north);
+    \end{tikzpicture}
+    \caption{Two examples of legal Young diagram transformations for $\lambda = (3, 3, 3, 2, 1, 1)$. The Young diagram $\lambda$ has $3$ blocks that consist of the first three rows, the fourth row, and the last two rows, respectively. The diagram on the left is the one produced from the original box donation algorithm: $\lambda^{\uparrow} = (6,6,6,1,-3,-3)$. The one on the right can be obtained by moving boxes within its blocks, and it coincides with the staircase box donation from~\Cref{def:staircase-box-donation}: $\lambda^{\uparrow\uparrow} = (8,6,4,1,-2,-4)$. The gray-colored boxes correspond to rows with negative lengths.}
+    \label{fig:legal-diagram-transformation}
+\end{figure}
+
+In words, any Young diagram transformation $f$ of $\lambda \vdash n$ is legal if the total number of ``boxes'' in a block $B$ after transformation $f$ (allowing for the possibility of negative or, more generally, real-valued amounts of boxes) equals the number of boxes in that block after the box donation transformation of~\Cref{def:yd-box-donation}.
+%Of course, a legal transformation can assign a negative number of boxes to a row.
+An equivalent condition is that any legal transformation $f$ can be obtained from $\lambda^{\uparrow}$ by arbitrarily redistributing boxes among the rows in the same block $B$. In addition to having real-valued lengths which may be negative or non-integral, the resulting shape is not necessarily a Young diagram, also due to the possibility of non-monotone row lengths, as illustrated in~\Cref{fig:weird-donation}. Given any legal Young diagram transformation, we can define an unbiased estimator for entangled state tomography.
+
+\begin{definition}[Family of unbiased estimators]
+    \label{def:unbiased-family}
+    Suppose we are given $n$ copies of a mixed state $\rho \in \C^{d \times d}$. For any legal Young diagram transformation $f$, we define an estimator as follows.
+    \begin{enumerate}
+        \item Measure $\rho^{\otimes n}$ as in Keyl's algorithm, producing a Young diagram $\blambda = (\blambda_1, \dots, \blambda_d) \vdash n$ and a unitary matrix $\bU \in U(d)$.
+        \item Set $\blambda' = f(\blambda)$ and $\widehat{\balpha}' = \blambda'/n$. Output $\widehat{\brho}' = \bU \cdot \widehat{\balpha}' \cdot \bU^{\dagger}$.
+    \end{enumerate}
+    We will often use the term \emph{legal estimator} to refer to such an estimator.
+\end{definition}
+
+We will prove in \Cref{sec:first_moment} that all legal Young diagram transformations produce unbiased estimators.
+\begin{theorem}[All legal estimators are unbiased]
+    Let $\widehat{\brho}'$ be the output of a legal estimator when run on $\rho^{\otimes n}$. Then $\E[\widehat{\brho}'] = \rho$.
+\end{theorem}
+
+%In light of this theorem, we will often use the term \emph{legal estimator} to refer to a member of this family of unbiased estimators. 
+Below, we highlight a few legal estimators that will be useful for proving the results in this paper. We start by defining the \emph{staircase estimator}, which is perhaps the simplest one, as its defining Young diagram transformation can be described using a closed-form expression. 
+
+\begin{definition}[Young diagram staircase box donation]
+    \label{def:staircase-box-donation}
+    Let $\lambda = (\lambda_1, \dots, \lambda_d)$ be a Young diagram. Then $\mathrm{staircase}(\lambda) \in \Z^d$ is the vector defined
+    \begin{equation*}
+        \mathrm{staircase}(\lambda)_i = \lambda_i - \sum_{j=1}^{i-1} 1 + \sum_{j=i+1}^d 1 = \lambda_i - (i-1) + (d-i) = \lambda_i +d - 2i + 1.
+    \end{equation*}
+\end{definition}
+
+Compared to the original box donation from~\Cref{def:yd-box-donation}, in the staircase donation transformation, each row of the Young diagram $\lambda$ donates a box to each row above it, regardless of whether they started with the same row length. We can also model it as a two-step process, where each row first donates boxes according to the original box donation algorithm, and then the rows further donate one box to each row above them in the same block. Since the second step only involves moving boxes within the same block, it does not change the total number of boxes in each block. This confirms that the staircase donation transformation is a legal donation transformation. We include a diagram of $\mathrm{staircase}(\lambda)$ in~\Cref{fig:legal-diagram-transformation}. Similar to $\donate(\lambda)$, $\mathrm{staircase}(\lambda)$ need not be a Young diagram, due to potentially negative entries.
+
+Using this Young diagram transformation, we define the \emph{staircase estimator} and use the notation $\lambda^{\uparrow \uparrow} \coloneq \mathrm{staircase}(\lambda)$ and $\widehat{\balpha}^{\uparrow \uparrow} \coloneq \blambda^{\uparrow \uparrow}/n$. The final state estimate from this algorithm is denoted by $\widehat{\brho}^{\uparrow \uparrow} = \bU \cdot \widehat{\balpha}^{\uparrow \uparrow} \cdot \bU^{\dagger}$. We chose the double arrow superscript notation for this specific estimator, since we view the staircase box donation as a more ``extreme'' version of the original box donation.
+
+The advantage of the staircase estimator is the simple closed-form expression of the transformation $\lambda^{\uparrow\uparrow}$. For this reason, the staircase estimator plays a central role in proving our expressions for the first and second moments. In particular, we first prove in \Cref{sec:first_moment} that $\widehat{\brho}^{\uparrow\uparrow}$ is an unbiased estimator, and then extend this result to all legal estimators, including our original estimator $\widehat{\brho}$ as in~\Cref{thm:unbiased}. Moreover, it turns out that the staircase estimator achieves the optimal sample complexity for tomography problems over general states, when the number of copies required is $n = \Omega(d^2)$. However, it can be suboptimal in the special case when $\rho$ is promised to be of low rank. One example is the pure state case, where weak Schur sampling always produces the tableau $\blambda = (n, 0, \dots, 0)$. The two estimators will have spectra
+\begin{equation*}
+    \widehat{\balpha} = \left(\frac{n+d-1}{n}, -\frac{1}{n}, \dots, -\frac{1}{n}\right), \quad \widehat{\balpha}^{\uparrow \uparrow} = \left(\frac{n + d - 1}{n}, \frac{d - 3}{n}, \frac{d - 5}{n}, \dots, \frac{-d + 1}{n}\right).
+\end{equation*}
+Observe that $\widehat{\brho}^{\uparrow\uparrow}$ is far from any pure state because the absolute sum of all of its eigenvalues except the first one is going to be $O(d^2/n)$. This implies that $\widehat{\brho}^{\uparrow\uparrow}$ is only guaranteed to be close to a pure state when the number of samples is $n \gg d^2$, which is much more than the optimal bound of $O(d/\epsilon^2)$.
+The issue with the staircase transformation is that the large negative eigenvalues increase the variance of our estimator, and thus, we require more samples to approximate its true mean. 
+As a result, when dealing with low-rank states, it will not suffice to use the staircase estimator if we want optimal bounds. However, there is a natural modification to the staircase estimator for the case of low-rank states, which reduces its variance while keeping its simplicity.
+
+\begin{definition}[Young diagram rank-$r$ box donation]
+    \label{def:rank-k-box-donation}
+    Let $\lambda = (\lambda_1, \dots, \lambda_d)$ be a Young diagram, with at most $r$ nonzero rows. Then $\mathrm{staircase}_r(\lambda) \in \Z^d$ is the vector defined as follows.
+    \begin{equation*}
+        \mathrm{staircase}_r(\lambda)_i
+        = \begin{cases}
+            \lambda_i + d - 2i + 1 & i \leq r \\
+            -r & i \in \{r+1, \dots, d\}.
+        \end{cases}
+    \end{equation*}
+\end{definition}
+
+\begin{figure}
+    \centering
+    \begin{ytableau}
+        \none & \none & ~ & ~ & ~ & ~ \\
+        \none & \none & ~ & ~ & ~ & ~  \\
+        *(gray!30)~ & *(gray!30)~ \\
+        *(gray!30)~ & *(gray!30)~ \\
+    \end{ytableau}
+    \quad
+    \begin{ytableau}
+        \none & \none & \none & ~ & ~ & ~ & ~ & ~ \\
+        \none & \none & \none & ~ & ~ & ~  \\
+        \none & \none & *(gray!30)~  \\
+        *(gray!30)~ & *(gray!30)~ & *(gray!30)~ \\
+    \end{ytableau}
+    \quad
+    \begin{ytableau}
+        \none & \none & ~ & ~ & ~ & ~ & ~ \\
+        \none & \none & ~ & ~ & ~  \\
+        *(gray!30)~ & *(gray!30)~ \\
+        *(gray!30)~ & *(gray!30)~ \\
+    \end{ytableau}
+    \caption{The original, staircase, and rank-$2$ Young diagram transformations for $\lambda = (2, 2, 0, 0)$.}
+    \label{fig:rank-r-donation}
+\end{figure}
+
+We first argue that this Young diagram transformation is a legal one. We model it as a two-step process: First, each row donates boxes according to the staircase algorithm. Since $\lambda$ has at most $r$ nonzero rows, there is a block of rows of $\lambda$ that includes the last $d-r$ rows. The total number of boxes in the last $d-r$ rows of the block after the staircase donation is $n - \sum_{i=1}^r (\lambda_i + d - 2i + 1) = -(d-r)r$, which is a multiple of $d-r$. The second phase of the box donation will have the last $d-r$ rows donate to each other until they have the same number of boxes, for a total $-r$ each. The last step only involves donations within the same block, so the total number of boxes in each block does not change from the first phase. As the staircase transformation is legal, we conclude that the rank-$r$ donation procedure is also legal.
+
+\begin{figure}
+    \centering
+    \begin{ytableau}
+        \none & \none & ~ & ~ & ~ \\
+        \none & \none & ~ & ~ & ~ \\
+        *(gray!30)~ & *(gray!30)~ \\
+        *(gray!30)~ & *(gray!30)~ \\
+    \end{ytableau}
+    \quad
+    \begin{ytableau}
+        \none & \none & ~ & ~ & ~ & ~ & ~ & ~ & ~ \\
+        \none & *(gray!30)~ \\
+        *(gray!30)~ & *(gray!30)~ \\
+        *(gray!30)~ & *(gray!30)~ \\
+    \end{ytableau}
+    \quad
+    \begin{ytableau}
+        \none & \none & \none & \none & \none & ~ & ~ & ~ & ~ & ~ & ~ & ~ \\
+        \none & \none & \none & \none & *(gray!30)~ \\
+        \none & \none & \none & \none & \none & ~ \\
+        *(gray!30)~ & *(gray!30)~ & *(gray!30)~ & *(gray!30)~ & *(gray!30)~ \\
+    \end{ytableau}
+    \caption{The transformations of $\lambda = (1, 1, 0, 0)$ represented above are also legal transformations, even though some of them seem weird. Indeed, the transformation on the right gives a shape whose row lengths are not monotonically decreasing.}
+    \label{fig:weird-donation}
+\end{figure}
+
+First, observe that the transformation $\mathrm{staircase}_r(\blambda)$ also has a simple closed-form expression.
+Using this Young diagram transformation, the final estimator will be $\widehat{\brho}' = \bU \cdot \widehat{\balpha}' \cdot \bU^{\dagger}$, where $\widehat{\balpha}' = \mathrm{staircase}_r(\blambda)/n$.
+Moreover, when $\rho$ is a rank-$r$ state, the absolute sum of the $d-r$ smallest eigenvalues of $\widehat{\brho}'$ will be $O(rd/n)$, compared to $O(d^2/n)$ for $\widehat{\brho}^{\uparrow\uparrow}$. Looking forward, we will prove that this ``rank-$r$'' modification to the staircase estimator suffices to achieve the optimal bounds for rank-$r$ states, where the number of copies required is $n = \Omega(rd)$.
+
+Finally, we prove that the original estimator is the one with the minimum variance among all unbiased estimators from~\Cref{def:unbiased-family}.
+\begin{lemma}
+    \label{lem:og-estimator-has-min-variance}
+    The estimator that corresponds to the Young diagram box donation of~\Cref{def:yd-box-donation} has the minimal variance among all estimators in the family of estimators from~\Cref{def:unbiased-family}.
+\end{lemma}
+
+\begin{proof}
+    Let $\widehat{\brho} = \bU \cdot \widehat{\balpha} \cdot \bU^\dagger$ for $\widehat{\balpha} = \lambda^{\uparrow}/n$ be the original unbiased estimator, and let $\widehat{\brho}' = \bU \cdot \widehat{\balpha}' \cdot \bU^\dagger$ be the unbiased estimator that corresponds to a legal Young diagram transformation $f$. Since $f$ is a legal transformation, it holds that for any $\blambda$ obtained from weak Schur sampling, $\widehat{\balpha}'$ has the same total weight as $\widehat{\balpha}$ on each block of $\blambda$, but not necessarily uniformly distributed among each row.
+    The expected distance of $\widehat{\brho}'$ from $\rho$ in the Schatten $2$-norm is
+    \begin{align}
+        \E \norm{\widehat{\brho}' - \rho }_2^2
+        &= \E \norm{(\widehat{\brho}' - \widehat{\brho}) + (\widehat{\brho} -\rho)}_2^2 \nonumber \\
+        & = \E \norm{\widehat{\brho}' - \widehat{\brho}}_2^2 + 2\cdot \E \tr \left((\widehat{\brho}' - \widehat{\brho})(\widehat{\brho} -\rho) \right) + \E \norm{ \widehat{\brho} -\rho }_2^2 \nonumber \\
+        & = \E \norm{\widehat{\brho}' - \widehat{\brho}}_2^2 + 2\cdot \E \tr \left((\widehat{\brho}' - \widehat{\brho})\widehat{\brho} \right)  -2\cdot \E \tr \left((\widehat{\brho}' - \widehat{\brho})\rho \right) + \E \norm{ \widehat{\brho} -\rho }_2^2 \nonumber \\
+        & = \E \norm{ \widehat{\brho}' - \widehat{\brho}}_2^2 + 2 \cdot \E \tr \left( (\widehat{\brho}' - \widehat{\brho})\widehat{\brho}  \right) + \E \norm{ \widehat{\brho} -\rho }_2^2 \tag{$\E \widehat{\brho} = \E \widehat{\brho}' = \rho$} \nonumber\\
+        & = \E \norm{ \widehat{\balpha}' - \widehat{\balpha}}_2^2 + 2 \cdot\E \tr \left( (\widehat{\balpha}' - \widehat{\balpha})\widehat{\balpha}  \right) + \E \norm{ \widehat{\brho} -\rho }_2^2. \label{eq:var-brho-prime-vs-var-brho}
+    \end{align}
+    In the last line, we have used the fact that $\widehat{\brho}'$ and $\widehat{\brho}$ are simultaneously diagonalized by $\bU$. Now fix a tableau $\lambda$ and consider a block of indices with $\lambda_i$ constant. We will analyze the contribution of the first two terms on this block. Without loss of generality, let this block of indices be $\{1, \dots, m\}$, and let $\{\widehat{\mu}_i'\}_{i=1}^m$ and $\{\widehat{\mu}_i\}_{i=1}^m$ be the entries of $f(\lambda)$ and $\lambda^{\uparrow}$ respectively on the rows in this block. Note that $\widehat{\mu}_i = \widehat{\mu} \coloneq \frac{1}{m} \sum_{j=1}^m \widehat{\mu}_j'$ for all $i \in \{1, \dots, m\}$. Then we have
+    \begin{align*}
+        \sum_{i=1}^m (\widehat{\mu}'_i - \widehat{\mu}_i)^2 + 2 \sum_{i=1}^m (\widehat{\mu}_i' - \widehat{\mu}_i) \widehat{\mu}_i ={}&\sum_{i=1}^m (\widehat{\mu}'_i - \widehat{\mu})^2 + 2 \sum_{i=1}^m (\widehat{\mu}_i' - \widehat{\mu}) \widehat{\mu} \\
+        ={}&\sum_{i=1}^m \widehat{\mu}_i'^{2} - 2\widehat{\mu} \sum_{i=1}^m \widehat{\mu}'_i + m\widehat{\mu}^2 +  2\widehat{\mu} \sum_{i=1}^m \widehat{\mu}'_i - 2m\widehat{\mu}^2 \\
+        ={}&\sum_{i=1}^m \widehat{\mu}_i'^{2}- m\widehat{\mu}^2 \\
+        ={}& m\left(\frac{1}{m}\sum_{i=1}^m \widehat{\mu}_i'^{2} - \left(\frac{1}{m}\sum_{i=1}^m \widehat{\mu}_i'\right)^2\right) \geq 0,
+    \end{align*}
+    where the last inequality follows from Cauchy-Schwarz.
+    Since $\widehat{\balpha}'$ and $\widehat{\balpha}$ are diagonal matrices with entries $f(\blambda)/n$ and $\blambda^{\uparrow}/n$ respectively, we conclude that for every tableau $\blambda$ produced by weak Schur sampling, the first two terms of~\Cref{eq:var-brho-prime-vs-var-brho} are positive, and thus
+    \begin{equation*}
+        \Var(\widehat{\brho}') = \E \norm{ \widehat{\brho}' - \rho }_2^2 \geq \E \norm{ \widehat{\brho} -\rho }_2^2 = \Var(\widehat{\brho}). \qedhere
+    \end{equation*}
+\end{proof}
+
+\begin{remark}[Unitary invariance of Keyl measurement]
+    \label{rem:unitary-invariance}
+    Throughout this paper, we will consider distances or divergences that are unitarily invariant, that is, distances $\mathrm{D}$ that satisfy $\mathrm{D}(\rho, \sigma) = \mathrm{D}(U\rho U^{\dagger}, U\sigma U^{\dagger})$.
+    Any algorithm from our family of unbiased estimators, when run on a state $\rho = V\cdot \alpha \cdot V^{\dagger}$ with spectrum $\alpha$, has the form:
+    \begin{equation*}
+        \blambda \sim \SW^n(\alpha),\quad
+        \bU \sim K_{\blambda}(\rho),\quad
+        \widehat{\balpha} = \mathrm{diag}(f(\blambda)/n),\quad
+        \widehat{\brho} = \bU \cdot \widehat{\balpha} \cdot \bU^{\dagger}.
+    \end{equation*}
+    Here, $f$ is some legal Young diagram transformation. It holds that
+    \begin{equation*}
+        \mathrm{D}(\widehat{\brho}, \rho) = \mathrm{D}(\bU \cdot \widehat{\balpha} \cdot \bU^{\dagger}, V\cdot \alpha \cdot V^{\dagger}) = \mathrm{D}(V^{\dagger}\bU \cdot \widehat{\balpha} \cdot \bU^{\dagger}V, \alpha).
+    \end{equation*}
+    Moreover, from~\Cref{eq:keyl-weight-on-U} we see that
+    \begin{align*}
+        \tr(M_{\lambda, V^{\dagger}\bU} \cdot \nu_{\lambda}(\alpha))
+        & = \dim(V^d_\lambda) \cdot \bra{T_\lambda} \nu_\lambda(\bU^{\dagger} V \alpha V^{\dagger} \bU) \ket{T_\lambda} \\
+        &= \dim(V^d_\lambda) \cdot \bra{T_\lambda} \nu_\lambda(\bU^{\dagger} \rho \bU ) \ket{T_\lambda}
+        = \tr(M_{\lambda, \bU} \cdot \nu_{\lambda}(\rho)).
+    \end{align*}
+    In words, the probability density of $\bU$ under $K_{\blambda}(\rho)$ is equal to the probability density of $V^{\dagger}\bU$ under $K_{\blambda}(\alpha)$. Therefore, when analyzing a unitarily invariant distance, we may assume, without loss of generality, that $\rho = \alpha$ is diagonal, and our algorithm operates as follows:
+    \begin{equation*}
+        \blambda \sim \SW^n(\alpha),\quad
+        \bU \sim K_{\blambda}(\alpha),\quad
+        \widehat{\balpha} = \mathrm{diag}(f(\blambda)/n),\quad
+        \widehat{\brho} = \bU \cdot \widehat{\balpha} \cdot \bU^{\dagger}.
+    \end{equation*}
+\end{remark}

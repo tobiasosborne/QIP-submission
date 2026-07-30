@@ -1,0 +1,131 @@
+\section{Tomography of Gaussian states}\label{sec:gaussian_state_tomo}
+
+To learn Gaussian states of indeterminate particle number, we deploy a version of fermionic shadows employing active FLO measurements~\cite{zhao2021fermionic,wan2023matchgate,ogorman2022fermionic,heyraud2025unified}. Performance-wise, all these works present nearly identical protocols;~however, technically only \cite{zhao2021fermionic,heyraud2025unified} use parity-conserving random FLOs. For simplicity of exposition, we will adopt the $\SO(2n)$ distribution studied in \cite{heyraud2025unified}, although its Clifford subgroup is simpler to implement and promises the same guarantees~\cite{zhao2021fermionic}. Details of the measurement protocol notwithstanding, the final tomography analysis is effectively equivalent to \cite[Proposition D1]{bittel2025optimal}.
+
+\begin{definition}
+    Let $\rho$ be a quantum state on $n$ modes. The \emph{$\SO(2n)$-shadows protocol} is the following procedure:~for each copy of $\rho$,
+    \begin{enumerate}
+        \item Draw a random matrix $\bm{R} \sim \Haar(\SO(2n))$.
+        \item Apply the unitary transformation $\rho \mapsto \act(\bm{R}) \rho \act(\bm{R})^\dagger$.
+        \item Measure in the standard basis, obtaining the classical outcome $\bm{b} \in \{0, 1\}^n$ with probability $\ev{\act(\bm{R}) \rho \act(\bm{R})^\dagger}{\bm{b}}$.
+    \end{enumerate}
+    Each sample is stored as a tuple $(\bm{R}, \bm{b})$, which is an efficient classical description  of the postmeasurement state $\act(\bm{R})^\dagger \op{\bm{b}}{\bm{b}} \act(\bm{R})$.
+\end{definition}
+
+As before, this defines a quantum channel $\mathcal{M}$ such that $\rho = \E[\mathcal{M}^{-1}(\act(\bm{R})^\dagger \op{\bm{b}}{\bm{b}} \act(\bm{R}))]$. The $\SO(2n)$-shadows were designed to efficiently recover few-body fermionic observables;~the covariance matrix estimator can be expressed compactly as follows.
+
+\begin{proposition}\label{prop:matchgate_shadow_rdm}
+    Let $\rho$ be an $n$-mode state and $\covmat$ its covariance matrix. Let $(\bm{R}, \bm{b})$ be a single sample obtained by running the $\SO(2n)$-shadows protocol on a copy of $\rho$. Then the estimate $\widehat{\bm{\covmat}} = (2n-1) \bm{R}^\T J(\bm{b}) \bm{R}$, where
+    \begin{equation}\label{eq:covmat_diag_term}
+        J(b) \coloneqq \begin{pmatrix}
+            0 & (-1)^{\diag(b)}\\
+            -(-1)^{\diag(b)} & 0
+        \end{pmatrix},
+    \end{equation}
+    obeys $\E[\widehat{\bm{\covmat}}] = \covmat$.
+\end{proposition}
+
+\begin{proof}
+    The formula can be derived from any of the aforementioned papers on matchgate shadows;~we will follow \cite[Eq.~(37)]{wan2023matchgate} due to its relatively compact presentation. There they show that, for any quadratic Majorana observable $-i \gamma_j \gamma_k$, with $j \neq k$,
+    \begin{equation}
+        \tr(-i \gamma_j \gamma_k \mathcal{M}^{-1}(\act(\bm{R})^\dagger \op{\bm{b}}{\bm{b}} \act(\bm{R}))) = (2n-1) \pf((\bm{R}^\T J(\bm{b}) \bm{R})[(j, k)]),
+    \end{equation}
+    where $A[(j, k)]$ denotes the $(j, k)$-principal submatrix of a matrix $A$. For a $2 \times 2$ skew-symmetric matrix, the Pfaffian is simply the upper-right entry, so the right-hand side is $(2n-1) [\bm{R}^\T J(\bm{b}) \bm{R}]_{jk} = \widehat{\bm{\covmat}}_{jk}$. The left-hand side is $\tr(-i \gamma_j \gamma_k \rho) = \covmat_{jk}$ in expectation, by construction of the classical shadows.
+\end{proof}
+
+We can analyze the sample complexity for estimating $\covmat$ from $\SO(2n)$-shadows, again using the matrix Bernstein inequality. Note that although the precise statement we have written in \cref{prop:matrix_bernstein} concerns Hermitian matrices, the result holds more broadly. Here, it is enough to observe that if $\covmat$ is skew-symmetric, then $i\covmat$ is Hermitian. We need to determine the $B$ and $\sigma^2$ parameters in this case.
+
+\begin{lemma}\label{lem:bernstein_params_gauss}
+    Let $\rho$ be an $n$-mode state and $\covmat$ its covariance matrix. Let $\widehat{\bm{\covmat}}_1, \ldots, \widehat{\bm{\covmat}}_N$ be i.i.d.~$\SO(2n)$-shadow estimates of $\covmat$. Define $\bm{X}_\ell \coloneqq \frac{1}{N}(\widehat{\bm{\covmat}}_\ell - \covmat)$. Then from \cref{prop:matrix_bernstein} we can take the parameter $B$ as
+    \begin{equation}
+        B = \frac{2n}{N},
+    \end{equation}
+    and $\sigma^2$ obeys
+    \begin{equation}
+        \sigma^2 \leq \frac{(2n-1)^2 + 1}{N}.
+    \end{equation}
+\end{lemma}
+
+\begin{proof}
+    Since $\bm{R}$ and $J(\bm{b})$ are both orthogonal, so too is $\bm{R}^\T J(\bm{b}) \bm{R}$. Recall also that any covariance matrix obeys $\|\covmat\| \leq 1$. Thus for any $\ell \in [N]$,
+    \begin{equation}
+        \|\bm{X}_\ell\| \leq \frac{\|\widehat{\bm{\covmat}}_\ell\| + \|\covmat\|}{N} \leq \frac{(2n-1) + 1}{N} = \frac{2n}{N}.
+    \end{equation}
+    For the variance, observe that $J(\bm{b})^2 = -\I$, so
+    \begin{equation}
+        \sigma^2 = \l\| \frac{1}{N^2} \sum_{\ell=1}^N (\E[\widehat{\bm{\covmat}}_\ell^2] - \covmat^2) \r\| = \frac{1}{N} \l\| -(2n-1)^2 \I - \covmat^2 \r\| \leq \frac{(2n-1)^2 + 1}{N}.
+    \end{equation}
+\end{proof}
+
+Parallel to \cref{thm:intermediate_1rdm}, this gives us the sample complexity for estimating the fermionic covariance matrix of \emph{any} state.
+
+\begin{theorem}\label{thm:intermediate_covmat}
+    Let $\varepsilon, \delta \in (0, 1)$. Suppose $\rho$ is an $n$-mode state, and let $\covmat_{jk} = -\frac{i}{2} \tr([\gamma_j, \gamma_k] \rho)$ be its covariance matrix. Consuming $N$ copies of $\rho$ with the $\SO(2n)$-shadows protocol, one can output an estimate $\overline{\bm{\covmat}} \in \R^{2n \times 2n}$ such that
+    \begin{equation}\label{eq:covmat_intermediate_tail_bound}
+        \Pr\l( \|\overline{\bm{\covmat}} - \covmat\| \geq \varepsilon \r) \leq \delta,
+    \end{equation}
+    provided that
+    \begin{equation}\label{eq:covmat_intermediate_sample_complexity}
+        N \geq \frac{8 n^2 \log(4n/\delta)}{\varepsilon^2}.
+    \end{equation}
+\end{theorem}
+
+\begin{proof}
+    Let $\widehat{\bm{\covmat}}_1, \ldots, \widehat{\bm{\covmat}}_N$ as in \cref{lem:bernstein_params_gauss} and set $\overline{\bm{\covmat}} \coloneqq \frac{1}{N} \sum_{\ell=1}^N \widehat{\bm{\covmat}}_\ell$. We recall the matrix Bernstein inequality (\cref{prop:matrix_bernstein}), where note that the matrices have linear dimension $2n$ and the $B$ and $\sigma^2$ parameters are given by \cref{lem:bernstein_params_gauss}:
+    \begin{equation}
+        \Pr\l( \|\overline{\bm{\covmat}} - \covmat\| \geq \varepsilon \r) \leq 4n \exp\l( \frac{-N \varepsilon^2 / 2}{(2n-1)^2 + 1 + 2n\varepsilon/3} \r).
+    \end{equation}
+    For $n \geq 1$ and $\varepsilon < 1$, taking $N$ as in \cref{eq:covmat_intermediate_sample_complexity} suffices to bound this probability by $\delta$.
+\end{proof}
+
+This is the copy complexity to learn the covariance matrix in operator norm, which is sufficient for our active FLO algorithm. The state tomography protocol with a final rounding step is outlined in \cref{alg:gauss}.
+
+\begin{algorithm}[H]
+    \caption{Learning pure Gaussian states:~$\gausstomo(\ket{\psi}, N)$}\label{alg:gauss}
+    \setcounter{AlgoLine}{0}
+    \KwInput{$N$ copies of an $n$-mode pure state $\ket{\psi}$.}
+    \KwOutput{A covariance matrix $\bm{\covmat}^\star$ uniquely specifying a pure fermionic Gaussian state $\ket{\widehat{\bm{\psi}}}$.}
+
+    \BlankLine
+
+    Let $\overline{\bm{\covmat}} \gets 0$;
+
+    \RepTimes{$N$}{
+        Draw a random $\bm{R} \sim \Haar(\SO(2n))$;
+
+        Construct the FLO circuit $\act(\bm{R})$ and apply it to $\ket{\psi}$;
+
+        Measure in the standard basis, obtaining outcome $\bm{b} \in \{0, 1\}^n$;
+
+        Let $J(\bm{b}) \gets \begin{pmatrix}
+            0 & (-1)^{\diag(\bm{b})}\\
+            -(-1)^{\diag(\bm{b})} & 0
+        \end{pmatrix}$;
+
+        Set $\overline{\bm{\covmat}} \gets \overline{\bm{\covmat}} + \frac{2n - 1}{N} \bm{R}^\T J(\bm{b}) \bm{R}$;
+    }
+
+    Compute the normal form of $\overline{\bm{\covmat}} = \bm{W} \bm{\Lambda} \bm{W}^\T$; \hfill \Comment{Top-right block of $\bm{\Lambda}$ is PSD}
+    
+    \Return{$\bm{\covmat}^\star \gets \bm{W} J \bm{W}^\T$}
+\end{algorithm}
+
+For completeness we show how this implies a trace-distance learner with $\Ot(n^3/\varepsilon^2)$ copies. The analysis for mixed states is very similar and achieves an $\Ot(n^4/\varepsilon^2)$ copy complexity (see \cite[Theorem D1]{bittel2025optimal}).
+
+\begin{proposition}\label{prop:final_gauss_alg_analysis}
+    Let $\varepsilon, \delta \in (0, 1)$. Let $\ket{\psi}$ be an $n$-mode pure Gaussian state. There exists an algorithm which consumes $N = \O(n^3 \log(n/\delta) / \varepsilon^2)$ copies of $\ket{\psi}$ and uses $\O(n^\omega N + n^3)$ classical computational effort to output an efficient classical description of a pure Gaussian state $\ket{\widehat{\bm{\psi}}}$ such that
+    \begin{equation}\label{eq:gaussian_trace_dist_tomo}
+        \trdist(\ket{\widehat{\bm{\psi}}}, \ket{\psi}) \leq \varepsilon \quad \text{with probability at least } 1 - \delta.
+    \end{equation}
+    Each measurement is implemented by $\O(n^2)$ elementary FLO gates.
+\end{proposition}
+
+\begin{proof}
+    First we check the runtime of \cref{alg:gauss}. Any FLO requires $\O(n^2)$ elementary gates, and random instances can be constructed in $\O(n^2)$ time~\cite{braccia2025optimal}. Each repetition is dominated by the matrix multiplication of $\bm{R}^\T J(\bm{b}) \bm{R}$. The algorithm concludes by computing the normal form of $\overline{\bm{\covmat}}$, which takes $\O(n^3)$ time (\cref{claim:normal_form}).
+
+    For the copy complexity, let $\covmat$, $\overline{\bm{\covmat}}$, and $\bm{\covmat}^\star$ be the covariance matrix of $\ket{\psi}$, the unrounded estimate, and the rounded estimate corresponding to Gaussian $\ket{\widehat{\bm{\psi}}}$, respectively. By \cref{claim:matrix_rounding_lemma,prop:covmat_bound}, we have
+    \begin{equation}
+        \trdist(\ket{\widehat{\bm{\psi}}}, \ket{\psi}) \leq \frac{1}{4} \|\bm{\covmat}^\star - \covmat\|_F \leq \frac{3}{4} \|\overline{\bm{\covmat}} - \covmat\|_F \leq \frac{3\sqrt{2n}}{4} \|\overline{\bm{\covmat}} - \covmat\|.
+    \end{equation}
+    Per \cref{thm:intermediate_covmat}, if we take $N = \l\lceil \frac{9n^3 \log(4n/\delta)}{\varepsilon^2} \r\rceil$ then \cref{eq:gaussian_trace_dist_tomo} holds.
+\end{proof}

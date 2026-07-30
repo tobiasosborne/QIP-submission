@@ -1,0 +1,1194 @@
+A statistical estimator $\widehat{\bX}$ for a quantity $X$ is said to be \emph{unbiased} if $\E[\widehat{\bX}] = X$.
+Unbiased estimators have many desirable properties,
+and for many quantities of interest in statistics,
+the gold standard estimator is unbiased.
+As Voinov and Nikulin put it in \emph{Unbiased Estimators and their Applications}~\cite{VN12,VN96}, ``Unbiasedness is one of the most important properties of statistical estimators''. 
+Illustrating the abundance of unbiased estimators in statistics,
+they collect roughly a thousand (!) such estimators for different statistical parameters.
+
+This work is about the statistical problem of estimating a mixed quantum state $\rho \in \C^{d \times d}$ given $n$ identical copies of~$\rho$.
+This task, known as \emph{quantum tomography},
+is of fundamental importance to both theory and practice,
+and it has received significant attention by the research community in recent years.
+A variety of different tomography algorithms have been studied in the literature, and many of these do actually give unbiased estimators for $\rho$.
+Two well-known examples are the ``uniform POVM tomography algorithm'' from~\cite{Wri16,GKKT20} and the ``textbook'' Pauli tomography algorithm, which is covered in~\cite{Wri24a}.
+In addition to these, we also know of several estimators which achieve the optimal sample complexity of $n = O(d^2)$ copies for full state tomography~\cite{HHJ+16,OW16}.
+However, we do not know of any estimators which are simultaneously unbiased \emph{and} sample-optimal.
+The reason is that most existing unbiased estimators for full state tomography measure each copy of $\rho$ independently,
+but it is known that any sample-optimal tomography algorithm must use entangled measurements across many copies of $\rho$~\cite{CHL+23}.
+On the flip side,
+measurements which are entangled across many copies of $\rho$
+are often mathematically complex and difficult to understand,
+and even computing the bias of known sample-optimal tomography algorithms appears to be quite challenging.
+
+It is important to understand whether sample-optimal estimators can also be unbiased
+if we want to understand the information theoretic limits of quantum state learning.
+This issue was highlighted in two recent works of Chen, Li, and Liu~\cite{CLL24a,CLL24b}, who studied two problems in quantum tomography for which having an unbiased estimator would be extremely useful:
+full state tomography using measurements with limited entanglement and shadow tomography.
+However, since we do not know of any sample-optimal estimators which are unbiased, they had to develop sophisticated mathematical techniques for analyzing the known biased, sample-optimal tomography algorithms as if they were unbiased.
+In the course of this work, they suggested that perhaps there may not even \emph{exist} any unbiased, sample-optimal tomography algorithms,
+saying that ``unbiasedness seems specific to incoherent measurements''.
+
+In this work, we counter this intutition by developing an estimator for full state which is both unbiased and sample-optimal.
+Our estimator is based on an estimator for full state tomography introduced by Keyl in~\cite{Key06} and shown to be sample-optimal in~\cite{OW16}.
+Keyl's algorithm produces a biased estimator for $\rho$,
+but we show that a simple modification to this algorithm
+can correct for the bias and give an unbiased estimator.
+With this ``debiased Keyl's algorithm'' in hand, we show a number of interesting applications to full state tomography.
+For some of these applications, we are able to derive conceptually cleaner proofs of existing results.
+For other applications, we are able to use the debiased Keyl's algorithm to give new results which were not known before, such as the first sample-optimal bound for learning mixed states with fidelity error.
+Prior to our work, there were three other sample-optimal (or approximately sample-optimal) algorithms to choose from when performing full state tomography~\cite{Key06,HHJ+16},
+but we believe that our results suggest that the debiased Keyl's algorithm may be the ``right'' fully entangled tomography algorithm to study in the future, and we expect that it will be useful in resolving several other remaining open problems in the study of full state tomography.
+Below, we describe several known unbiased estimators for full state tomography in order to motivate our construction of the debiased Keyl's algorithm.
+Following that, we survey the applications of this new algorithm.
+
+\subsection{Debiasing tomography algorithms}
+
+\subsubsection{The single copy case}\label{sec:single-copy}
+
+Suppose we only have a single copy of $\rho$,
+and we want to perform full state tomography on it.
+Exactly which measurement is the best to perform is perhaps not clear,
+but a natural thing to do is to measure $\rho$ in \emph{some} orthonormal basis,
+as in the following algorithm.
+
+\begin{enumerate}
+    \item Pick an orthonormal basis $\ket{u_1}, \ldots, \ket{u_d} \in \C^d$.
+    \item Measure $\rho$ in this basis. Let $\bi \in [d]$ be the outcome.
+    \item Output $\widehat{\brho}_0 = \ketbra{u_{\bi}}$.
+\end{enumerate}
+How well this algorithm performs depends on which basis we decide to measure in.
+For simplicity, let us assume that $\rho$ is diagonal in the standard basis, meaning that we can write $\rho = \sum_{i=1}^d \alpha_i \cdot \ketbra{i}$.
+If the basis we measure in happens to also be the standard basis, it is easy to see that 
+\begin{equation*}
+    \E[\widehat{\brho}_0]
+    = \alpha_1 \cdot \ketbra{1} + \cdots + \alpha_d \cdot \ketbra{d}
+    = \rho,
+\end{equation*}
+and so $\widehat{\brho}_0$ is an unbiased estimator for $\rho$.
+On the other hand, suppose the basis we measure in forms a mutually unbiased basis with the standard basis, meaning that $|\braket{i}{u_j}|^2 = 1/d$ for all $i$ and $j$.
+This is the case if, for example, $\{\ket{u_i}\}_{i \in [d]}$ is the Fourier basis.
+Then we will observe each $i \in [d]$ with equal probability, and so 
+\begin{equation*}
+    \E[\widehat{\brho}_0]
+    = \tfrac{1}{d} \cdot \ketbra{u_1} + \cdots + \tfrac{1}{d} \cdot \ketbra{u_d}
+    = \frac{I}{d},
+\end{equation*}
+giving the maximally mixed state in expectation,
+regardless of what the state $\rho$ is.
+We can view the first case as giving us ``all signal'' and the second case as giving us ``all noise''.
+
+It is natural to randomize the choice of basis
+in order to avoid accidentally falling into the ``all noise'' case all of the time.
+Doing so involves measuring according to a random basis $\ket{\bu_1}, \ldots, \ket{\bu_d} \in \C^d$ sampled from the Haar measure.
+Such a basis will still be \emph{almost} mutually unbiased with the standard basis,
+in the sense that we expect $|\braket{i}{\bu_j}|^2$ to be close to $1/d$ for most values of $i$ and $j$, but the fact that it is not \emph{exactly} mutually unbiased means that we can still hope for a small amount of signal to leak through.
+In this case, our measurement, over the randomness in the choice of basis, is equivalent to performing the \emph{uniform POVM},
+the continuous POVM given by $\{d \cdot \ketbra{u} \cdot du\}$.
+This means that we can rewrite the algorithm as follows.
+\begin{enumerate}
+    \item Measure $\rho$ with the uniform POVM $\{d \cdot \ketbra{u} \cdot du\}$. Let $\ket{\bu}$ be the outcome.
+    \item Output $\widehat{\brho}_0 = \ketbra{\bu}$.
+\end{enumerate}
+The expectation of this estimator can be computed using standard techniques; the calculation can be found, for example, in \cite[Page 115]{Wri16}:
+\begin{equation*}
+    \E[\widehat{\brho}_0] = \Big(\frac{1}{d+1}\Big) \cdot \rho + \Big(\frac{d}{d+1}\Big) \cdot \frac{I}{d}.
+\end{equation*}
+We can see that the first term is a small ``signal'' term
+and the second term is a large ``noise'' term.
+Moreover, the weights on these two terms are fixed constants independent of the state $\rho$.
+It is therefore straightforward to correct for this bias,
+and doing so results in the following estimator:
+\begin{equation*}
+    \widehat{\brho}
+    = (d+1) \cdot \widehat{\brho}_0 - I
+    = (d+1) \cdot \ketbra{\bu} - I.
+\end{equation*}
+Indeed, this satisfies $\E[\widehat{\brho}] = \rho$ and is therefore an unbiased estimator.
+This single copy estimator was independently introduced by Krishnamurthy and Wright~\cite[Section 5.1]{Wri16} and Guta et al.~\cite{GKKT20} and forms the basis of an optimal unentangled measurement tomography algorithm; we will discuss this algorithm further in \Cref{sec:limited-entanglement} below.
+
+\subsubsection{The pure state case}\label{sec:pure-state}
+
+Suppose we are given $n$ copies of a rank-one mixed state $\rho$,
+i.e.\ $\rho = \ketbra{v}$ for some pure state $\ket{v} \in \C^d$.
+In this case, there is a well-known tomography algorithm due to Hayashi~\cite{Hay98} which is given as follows.
+\begin{enumerate}
+    \item Measure $\rho^{\otimes n}$ with the POVM $\{d[n] \cdot \ketbra{u}^{\otimes n} \cdot du\}$, where $d[n] = \binom{d+n+1}{n}$ is the dimension of the symmetric subspace $\lor^n \C^d$. Let $\ket{\bu}$ be the outcome.
+    \item Output $\widehat{\brho}_0 = \ketbra{\bu}$.
+\end{enumerate}
+The POVM $\{d[n] \cdot \ketbra{u}^{\otimes n} \cdot du\}$ can be viewed as a natural generalization of the uniform POVM from above to the $n$-fold symmetric subspace. 
+It is well-known that this is a sample-optimal algorithm for pure state tomography.
+In particular, when $n = O(d/\epsilon^2)$, this estimator satisfies $\mathrm{D}_{\mathrm{tr}}(\rho, \widehat{\brho}_0) \leq \epsilon$ with probability 99\%~\cite{Wri24b}.
+However, $\widehat{\brho}_0$ is \emph{not} an unbiased estimator of $\rho$. This is because $\rho$ is a pure state, whereas $\E[\widehat{\brho}_0]$ will certainly be a mixed state with rank strictly larger than 1 (unless $\widehat{\brho}_0 = \rho$ with probability 1, which is impossible).
+The expectation of this estimator can be computed using standard techniques;
+\cite[Lemma 13]{GPS24} give the following expression:
+\begin{equation*}
+    \E[\widehat{\brho}_0] = \Big(\frac{n}{d+n}\Big) \cdot \rho + \Big(\frac{d}{d+n}\Big) \cdot \frac{I}{d}.
+\end{equation*}
+Again, the first term corresponds to the ``signal'' and the second term corresponds to the ``noise''.
+Note that the coefficient on the ``signal'' term now improves as $n$ grows larger, and approaches $1$ as $n$ approaches $\infty$.
+Since the coefficients are fixed constants independent of the state $\rho$,
+it is  straightforward to correct for this bias,
+resulting in the following unbiased estimator:
+\begin{equation*}
+    \widehat{\brho}
+    = \Big(\frac{d+n}{n}\Big) \cdot \widehat{\brho}_0 - \frac{1}{n} \cdot I
+    = \Big(\frac{d+n}{n}\Big) \cdot \ketbra{\bu} - \frac{1}{n} \cdot I.
+\end{equation*}
+This estimator was introduced by Grier, Pashayan, and Schaeffer~\cite{GPS24} with applications to the shadow tomography problem; we will discuss this algorithm further in \Cref{sec:shadow-tomography}.
+
+\subsubsection{Keyl's algorithm}
+
+Our goal is to perform a similar debiasing for a fully entangled tomography algorithm.
+There are three reasonable candidates to select from: Keyl's algorithm~\cite{Key06} and the two pretty good measurement-inspired algorithms from Haah et al.~\cite{HHJ+16}.
+Of these, two are known to achieve optimal sample complexities of $n = O(d^2/\epsilon^2)$ for full state tomography: Keyl's algorithm (due to~\cite{OW16}) and the first of the two Haah et al.\ algorithms (due to~\cite{OW15b}).
+Of these two, we have decided to study Keyl's algorithm, for two reasons:
+first, it is the more mathematically elegant of the two, and we believe this will make its bias easier to analyze.
+Second, as Aram Harrow once suggested to the third author, it seems plausible that it uses the \emph{optimal} entangled measurement for full state tomography~\cite{Har16},
+though it is not clear how to exactly formulate what it means for it to be optimal.
+
+
+Keyl's algorithm is a sophisticated representation theoretic algorithm which exploits the symmetries in the state $\rho^{\otimes n}$.
+In phase one of the algorithm, it performs a measurement on $\rho^{\otimes n}$ known as \emph{weak Schur sampling} in order to estimate the eigenvalues of $\rho$.
+Weak Schur sampling returns as a measurement outcome a \emph{Young diagram} $\blambda = (\blambda_1, \ldots, \blambda_d) \vdash n$, which is a vector of nonnegative integers satisfying $\blambda_1 \geq \cdots \geq \blambda_d$ and $\blambda_1 + \cdots + \blambda_d = n$.
+Young diagrams are represented pictorially by arranging boxes into rows, as in~\Cref{fig:intro-young-diagram}.
+From this picture, the Young diagram looks like a (sorted) histogram of $n$ samples drawn from some discrete distribution over $d$ items,
+and coincidentally, $\rho$'s eigenvalues $\alpha = (\alpha_1, \ldots, \alpha_d)$ form a probability distribution over the set of integers $\{1, \ldots, d\}$. 
+It is therefore natural to wonder if the \emph{normalized Young diagram} $\blambda/n = (\blambda_1/n, \ldots, \blambda_d/n)$ provides an accurate approximation of the spectrum $\alpha$, and this question was answered in the affirmative by independent works of Alicki, Rudnicki, and Sadowski~\cite{ARS88} and Keyl and Werner~\cite{KW01}; these works showed that as $n \rightarrow \infty$, $\blambda/n \rightarrow \alpha$ with probability 1.
+This estimator is known both as the \emph{empirical Young diagram algorithm} and also as the \emph{Keyl-Werner algorithm}, 
+and there exists a number of follow-up works showing stronger and stronger bounds on the number of copies it requires to estimate $\alpha$~\cite{HM02,CM06,OW16,OW17a}.
+The final two of these works show that $\blambda/n$ is close to $\alpha$ once $n = O(d^2)$ copies are used in total variation distance, Hellinger distance, KL divergence, and chi-squared divergence;
+furthermore, a lower bound from~\cite{OW15} shows that the empirical Young diagram algorithm \emph{requires} $n = \Omega(d^2)$ copies to produce a good estimate in any of these distances.
+To date, it remains the best known algorithm for estimating the spectrum of a mixed state. (That said, we don't yet have matching lower bounds, suggesting the tantalizing possibility that there might exist an even better spectrum estimation algorithm.)
+
+\begin{figure}
+\begin{equation*}
+\ytableausetup{boxframe=normal}
+\begin{ytableau}
+~ & ~ & ~ & ~ & ~ & ~ & \none[] & \none[\lambda_1 = 6]\\
+~ & ~ & ~ & ~ & ~ & ~ & \none[] & \none[\lambda_2 = 6] \\
+~ & ~ & \none & \none & \none & \none & \none[] & \none[\lambda_3 = 2] \\
+~ & \none & \none & \none & \none & \none & \none[] & \none[\lambda_4 = 1] \\
+\end{ytableau}
+\end{equation*}
+\caption{
+    The Young diagram corresponding to the partition $\lambda = (6,6,2,1)$. In this case, $n = 15$ and $d = 4$.
+    This resembles the histogram, sorted from highest to lowest and then turned on its side, of $n = 15$ samples $\bx_1, \ldots, \bx_{15}$ drawn from a discrete distribution $p = (p_1, p_2, p_3, p_4)$ whose probability values, when sorted from highest to lowest, are approximately $6/15$, $6/15$, $2/15$, and $1/15$.}
+\label{fig:intro-young-diagram}
+\end{figure}
+
+Having received the measurement outcome $\blambda$, the state $\rho^{\otimes n}$ partially collapses.
+In phase two of Keyl's algorithm, it performs a further measurement on this collapsed state in order to learn the eigenvectors of $\rho$.
+This measurement is based on a strategy of ``rotated highest weight vectors''; we will describe it in detail in \Cref{sec:Keyl's_algorithm} below once we have established the relevant representation theoretic background.
+It produces a unitary matrix $\bU \in U(d)$ as a measurement outcome which is meant to be a good proxy for the change of basis which rotates the standard basis into $\rho$'s eigenbasis.
+Setting $\widehat{\balpha}_0 = \blambda/n$ for our approximation of the spectrum,
+the estimate that Keyl's algorithm outputs is $\widehat{\brho}_0 = \bU \cdot \widehat{\balpha}_0 \cdot \bU^\dagger$.
+
+Keyl's algorithm produces a high quality estimate of the state $\rho$.
+It is known, for example, that $\mathrm{D}_{\mathrm{tr}}(\rho, \widehat{\brho}_0) \leq \epsilon$ with high probability once $n = O(d^2/\epsilon^2)$, and furthermore that this is optimal due to a matching lower bound of Haah et al.~\cite{HHJ+16}.
+However, it is certainly not unbiased.
+For example, when $n = 1$, it turns out that Keyl's algorithm is equivalent to the biased single-copy tomography algorithm from \Cref{sec:single-copy}.
+Furthermore, when $n$ is allowed to be any value but $\rho$ is restricted to be a pure state, it turns out that Keyl's algorithm is equivalent to the biased pure state tomography algorithm from \Cref{sec:pure-state} due to Hayashi.
+However, unlike in these special cases,
+the bias of Keyl's algorithm is in general quite difficult to calculate,
+and so there is no obvious method for debiasing it.
+Compounding this issue,
+the bias of Keyl's algorithm actually depends on the underlying state $\rho$,
+and so there cannot be just a single correction factor which applies in every case.
+
+\subsubsection{The debiased Keyl's algorithm}\label{sec:debiased_Keyl's_intro}
+
+To debias Keyl's algorithm,
+we draw inspiration from the debiased algorithms in \Cref{sec:single-copy,sec:pure-state}.
+In both of these cases, to convert the biased estimator $\widehat{\brho}_0$ into an unbiased estimator $\widehat{\brho}$, we modify the eigenvalues of $\widehat{\brho}_0$ but leave the eigenvectors intact.
+This suggests that to debias Keyl's algorithm, we will want an estimator of the form $\brho = \bU \cdot \widehat{\balpha} \cdot \bU^{\dagger}$, where $\bU$ is our original change of basis but $\widehat{\balpha}$ is a new estimate of the spectrum which results from modifying the original estimate $\widehat{\balpha}_0$.
+To define this modification, we first introduce a transformation on Young diagrams.
+
+\begin{definition}[Young diagram box donation] 
+    \label{def:yd-box-donation}
+    Let $\lambda = (\lambda_1, \ldots, \lambda_d)$ be a Young diagram.
+    Then $\mathrm{donate}(\lambda) \in \Z^d$ is the vector defined as
+    \begin{equation*}
+        \mathrm{donate}(\lambda)_i = \lambda_i - \sum_{j=1}^{i-1} 1[\lambda_j > \lambda_i] + \sum_{j=i+1}^d 1[\lambda_i > \lambda_j].
+    \end{equation*}
+    Intuitively, each row of the Young diagram $\lambda$ ``donates'' a box to each row which starts off longer than it
+    and receives a box from each row which starts off shorter than it.
+    We include a diagram of $\mathrm{donate}(\lambda)$ in \Cref{fig:donation-intro}.
+\end{definition}
+
+\begin{figure}
+    \centering
+    \begin{ytableau}
+          ~ & ~ & ~ & ~ \\
+          ~ & ~ & ~ & ~ \\
+          ~ & ~ \\
+          ~ \\
+          \none
+    \end{ytableau}
+    ~
+    \Large
+    \begin{tabular}{c}
+        \\ \\ \\
+        $\xrightarrow[]{\mathrm{donate}}$  \\
+    \end{tabular}
+    \normalsize
+    ~
+    \begin{ytableau}
+        \none & \none & \none & \none & ~ & ~ & ~ & ~ & ~ & ~ & ~ \\
+        \none & \none & \none & \none & ~ & ~ & ~ & ~ & ~ & ~ & ~ \\
+        \none & \none & \none & \none & ~ & ~  \\
+        \none & \none & \none & *(gray!30)~ \\
+        *(gray!30)~ & *(gray!30)~ & *(gray!30)~ & *(gray!30)~ 
+    \end{ytableau}
+    \caption{Let $d = 5$. On the left is the Young diagram $\lambda = (4,4,2,1,0)$. On the right is $\mathrm{donate}(\lambda) = (7,7,2, -1,-4)$. The gray-colored boxes correspond to rows with a negative length. Note that $\donate(\lambda)$ is not necessarily a Young diagram, since it may have negative entries.}
+    \label{fig:donation-intro}
+\end{figure}
+
+To our knowledge, this is a new transformation on Young diagrams, and we could find no similar transformation in the literature.
+Note that this transformation only shifts boxes around and does not introduce any new boxes, and so if $\lambda = (\lambda_1, \ldots, \lambda_d)\vdash n$ and $\lambda' = \mathrm{donate}(\lambda)$, then
+$\lambda'_1 + \cdots + \lambda'_d = \lambda_1 + \cdots + \lambda_d = n$.
+With this definition in place, we can define our debiased Keyl's algorithm.
+
+\begin{definition}[Debiased Keyl's algorithm]
+\label{def:debiased-keyl}
+Suppose we are given $n$ copies of a mixed state $\rho \in \C^{d \times d}$.
+The \emph{debiased Keyl's algorithm} works as follows.
+\begin{enumerate}
+\item Measure $\rho^{\otimes n}$ as in Keyl's algorithm, producing a Young diagram $\blambda = (\blambda_1, \ldots, \blambda_d) \vdash n$ and a unitary matrix $\bU \in U(d)$.
+\item Set $\blambda^{\uparrow} = \mathrm{donate}(\blambda)$ and $\widehat{\balpha} = \blambda^{\uparrow}/n$. Output $\widehat{\brho} = \bU \cdot \widehat{\balpha} \cdot \bU^{\dagger}$.
+\end{enumerate}
+\end{definition}
+
+To gain intuition for this algorithm,
+let us define $\ket{\bu_i} \coloneqq \bU \cdot \ket{i}$ for each $1 \leq i \leq d$.
+Then
+\begin{equation*}
+    \widehat{\brho}_0 = \sum_{i=1}^d (\blambda_i /n) \cdot \ketbra{\bu_i}
+    \qquad
+    \text{and}
+    \qquad
+    \widehat{\brho} = \sum_{i=1}^d (\blambda^{\uparrow}_i /n) \cdot \ketbra{\bu_i}
+\end{equation*}
+For example, when $n = 1$ and $\lambda = (1, 0, \ldots, 0)$, we have
+\begin{align*}
+    \widehat{\brho}_0 &= \ketbra{\bu_1}\\
+    \widehat{\brho}_{\phantom{0}} &= d \cdot \ketbra{\bu_1} - (\ketbra{\bu_2} + \cdots + \ketbra{\bu_d}) = (d + 1) \cdot \ketbra{\bu_1} - I,
+\end{align*}
+as in \Cref{sec:single-copy}.
+Next, when $\rho$ is a pure state,
+then $\lambda = (n, 0, \ldots, 0)$ always,
+and 
+\begin{align*}
+    \widehat{\brho}_0 &= \Big(\frac{n}{n}\Big) \cdot \ketbra{\bu_1} = \ketbra{\bu_1}\\
+    \widehat{\brho}_{\phantom{0}} &= \Big(\frac{n+d-1}{n}\Big) \cdot \ketbra{\bu_1} - \frac{1}{n} \cdot (\ketbra{\bu_2} + \cdots + \ketbra{\bu_d}) = \Big(\frac{n+d}{n}\Big) \cdot \ketbra{\bu_1} - \frac{1}{n} \cdot I,
+\end{align*}
+as in \Cref{sec:pure-state}.
+More generally, Keyl's algorithm is designed to ensure that $\ket{\bu_1}$, the eigenvector corresponding to the highest eigenvalue of $\widehat{\brho}_0$, is the most accurate of all the eigenvectors, whereas $\ket{\bu_d}$ is the least accurate.
+This means that $\ketbra{\bu_1}$ will be the term with the highest ``signal'' and $\ketbra{\bu_d}$ will be the term with the highest ``noise''.
+Thus, the noisier terms will donate boxes to each of the terms with more signal, and this ``rich gets richer'' approach will boost the signal while depressing the noise.
+The next theorem is our first main result,
+which shows that the Young diagram box donation transformation results in an estimator in which all of the noise is precisely cancelled out.
+
+\begin{theorem}[Debiased Keyl's algorithm is an unbiased estimator]\label{thm:unbiased}
+    Let $\widehat{\brho}$ be the output of the debiased Keyl's algorithm when run on $\rho^{\otimes n}$.
+    Then $\E[\widehat{\brho}] = \rho$.
+\end{theorem}
+
+\ignore{Having shown that $\widehat{\brho}$ is equal to $\rho$ in expectation,
+we next want to know how much it varies about its mean.
+To do so, we can compute the variance of $\widehat{\brho}$, where we use the following natural analogue of variance defined for matrix-valued random variables.
+\begin{equation*}
+    \Var[\widehat{\brho}]
+    \coloneqq \E[(\widehat{\brho} - \E[\widehat{\brho}])^{\otimes 2}]
+    = \E[\widehat{\brho}^{\otimes 2}] - \E[\widehat{\brho}]^{\otimes 2}
+    = \E[\widehat{\brho} \otimes \widehat{\brho}] - \rho \otimes \rho.
+\end{equation*}
+Computing this entails computing an expression for the second moment $\E[\widehat{\brho} \otimes \widehat{\brho}]$ of $\widehat{\brho}$,
+and we do so in the following theorem,
+which is our second main result.}
+Having computed the first moment of $\widehat{\brho}$, we next want to compute an expression for its second moment $\E[\widehat{\brho} \otimes \widehat{\brho}]$.
+The second moment is useful because it helps us understand the extent to which $\widehat{\brho}$ varies about its expectation.
+We do so in the following theorem, which is our second main result.
+
+\begin{theorem}[Second moment of the debiased Keyl's algorithm]\label{thm:var}
+    Let $\widehat{\brho}$ be the output of the debiased Keyl's algorithm when run on $\rho^{\otimes n}$.
+    Then
+    \begin{equation}\label{eq:second-moment}
+    \E[\widehat{\brho}\otimes \widehat{\brho}] = \frac{n-1}{n} \cdot \rho \otimes \rho + \frac{1}{n} \left( \rho \otimes I + I \otimes \rho \right) \cdot \swap + \frac{\E[\ell(\blambda)]}{n^2} \cdot \swap
+    - \mathrm{Lower}_{\rho}.
+    \end{equation}
+    Here, $\mathrm{Lower}_{\rho}$ refers to the ``lower order terms'' and has the following characterization: it can be written as a positive linear combination of terms of the form $(P \otimes P) \cdot \swap$, where each $P \in \C^{d \times d}$ is a Hermitian, positive semidefinite matrix.
+\end{theorem}
+\noindent
+To understand this expression, the first term, which can be viewed as the ``main term'', is essentially equal to $\rho \otimes \rho$, which is what we would expect to see if $\widehat{\brho}$ were always equal to its expectation.
+The second and third terms are the ``error terms'' and have the largest contribution to the variance of $\widehat{\brho}$.
+As for the final term, it turns out that we can expand the second moment of $\widehat{\brho}$ as a polynomial in the variable $d^{-1}$, yielding an expression of the form
+\begin{equation*}
+    \E[\widehat{\brho}\otimes \widehat{\brho}]
+    = A_{\rho} + B_{\rho} \cdot \tfrac{1}{d} +C_{\rho} \cdot \tfrac{1}{d^2} + \cdots,
+\end{equation*}
+where $A_{\rho}, B_{\rho}, C_{\rho}$, and so forth are matrix-valued coefficients which depend on the state $\rho$ and the number of copies $n$ but not on the dimension $d$.
+As we will explain in \Cref{sec:taylor} below, the highest order term $A_{\rho}$ is exactly the first three terms in \Cref{eq:second-moment},
+and so the remaining low-order terms $B/d + C/d^2 + \cdots$ are given by $-\mathrm{Lower}_{\rho}$.
+In the case when $d \gg n$ these terms are small enough that they can effectively be discarded.
+(Indeed, as we discuss in \Cref{sec:taylor}, there are situations where it is possible to embed $\rho$ into a larger space of dimension $D \gg d$ in order to artificially inflate its dimension and make these terms arbitrarily small.) 
+% \jack{While the above paragraph is strictly speaking true [if you allow the polynomial to have infinite degree, i.e. be a power series in $1/d$], I think it's better to describe $\mathrm{Lower}_\rho$ as $(A_\rho \cdot d + B_{\rho})/(d+X_{n+1})(d+X_{n+2})$, which captures its structure, and also makes it obvious that the expression is convergent so that this lower order term really can be dropped as $d \to \infty$. But we might have to think more about this part, since we never ended up proving the explicit expressions we had before that looked like this.}
+% \john{I forget what we concluded about this. Was it that we were happy to write it this way, and then get into the subtleties in Section 12?} 
+% \jack{Yeah, I think so!}
+% \john{Ok, sounds good. By the way, what is the right way to talk about the expansion above? Is it ``a power series in $1/d$''? Is that the most technically correct phrase?}
+
+However, it turns out that for our applications,
+we can disregard these lower order terms for a simpler reason, which is that their contribution is  negative in the cases we care about.
+In one of our applications, for example, we have to upper bound expressions of the form
+\begin{equation*}
+\E|\widehat{\brho}_{i,j}|^2
+= \E[\widehat{\brho}_{i, j} \cdot \widehat{\brho}_{j, i}]
+= \E[\bra{i} \widehat{\brho}\ket{j} \cdot \bra{j} \widehat{\brho} \ket{i}]
+= \bra{ij} \cdot \E[\widehat{\brho} \otimes \widehat{\brho}] \cdot \ket{ji}.
+\end{equation*}
+The contribution to this expression from the lower order terms is $-\bra{ij} \cdot \mathrm{Lower}_{\rho} \cdot \ket{ji}$.
+From our characterization of $\mathrm{Lower}_{\rho}$, we can expand $\bra{ij} \cdot \mathrm{Lower}_{\rho} \cdot \ket{ji}$ as a positive linear combination of terms of the form
+\begin{equation*}
+    \bra{ij} \cdot (P \otimes P) \cdot \swap \cdot \ket{ji}
+    = \bra{ij} \cdot (P \otimes P) \cdot \ket{ij}
+    = P_{ii} \cdot P_{jj} \geq 0,
+\end{equation*}
+where the last step uses the fact that $P$ is positive semidefinite. Hence, $-\bra{ij} \cdot \mathrm{Lower}_{\rho} \cdot \ket{ji}$ is nonpositive, and we are safe to discard it.
+In another of our applications, we have to upper bound expressions of the form
+\begin{equation*}
+\E \tr(O \cdot \widehat{\brho})^2
+= \E \tr(O \otimes O \cdot \widehat{\brho} \otimes \widehat{\brho})
+= \tr(O \otimes O \cdot \E[\widehat{\brho} \otimes \widehat{\brho}]),
+\end{equation*}
+where $O \in \C^{d \times d}$ is an observable.
+The contribution to this expression from the lower order terms is $- \tr(O \otimes O \cdot \mathrm{Lower}_{\rho})$;
+we can expand $\tr(O \otimes O \cdot \mathrm{Lower}_{\rho})$ as a positive linear combination of the form
+\begin{align*}
+    \tr(O \otimes O \cdot (P \otimes P) \cdot \swap)
+    &= \tr((OP) \otimes (OP) \cdot \swap)\\
+    &= \tr((OP)^2)
+    = \tr(OP OP)
+    = \tr((P^{1/2} O P^{1/2})^2)
+    \geq 0,
+\end{align*}
+where we used the fact that $P$ is positive semidefinite and therefore has a square root.
+Hence, we again have that $-\tr(O \otimes O \cdot \mathrm{Lower}_{\rho})$ is nonpositive, and we are safe to discard it.
+The bottom line is that when we apply \Cref{thm:var},
+we only have to worry about the first three terms,
+not the lower order terms, and these are easy to compute and bound.
+
+In fact, we show that there is a whole family of unbiased estimators which one can define based on the measurements in Keyl's algorithm, of which our debiased Keyl's algorithm is just one among many.
+Among these, we show in \Cref{sec:unbiased-family} that our debiased Keyl's algorithm is the \emph{minimum variance unbiased estimator}. 
+Note that this is only among those estimators which use Keyl's measurement and does not preclude an unbiased estimator with even smaller variance which is based on a different measurement.
+
+\paragraph{Discovering the estimator.}
+Before moving on to applications of our debiased Keyl's algorithm, let us first describe how we discovered the debiased Keyl's algorithm and proved \Cref{thm:unbiased,thm:var}.
+Recall that when $\rho$ is a pure state,
+the observed $\blambda$ is always equal to $(n, 0, \ldots, 0)$, and Keyl's algorithm is equivalent to the biased pure state tomography algorithm from \Cref{sec:pure-state}.
+As mentioned above, the correction we use to remove the bias in this case is the same as in our pure state tomography algorithm, and it is not too hard to see that this is essentially the \emph{only} way to correct the bias in this case. But this means we are forced to correct the bias in this way whenever we receive the Young diagram $\blambda = (n, 0, \ldots, 0)$, because there is a chance that $\rho$ is a pure state, and we have to ensure that our estimator is unbiased in this case. 
+When $n = 2$ and $d = 2$, say,  there are only two possible Young diagrams $(2, 0)$ and $(1, 1)$, and the fact that we have already determined what to do in the first case severely limits the possible corrections that we can apply in the second case, which makes finding the right correction much easier. Applying similar logic to other small values of $n$ and $d$, we solved enough special cases that we were eventually able to spot a pattern that generalized to all values of our parameters.
+Perhaps the biggest difficulty in this process was deciding on the best way to compute the bias of Keyl's algorithm; after trying various approaches, we settled on an approach which uses Clebsch-Gordan coefficients. 
+Getting into what exactly Clebsch-Gordan coefficients are is perhaps a bit too technical for this introduction, and we will defer introducing them until \Cref{sec:CG-coefficients}.
+Suffice to say, they appear to be especially well suited for computing expectations which arise from Keyl's measurements,
+although they can be more than a little cumbersome to work with.
+
+Proving \Cref{thm:var} was significantly more difficult than discovering the debiased Keyl's algorithm and is the most technically involved part of this paper.
+The reason it was so difficult is that we also use Clebsch-Gordan coefficients to compute the variance of $\widehat{\brho}$, and going from our large expressions involving the Clebsch-Gordan coefficients to the nice expression in \Cref{thm:var} involves some miraculous cancellations which we admit to not having a great understanding of. 
+Proving \Cref{thm:var} then required us first having a guess for the precise form of the variance, and only once we had the right guess could we reverse engineer a proof to give us the right calculations. 
+Developing a guess for the variance, in turn, required spending significant amounts of time and effort on numerical simulations, in which we pored over command line outputs and performed numerology in a lengthy and difficult process that we likened to the office jobs in the television show \emph{Severance}. 
+However, given that the main terms in \Cref{thm:var} are so nice, and the remaining terms are negative and so can be ignored, we hope that there is an alternative means of computing variances in which these nice expressions fall out naturally, and we leave this for future work.
+% \jack{I think the above paragraph was written before we actually found the reformulation that we proved in the end, when we thought we would try to prove those complicated sums}
+% \john{Can you suggest how you would like to see this changed?}
+% \jack{Well, the description given above is for how we found the explicit matrix elements. We didn't end up showing those were true. The process of finding the coefficients on the terms of the form $\Pi_{\leq j} \otimes \Pi_{\leq j}$ was actually fairly quick (like two days total, and only involved a couple hours of numerology, compared to weeks for the explicit entries). The step that was hardest was coming up with your guess that it might be able to be written as some combination of $P \otimes P \cdot \swap$. So, I think it would be better either to describe the full journey, or just to cut out the explicit matrix elements part of the story, and rewrite it to reflect the proof we ended up with.}
+
+\subsection{Application 1: full state tomography in trace distance}
+
+Our first application is to the problem of full state tomography in trace distance.
+Trace distance is perhaps the most fundamental distance measure between two quantum states, quantifying the extent to which they can be distinguished by a quantum measurement.
+O'Donnell and Wright showed that $n = O(rd/\epsilon^2)$ copies suffice for full state tomography of rank-$r$ states in trace distance~\cite{OW16}.
+In the case when $r = d$,
+Haah et al.~\cite{HHJ+16} showed a matching lower bound of $n = \Omega(d^2/\epsilon^2)$ copies,
+and concurrent work of Scharnhorst, Spilecki, and Wright~\cite{SSW25} has extended this to a matching lower bound of $n = \Omega(rd/\epsilon^2)$ copies for all values of $r$.
+We show that the upper bound of O'Donnell and Wright also holds for the debiased Keyl's algorithm.
+
+\begin{theorem}[Trace distance tomography]
+    \label{thm:trace-dist-tomography-intro}
+    Let $\rho$ be rank $r$, and let $\widehat{\brho}$ be the output of the debiased Keyl's algorithm when run on $\rho^{\otimes n}$.
+    Then $\mathrm{D}_{\mathrm{tr}}(\rho, \widehat{\brho})\leq \epsilon$ with high probability when $n = O(rd/\epsilon^2)$.
+\end{theorem}
+
+In fact, this result follows immediately from the prior result of O'Donnell and Wright.
+They showed that if $\widehat{\brho}_0$ is the output of Keyl's algorithm, then $\mathrm{D}_{\mathrm{tr}}(\rho, \widehat{\brho}_0) \leq \epsilon$ with high probability.
+Next, it is easy to see that $\mathrm{D}_{\mathrm{tr}}(\widehat{\brho}_0, \widehat{\brho}) \leq d^2/n$ because $\Vert \blambda - \blambda^{\uparrow}\Vert_1 \leq d^2$ always.
+Thus, by the triangle inequality,
+\begin{equation*}
+    \mathrm{D}_{\mathrm{tr}}(\rho, \widehat{\brho}_0)
+    \leq \mathrm{D}_{\mathrm{tr}}(\rho, \widehat{\brho}_0) + \mathrm{D}_{\mathrm{tr}}(\widehat{\brho}_0, \widehat{\brho})
+    \leq \epsilon + d^2/n
+    \leq \epsilon + \epsilon^2
+    = O(\epsilon),
+\end{equation*}
+where the second-to-last inequality uses the fact that $n = O(d^2/\epsilon^2)$.
+However, we are able to give an entirely new proof of this fact which does not rely on this prior result of O'Donnell and Wright. 
+Our proof begins by bounding the expected trace distance between $\rho$ and $\widehat{\brho}$ as follows:
+\begin{equation*}
+    \E[\mathrm{D}_{\mathrm{tr}}(\rho, \widehat{\brho})]
+    = \tfrac{1}{2} \E \Vert \rho - \widehat{\brho} \Vert_1
+    \leq \tfrac{1}{2} \E \sqrt{d} \cdot \Vert \rho - \widehat{\brho} \Vert_2
+    \leq \tfrac{1}{2}  \sqrt{d} \cdot \sqrt{\E \Vert \rho - \widehat{\brho} \Vert_2^2},
+\end{equation*}
+where the last step uses Jensen's inequality and concavity of the square root function.
+Now, because $\widehat{\brho}$ is an unbiased estimator for $\rho$,
+we have $\E[\widehat{\brho}] = \rho$, and so $\E \Vert \rho - \widehat{\brho} \Vert_2^2$ is just the variance of $\widehat{\brho}$.
+This means
+\begin{align*}
+    \E \Vert \rho - \widehat{\brho} \Vert_2^2
+    = \Var[\widehat{\brho}]
+    = \E[\mathrm{tr}(\widehat{\brho}^2)] - \tr(\E[\widehat{\brho}]^2)
+    = \E[\mathrm{tr}(\widehat{\brho}^2)] - \tr(\rho^2)
+    &= \E[\mathrm{tr}(\widehat{\brho}\otimes \widehat{\brho} \cdot \swap)] -\tr(\rho^2)\\
+    &= \mathrm{tr}(\E[\widehat{\brho}\otimes \widehat{\brho}] \cdot \swap)] -\tr(\rho^2).
+\end{align*}
+Now we simply substitute our expression for the second moment of $\widehat{\brho}$ from \Cref{thm:var}, and from there bounding the variance is relatively straightforward.
+\ignore{
+where $\alpha = (\alpha_1, \ldots, \alpha_d)$ is the spectrum of $\rho$. Now the problem reduces to bounding the expectation of $\sum_{i=1}^d (\blambda_i^{\uparrow})^2$,
+and we can do so by using off-the-shelf tools for bounding moments of moments of Young diagrams from~\cite{OW15,OW16} (in particular, a very similar expectation is bounded in~\cite[Lemma 3.1]{OW16}).
+}
+In comparison to the tomography proof of~\cite{OW16},
+every step in this proof feels ``canonical'',
+whereas the proof of~\cite{OW16} requires a few lucky tricks (for example, the ``$r \geq 2 - \tfrac{1}{r}$'' step always seemed like a stroke of luck to the third author) to work.
+
+\subsection{Application 2: full state tomography in Bures distance}
+We also give an application to \emph{fidelity} or \emph{Bures distance} tomography.
+Bures distance is a more challenging distance metric than trace distance which requires learning the small eigenspace of $\rho$ to high accuracy,
+and as a result we still lack truly optimal bounds for Bures distance tomography.
+Haah et al.~\cite{HHJ+16}
+showed that $\widetilde{O}(rd/\epsilon^2)$ samples suffice to learn a rank $r$  mixed state $\rho$ to $\epsilon$ error in Bures distance (equivalently, $\widetilde{O}(rd/\delta)$ samples suffice to learn to $\delta$ infidelity error).
+This result has subsequently been reproved in \cite{OW17a,FO24}, the former of which showed that Keyl's algorithm itself attains this bound.
+We improve on all of these results
+and show that Bures distance tomography can be achieved ``without the tilde''.
+
+\begin{theorem}[Bures distance tomography]
+\label{thm:bures-dist-tomography-intro}
+    Given a rank $r$ mixed state $\rho \in \C^{d \times d}$,
+    $n = O(rd/\epsilon^2)$ samples suffice to output an estimate $\widehat{\brho}$ such that $\mathrm{D}_{\mathrm{B}}(\rho, \widehat{\brho})\leq \epsilon$ with high probability.
+\end{theorem}
+
+This is optimal due to a matching lower bound of $n = \Omega(rd/\epsilon^2)$ due to Yuen~\cite{Yue23}.
+Indeed, this lower bound also follows from the $n = \Omega(rd/\epsilon^2)$ lower bound for trace distance tomography from above~\cite{SSW25} combined with the fact that Bures distance tomography is at least as hard as trace distance tomography.
+It is the first time an optimal Bures distance bound without any logs has been shown for either entangled or unentangled measurements.  
+
+For intuition, let us sketch the proof of the general $n = O(d^2/\epsilon^2)$ copy upper bound from \Cref{thm:bures-dist-tomography-intro}, which holds when the rank $r = d$.
+We actually rely on a slight variant of the debiased Keyl's algorithm in order to handle the case when the state $\rho$ is poorly conditioned (i.e.\ when it has extremely small eigenvalues).
+To begin, we bound
+\begin{equation*}
+    \E[\mathrm{D}_{\mathrm{B}}(\rho, \widehat{\brho})]
+    \leq \E[\sqrt{\mathrm{D}_{\chi^2}(\widehat{\brho} \Vert \rho)}]
+    \leq \sqrt{\E[\mathrm{D}_{\chi^2}(\widehat{\brho} \Vert \rho)]},
+\end{equation*}
+where $\mathrm{D}_{\chi^2}(\widehat{\brho} \Vert \rho)$ is the \emph{Bures $\chi^2$-divergence} between $\widehat{\brho}$ and $\rho$. Assuming without loss of generality that $\rho$ is diagonal in the standard basis, i.e.\ $\rho = \sum_{i=1}^d \alpha_i \cdot \ketbra{i}$, we can express the Bures $\chi^2$-divergence as
+\begin{equation*}
+    \E[\mathrm{D}_{\chi^2}(\widehat{\brho} \Vert \rho)]
+    = \E\Big[\sum_{i,j=1}^d \frac{2}{\alpha_i + \alpha_j} \cdot |\widehat{\brho}_{ij} - \rho_{ij}|^2\Big]
+    = \sum_{i,j=1}^d \frac{2}{\alpha_i + \alpha_j} \cdot \E[|\widehat{\brho}_{ij} - \rho_{ij}|^2].
+\end{equation*}
+Now, if $\widehat{\brho}$ is the output of the debiased Keyl's algorithm, then it is an unbiased estimator for $\rho$,
+and so $\E[|\widehat{\brho}_{ij} - \rho_{ij}|^2]$ is just the variance $\Var[\widehat{\brho}_{ij}]$.
+To calculate this, we can use our bound on the second moment of $\widehat{\brho}$ from \Cref{thm:var},
+which allows us to compute the bound $\Var[\widehat{\brho}_{ij}] \leq (\alpha_i + \alpha_j)/n + d/n^2$. Plugging this in above, we have
+\begin{equation*}
+    \E[\mathrm{D}_{\chi^2}(\widehat{\brho} \Vert \rho)]
+    \leq \sum_{i,j=1}^d \frac{2}{\alpha_i + \alpha_j} \cdot \Big(\frac{\alpha_i + \alpha_j}{n} + \frac{d}{n^2}\Big)
+    = \sum_{i, j=1}^d \Big(\frac{2}{n} + \frac{2d}{(\alpha_i + \alpha_j) n^2}\Big)
+    \leq \frac{2d^2}{n} + \frac{d^3}{\min_i \{\alpha_i\} \cdot n^2}.
+\end{equation*}
+If we know that $\rho$ is well-conditioned
+so that each $\alpha_i \geq d/n$,
+then we can bound this final expression by $3d^2/n$,
+which is $O(\epsilon^2)$ when $n = O(d^2/\epsilon^2)$.
+This implies a bound of $O(\epsilon)$ on $\E[\mathrm{D}_{\mathrm{B}}(\rho, \widehat{\brho})]$, as desired.
+To ensure that $\rho$ is sufficiently well-conditioned, we can always apply the depolarizing channel to each copy of $\rho$ with noise rate $d^2/n$ prior to running the debiased Keyl's algorithm in order to prepare identical copies of the state
+\begin{equation*}
+    \rho' = \Big(1 - \frac{d^2}{n}\Big) \cdot \rho + \frac{d^2}{n} \cdot \frac{I}{d},
+\end{equation*}
+which has all eigenvalues at least $d/n$.
+We show that this $\rho'$ is still close enough to $\rho$ that it suffices to learn $\rho'$ instead of $\rho$.
+One final wrinkle in this proof is that $\mathrm{D}_{\mathrm{B}}(\rho, \widehat{\brho})$ is only well-defined with $\widehat{\brho}$ is positive semi-definite, but the debiased Keyl's algorithm in general can output states with negative eigenvalues.
+However, we show that because $\rho'$ is sufficiently well-conditioned and we are using $n = O(d^2/\epsilon^2)$ copies, 
+the estimator $\widehat{\brho}$ is an actual density matrix (and is therefore positive semidefinite) with high probability.
+This proof handles the case when $r = d$; to handle the case of small $r$, we will require a different argument that treats the small eigenvalues of $\rho$ with more care.
+
+As an application of our Bures distance result, we show how to efficient learn a bipartite pure state given a bound on its Schmidt rank.
+We thank Benjamin Lovitz for suggesting this application.
+
+\begin{theorem}[Learning bipartite pure states]
+    Let $\calH_A$ and $\calH_B$ be two Hilbert spaces of dimension $d_A$ and $d_B$, respectively.
+    Then $n = O(r(d_A + d_B)/\epsilon^2)$ copies of a pure state $\ket{\psi}_{AB}$ with Schmidt rank $r$ are sufficient to learn it to Bures distance $\epsilon$ with high probability.
+\end{theorem}
+
+\subsection{Application 3: tomography with limited entanglement}\label{sec:limited-entanglement}
+
+Suppose we want to perform tomography on $\rho$,
+but we can only perform entangled measurements across $k$ copies of $\rho$ at a time.
+This question is motivated by the fact that implementing large, entangled measurements can be challenging in practice; indeed, one often simply does not have enough qubits to store all $n$ copies of $\rho$ at once!
+In this case, the natural strategy is to do the following.
+\begin{enumerate}
+\item Assuming for simplicity that $n$ is a multiple of $k$,
+divide the $n$ copies of $\rho$ into $n'\coloneqq n/k$ disjoint blocks.
+\item Run a $k$-copy tomography algorithm on each block. Let $\widehat{\brho}_1, \ldots, \widehat{\brho}_{n'}$ be the resulting estimators. 
+\item Output $\widehat{\brho} = \frac{1}{n'} \cdot(\widehat{\brho}_1 + \cdots + \widehat{\brho}_{n'})$.
+\end{enumerate}
+The estimators $\widehat{\brho}_1, \ldots, \widehat{\brho}_{n'}$
+are independent and identically distributed,
+which in particular means that they have the same expectation $\E[\widehat{\brho}_1] = \cdots = \E[\widehat{\brho}_{n'}]$.
+By linearity of expectation, the averaged estimator $\widehat{\brho}$ has the same expectation as well.
+However, even though it has the same expectation, it will concentrate around this expectation much more strongly than the individual estimators do. This can be seen by considering its variance and recalling that the variance of independent random variables is equal to the sum of their variances:
+\begin{equation*}
+    \Var[\widehat{\brho}]
+    = \frac{1}{(n')^2} \cdot \Var[\widehat{\brho}_1 + \cdots + \widehat{\brho}_{n'}]
+    = \frac{1}{(n')^2} \cdot (\Var[\widehat{\brho}_1] + \cdots + \Var[\widehat{\brho}_1])
+    = \frac{1}{(n')} \cdot \Var[\widehat{\brho}_{n'}].
+\end{equation*}
+If the tomography algorithm that is used produces an unbiased estimator, then this means that the estimator $\widehat{\brho}$ will concentrate well around $\rho$ when $n'$ is large.
+As an example, in the case when $k = 1$,
+the measurements must be unentangled across all $n$ copies of $\rho$,
+and the natural tomography algorithm to use is the single-copy unbiased estimator from \Cref{sec:single-copy}.
+In this case, the averaged estimator $\widehat{\brho}$ is known as the ``uniform POVM tomography algorithm'' and satisfies $\mathrm{D}_{\mathrm{tr}}(\rho, \widehat{\brho}) \leq \epsilon$ with high probability once $n = O(d^3/\epsilon^2)$,
+which was shown independently by Krishnamurthy and Wright~\cite[Section 5.1]{Wri16} and Guta et al.~\cite{GKKT20}.
+
+However, if the tomography algorithm that is used does \emph{not} produce an unbiased estimator, then although $\widehat{\brho}$ will still concentrate well around the expectation of the $\widehat{\brho}_i$'s, 
+this will no longer be useful if this expectation is far from $\rho$.
+This was the issue faced by Chen, Li, and Liu in~\cite{CLL24a},
+who studied the case when the algorithm is allowed to make entangled measurements across $k > 1$ copies at a time.
+In spite of the fact that they did not have an unbiased, entangled tomography algorithm at their disposal, they were still able to prove nearly matching upper and lower bounds for this problem.
+In particular, when $k\leq \min\{d^2, (\sqrt{d}/\epsilon)^c)$, where $c$ is some small constant, they showed that $n = \widetilde{O}(d^3/(\sqrt{k}\epsilon^2))$ copies of $\rho$ suffice to learn $\rho$ to error $\epsilon$ in trace distance.
+Interestingly, this suggests that increasing the amount of entanglement $k$ helps only until $k = d^2$,
+and further increases in $k$ do not improve the copy complexity.
+They also showed that $n = \Omega(d^3/(\sqrt{k} \epsilon^2))$ copies are necessary to learn $\rho$ to error $\epsilon$ in trace distance if one performs even adaptively chosen measurements across $k$ copies of $\rho$ at a time, at least when $k \leq 1/\epsilon^c$, where $c$ is some small constant.
+Finally, they suggested that these restrictions on the parameter $k$ in both their upper and lower bounds are artifacts of their proof techniques,
+and they conjectured that the optimal number of copies for this task is $n = \widetilde{\Theta}(d^3/(\sqrt{k} \epsilon^2))$ when $k \leq d^2$.
+
+For our third application of the debiased Keyl's algorithm, we show that their conjectured upper bound is attainable even ``without the tilde''.
+
+\begin{theorem}[Tomography with limited entanglement]
+    Let $n = n' \cdot k$.
+    Let $\widehat{\brho}_1,\ldots, \widehat{\brho}_{n'}$ be the outputs of the debiased Keyl's algorithm when run in $n'$ independent copies of $\rho^{\otimes k}$.
+    Set $\widehat{\rho} = (\widehat{\brho}_1 + \cdots + \widehat{\brho}_{n'})/{n'}$.
+    Then $\mathrm{D}_{\mathrm{tr}}(\rho, \widehat{\brho})\leq \epsilon$ with high probability when
+    \begin{equation*}
+        n =O\left(\max \left(\frac{d^3}{\sqrt{k}\epsilon^2}, \frac{d^2}{\epsilon^2} \right) \right).
+    \end{equation*}
+\end{theorem}
+\noindent
+By the lower bound of Chen, Li,  and Liu~\cite{CLL24a}, this bound is optimal, at least for all $k \leq 1/\epsilon^c$.
+As they conjecture, we believe that our bound is optimal for all $k$, and we leave this question for future work.
+
+\subsection{Application 4: shadow tomography}\label{sec:shadow-tomography}
+
+Given $m$ observables $O_1, \ldots, O_m \in \C^{d \times d}$, \emph{shadow tomography} refers to the task of producing estimates of the observable values $\tr(O_1 \cdot \rho), \ldots, \tr(O_m \cdot \rho)$ given access to copies of $\rho$.
+First introduced by Aaronson in~\cite{Aar18},
+this problem occupies a central place in the field of quantum learning theory.
+To  date, the best algorithm for general bounded observables (satisfying $\Vert O_i \Vert_{\infty} \leq 1$) is due to Bădescu and O'Donnell~\cite{BO24},
+who showed that $n = \widetilde{O}(\log^2(m)\log(d)/\epsilon^4)$ copies suffice (see also the work of Bene Watts and Bostanci~\cite{BB24}, who reproved this bound with a different algorithm).
+On the flip side, the only known lower bound is due to Aaronson, who showed that $n = \Omega(\log(m)/\epsilon^2)$ copies are necessary.
+
+One natural approach for the shadow tomography problem
+is the ``plug-in estimator'': simply run a full state tomography algorithm to produce an estimate $\widehat{\brho}$ of $\rho$
+and ``plug it in'' to compute the observable values $\widehat{\bo}_1 \coloneqq \tr(O_1 \cdot \widehat{\brho}), \ldots, \widehat{\bo}_m \coloneqq \tr(O_m \cdot \widehat{\brho})$.
+For example, if $\widehat{\brho}$ is the output of Keyl's algorithm on $n$ copies of $\rho$, then each $\widehat{\bo}_i$ will be within $\epsilon$ of the true observable value $\tr(O_i \cdot \rho)$ once $n = O(d^2/\epsilon^2)$, no matter how many observables $m$ there are.
+This is because with this many samples,
+Keyl's algorithm produces an estimate $\widehat{\rho}$ with $\mathrm{D}_{\mathrm{tr}}(\rho, \widehat{\brho}) \leq \epsilon$ with high probability, and being $\epsilon$ close in trace distance is equivalent to every observable value being correct within $\epsilon$.
+However, if we use a smaller number of copies $n \ll d^2/\epsilon^2$, then each $\widehat{\bo}_i$ might be far from the corresponding $\tr(O_i \cdot \rho)$, as Keyl's algorithm does not give guarantees in this regime.
+Keyl's algorithm fails in the ``sub-$d^2/\epsilon^2$ regime'' for a more fundamental reason, which is that the estimator $\widehat{\brho}$ it produces is heavily biased away from $\rho$ in this regime, which means that $\tr(O_i \cdot \widehat{\brho})$ will be far from $\tr(O_i \cdot \rho)$ for some observables $O_i$, at least in expectation.
+This suggests using an unbiased estimator for $\rho$ in place of Keyl's algorithm;
+in this case, $\widehat{\bo}_1, \ldots, \widehat{\bo}_m$ will be unbiased estimators for $\tr(O_1 \cdot \rho), \ldots, \tr(O_m \cdot \rho)$, respectively, and they may approximate these values with fewer copies of $\rho$ than it takes for $\widehat{\brho}$ to approximate all of $\rho$.
+We note that this ``plug-in estimator'' approach
+is one method for solving the more general \emph{oblivious shadow tomography} problem, in which one has to perform all of one's measurements on $\rho^{\otimes n}$ prior to learning the observables $O_1, \ldots, O_m$ to be estimated.
+(The algorithm of Bădescu and O'Donnell, for example, is not oblivious, as the measurements it performs depend on the observables $O_1, \ldots, O_m$.)
+
+Huang, Kueng, and Preskill~\cite{HKP20} studied this ``plug-in estimator'' approach for the case when $\widehat{\brho}$ is the output of the uniform POVM tomography algorithm on $n'$ copies of $\rho$.
+In this case, they showed that each $\tr(O_i \cdot \widehat{\brho})$ is an unbiased estimator for $\tr(O_i \cdot \rho)$ with variance $O(\tr(O_i^2)/n') \leq O(F/n')$, where $F = \max\{\tr(O_1^2), \ldots, \tr(O_m^2)\}$.
+By setting $n' = O(F/\epsilon^2)$, each $\tr(O_i \cdot \widehat{\brho})$ will have variance $O(\epsilon^2)$ and will therefore be equal to $\tr(O_i \cdot \rho) \pm O(\epsilon)$ with high probability. Suppose we then repeat this process $k$ times, generating observable estimates $\widehat{\bo}^{1}_1, \ldots, \widehat{\bo}^{1}_m$ through $\widehat{\bo}^{k}_1, \ldots, \widehat{\bo}^{k}_m$. If we then set $\widehat{\bo}_i = \mathrm{median}\{\widehat{\bo}^1_i, \ldots, \widehat{\bo}^k_i\}$ for all $1 \leq i \leq m$, then $\widehat{\bo}_i$ will be equal to $\tr(O_i \cdot \rho) \pm \epsilon$ for all $1 \leq i \leq m$ with high probability, once $k = O(\log(m))$. 
+In total, this uses $n = n' \cdot k = O(\log(m) F/\epsilon^2)$ copies of $\rho$.\footnote{We note that the step of taking the median of multiple observable values is necessitated because Huang, Kueng, and Preskill also studied a variant of the uniform POVM tomography algorithm where the uniform POVM is replaced by a more computationally efficient measurement based on Clifford unitaries. 
+% \jack{Reads confusingly IMO: because they also did this?}\john{I'm not sure I follow. Are you saying that yes, they did study the uniform POVM, but they just didn't study what happens when you don't use the median?} \jack{No I'm just reading your sentence literally (and pedantically). "The step... is necessitated... because [they] also studied a variant..." But I also think the meaning is a little unclear. I think what you want to say is that the median trick is necessitated because of the (possible) limitations of using the 3-design, whereas no median trick is required when you use the uniform measurement, because you can study higher moments.}
+Indeed, Helsen and Walter~\cite{HW23} showed that if $\widehat{\brho}$ is the output of the uniform POVM tomography algorithm on $n = O(\log(m) F/\epsilon^2)$ copies of $\rho$, then $\tr(O_i \cdot \widehat{\brho}) = \tr(O_i \cdot \rho) \pm \epsilon$ for all $1 \leq i \leq m$, no medians required.}
+Note that if each $O_i$ is bounded, with $\Vert O_i \Vert_{\infty} \leq 1$, then $F$ can be as large as $d$, in which case this approach requires $n = O(\log(m)d/\epsilon^2)$ copies of $\rho$,
+which is better than the $O(d^2/\epsilon^2)$ required by Keyl's algorithm but far from the copy complexities of the best algorithms.
+If, on the other hand, the observables are all rank-1, then $F \leq 1$, and so this algorithm only needs $n = O(\log(m)/\epsilon^2)$ copies of $\rho$.
+This is the same number of copies as Aaronson's lower bound from above, although strictly speaking Aaronson's lower bound holds against general and not just rank-1 observables and therefore does not apply.
+Huang, Kueng, and Preskill called their algorithm the ``classical shadows algorithm'',
+and as a result the more broad problem of oblivious shadow tomography is sometimes called the ``classical shadows problem''.
+
+Grier, Pashayan, and Schaeffer~\cite{GPS24}
+studied this ``plug-in estimator'' approach for the special case when $\rho$ is a pure state
+and $\widehat{\brho}$ is the output of the bias-corrected pure state algorithm from \Cref{sec:pure-state}.
+Following a similar analysis as~\cite{HKP20},
+they showed that
+\begin{equation*}
+    n = O\Big(\log(m) \cdot \Big(\frac{\sqrt{F}}{\epsilon} + \frac{1}{\epsilon^2}\Big)\Big)
+\end{equation*}
+copies of $\rho$ suffice for shadow tomography.
+This sample complexity bound splits into two regimes, based on whether $\epsilon$ is large or small:
+when $\epsilon \geq 1/\sqrt{F}$, their sample complexity scales as $O(\log(m) \sqrt{F}/\epsilon)$,
+and when $\epsilon \leq 1/\sqrt{F}$, their sample complexity scales as $O(\log(m)/\epsilon^2)$.
+Interestingly, in the latter regime of small $\epsilon$, sometimes known as the ``high accuracy regime''~\cite{CLL24b}, their bound matches the lower bound of $n = \Omega(\log(m)/\epsilon^2)$ copies due to Aaronson,
+although again here the Aaronson bound does not necessarily apply since his lower bound is shown for general states $\rho$ and not just for pure states.
+However, their sample complexity \emph{is} optimal for the classical shadows problem,
+as Huang, Kueng, and Preskill~\cite{HKP20} showed that
+\begin{equation*}
+    n = \Omega\Big(\log(m) \cdot \Big(\frac{\sqrt{d}}{\epsilon} + \frac{1}{\epsilon^2}\Big)\Big)
+\end{equation*}
+copies are necessary for the classical shadows problem,
+even in the special case when $\rho$ is pure.
+
+Subsequent work has attempted to generalize the Grier, Pashayan, and Schaeffer result to the case when $\rho$ is a general mixed state.
+For example, the work of Grier, Liu, and Mahajan~\cite{GLM24} gave an algorithm for the classical shadows problem which uses $n = O(\log(m) \cdot \sqrt{rF}/\epsilon^2)$ copies in the case when $\rho$ is rank $r$.
+For small values of $r$, this improves on the sample complexity of the result of~\cite{HKP20}
+by a factor of $\sqrt{F}$;
+however, it does not achieve a sample complexity of $O(\log(m)/\epsilon^2)$ in the high accuracy regime of small $\epsilon$.
+On the flip side, Chen, Li, and Liu~\cite{CLL24b} focused exclusively on the high accuracy regime
+and showed that in the case when $\rho$ is allowed to have arbitrary rank,
+$n = O(\log(m)/\epsilon^2)$ copies are sufficient for the classical shadows problem, at least in the high accuracy regime of $\epsilon = O(1/d^{12})$.
+As their result holds for general states and observables, the $n = \Omega(\log(m)/\epsilon^2)$ lower bound of Aaronson finally applies,
+meaning that theirs is the first provably optimal algorithm for the general shadow tomography problem, for any regime of $\epsilon$.
+This implies, perhaps surprisingly, that in the high accuracy regime, knowing the observables in advance does not actually help when performing shadow tomography.
+More broadly, they conjectured that
+\begin{equation*}
+    n = \Theta\Big(\log(m) \cdot \Big(\frac{d}{\epsilon} + \frac{1}{\epsilon^2}\Big)\Big)
+\end{equation*}
+should be the optimal sample complexity for the classical shadows problem on general states and observables.
+
+We study the ``plug-in estimator'' approach 
+in the case when $\widehat{\brho}$ is the output of the debiased Keyl's algorithm.
+Our main result improves on the sample complexity of~\cite{GLM24} in the low accuracy regime,
+improves the threshold for the high accuracy regime in~\cite{CLL24b} from $\epsilon = O(1/d^{12})$ to $\epsilon=O(1/d)$,
+and even refutes the conjecture of~\cite{CLL24b} by improving on their conjectured optimal bound.
+
+\begin{theorem}[Classical shadows]\label{thm:classical_shadows}
+    The classical shadows task for states of rank $r$ and observables $O_1, \ldots, O_m$ with $\tr(O_i^2) \leq F$ can be solved using
+    \begin{equation*}
+        n = O\Big(\log(m) \cdot \Big(\min\Big\{\frac{\sqrt{r F}}{\epsilon}, \frac{F^{2/3}}{\epsilon^{4/3}}\Big\} + \frac{1}{\epsilon^2}\Big)\Big)
+    \end{equation*}
+    copies of $\rho$.
+\end{theorem}
+
+To understand our sample complexity bound, let us consider two special cases. In the $r = 1$ case of pure states, $r = 1$, we have that $F^{1/2}/\epsilon$ is less than $F^{2/3}/\epsilon^{4/3} = (F^{1/2}/\epsilon)^{4/3}$ unless $F^{1/2}/\epsilon < 1$, in which case the first term is trivial and can be discarded. This means the ``min'' term is just $\sqrt{F}/\epsilon$ and the overall sample complexity is
+\begin{equation*}
+    n = O\Big(\log(m) \cdot \Big(\frac{\sqrt{F}}{\epsilon} + \frac{1}{\epsilon^2}\Big)\Big),    
+\end{equation*}
+matching the bound of Grier, Pashayan, and Schaeffer~\cite{GPS24}.
+On the flip side, in the fully general case of $r = F = d$, the bound becomes
+\begin{equation*}
+        n = O\Big(\log(m) \cdot \Big(\min\Big\{\frac{d}{\epsilon}, \frac{d^{2/3}}{\epsilon^{4/3}}\Big\} + \frac{1}{\epsilon^2}\Big)\Big).
+\end{equation*}
+Here, the ``min'' term is equal to $d^{2/3}/\epsilon^{4/3}$ for $\epsilon \geq 1/d$ and $d/\epsilon$ for $\epsilon \leq 1/d$.
+But in the latter case, the $1/\epsilon^2$ term dominates both of these terms, meaning that we can simplify the sample complexity to be 
+\begin{equation*}
+        n = O\Big(\log(m) \cdot \Big(\frac{d^{2/3}}{\epsilon^{4/3}} + \frac{1}{\epsilon^2}\Big)\Big),
+\end{equation*}
+which improves on the conjectured upper bound of~\cite{CLL24b}
+in the low accuracy regime.
+We conjecture that our upper bound is optimal,
+and leave the task of proving matching lower bounds to future work.
+% \john{I would like to point out whatever the best known lower bound for this problem is. CLL says that it comes from GPS24, and they say that GPS24's paper proves that their upper bound is actually tight for pure states (in which case their upper bound is also a lower bound). But if you actually read their paper, they prove a lower bound for a problem that they call classical shadows but which is actually slightly different than the scenario we are considering. We should figure this out one way or the other.} \jack{Which is the lower bound on the slightly different problem? Thm 19 or the (more involved) Thm 27}
+% \john{It's the lower bound for their classical shadows task, which is defined in their Definition 3. Basically, it's the case of $m = 1$ observable. It's not clear to me that it implies anything for anything more than $m = 1$ observables. So I don't see how their bound implies any lower bound with a $\log(m)$ in it. And even if you set $m = 1$, they still don't seem to prove the lower bound that CLL claims they do, they only prove it up to logarithmic factors. Very annoying!}
+
+\subsection{Application 5: quantum metrology}
+
+Quantum metrology is the study of optimal measurements for estimating parameters of quantum systems.
+A parameterized quantum state is a density matrix $\rho_{\theta}$ which depends smoothly on some parameters $\theta = (\theta_1, \ldots, \theta_m) \in \Theta \subseteq \R^m$.
+There is a fixed state $\rho_{\theta^*}$ whose parameters $\theta^* \in \Theta$ one is assumed to already know.
+Now, one is given a state $\rho_{\theta}$, where $\theta$ is ``in the neighborhood'' of $\theta^*$, and the goal is to estimate the parameters $\theta$. 
+This models, for example, a common strategy for learning an unknown parameterized quantum channel $\Phi_{\theta}$.
+To do this, one might initialize a starting ``probe state'' $\rho_{\mathrm{probe}}$, send it through the channel $\Phi_{\theta}$, and measure the resulting state $\rho_{\theta}$ to learn $\theta$.
+The better a measurement one uses, the better an estimate of $\Phi_{\theta}$ one can produce.
+Furthermore, one is assumed to already have prior knowledge that $\theta$ is close to some parameter vector $\theta^*$, and one is allowed to use this knowledge to design one's measurements.
+
+To formalize this question, we focus on \emph{locally unbiased estimators}.
+As we have already seen, an estimator is an algorithm which takes as input a copy of $\rho_{\theta}$ and produces a (randomly distributed) estimate $\widehat{\btheta}$ of $\theta$, and it is unbiased if $\E[\widehat{\btheta}] = \theta$. Being locally unbiased is a weaker condition: it requires only that
+\begin{equation*}
+(\mathrm{i})~\E[\widehat{\btheta} \mid \rho_{\theta^*}] = \theta^*,
+\quad\text{and}\quad
+(\mathrm{ii})~\frac{\partial}{\partial\theta_i}\E[\widehat{\btheta} \mid \rho_{\theta}]\Big|_{\theta = \theta^*} = 0.
+\end{equation*}
+The first of these conditions states that $\widehat{\btheta}$ is indeed an unbiased estimator, but just on the state $\rho_{\theta^*}$.
+The second of these conditions states that $\widehat{\btheta}$ remains unbiased, at least up to first order, in a small neighborhood around $\theta^*$. 
+Given a locally unbiased estimator, 
+the figure of merit we associate with it is its \emph{mean squared error matrix (MSEM)} $V \in \R^{m \times m}$, defined as
+\begin{equation*}
+    V_{i j} = \E[(\widehat{\btheta}_i - \theta_i^*)\cdot(\widehat{\btheta}_j - \theta_j^*) \mid \rho_{\theta^*}],
+\end{equation*}
+where $\widehat{\btheta}$ is the output of the estimator on the state $\rho_{\theta^*}$.
+
+The most well-known lower bound on $V$ is in terms of the \emph{Quantum Fisher Information (QFI)} matrix $\calF$.
+To define $\calF$, we first define the \emph{symmetric logarithm derivative} matrices $L_1, \ldots, L_m$ implicitly via the equations
+\begin{equation*}
+\frac{\partial}{\partial \theta_i} \rho_{\theta}|_{\theta = \theta^*} = \frac{1}{2} L_i \rho_{\theta^*} + \frac{1}{2} \rho_{\theta^*} L_i, \quad \text{ for all $1 \leq i \leq m$}.
+\end{equation*}
+These equations do not actually uniquely specify $L_1, \ldots, L_m$, but any matrices which satisfy these equations will lead to the same QFI matrix $\calF$.
+Given these, we define
+\begin{equation*}
+    \calF_{i j} = \frac{1}{2} \tr(\rho_{\theta^*} L_i L_j) + \frac{1}{2} \tr(\rho_{\theta^*} L_j L_i).
+\end{equation*}
+The \emph{quantum Cramér–Rao bound (QCRB)}, shown by Helstrom in~\cite{Hel67b},
+states that
+\begin{equation*}
+    V \succeq \calF^{-1}.
+\end{equation*}
+This places a lower bound on the variance of any locally unbiased estimator for $\theta$.
+
+Is the QCRB aqually achievable?
+The answer is yes, when $m = 1$, given asymptotically many copies of $\rho_{\theta}$.
+To explain this, suppose we are given $n$ copies of $\rho_{\theta}$ rather than one.
+This can be viewed as being given one copy of the parameterized state $\rho^n_{\theta} \coloneqq \rho_{\theta}^{\otimes n}$.
+If $\calF$ is the QFI matrix of the $\rho_{\theta}$'s and $\calF_n$ is the QFI matrix of the $\rho^n_{\theta}$'s, they are related via the equality $\calF_n = n \cdot \calF$.
+Hence, if $V_n$ is the MSEM of a locally unbiased estimator for the $\rho^n_{\theta}$'s, then the QCRB implies that
+\begin{equation}\label{eq:qcrb}
+    V_n \succeq \calF_n^{-1} = \frac{1}{n}\cdot \calF^{-1},
+\end{equation}
+or, equivalently, $n \cdot V_n \succeq \calF^{-1}$.
+We say that the QCRB is achievable asymptotically if there is a sequence of such locally unbiased estimators, one for each value $n$,
+such that $n \cdot V_n \rightarrow \calF^{-1}$ as $n \rightarrow \infty$.
+In this case, $V_n$ is equal to $(1/n) \cdot \calF^{-1}$, plus other terms of order $o(1/n)$ which, albeit possibly large for small $n$, disappear as $n$ increases.
+It was shown by Braunstein and Caves~\cite{BC94} that the QCRB is indeed achievable asymptotially in the $m = 1$ case of a single unknown parameter.
+
+When $m > 1$, the problem is more challenging, and there are examples of multiparameter estimation problems for which the QCRB is not achievable, even asymptotically,
+the key issue being the  noncommutativity of different quantum measurements.
+To simplify the algorithm's task, let us introduce
+a positive semidefinite cost matrix $C \in \R^{m \times m}$ and assign to the estimator the cost
+\begin{equation*}
+    \tr(C \cdot V)
+    = \sum_{i, j=1}^m C_{i j} \cdot \E[(\widehat{\btheta}_i - \theta_i^*)\cdot(\widehat{\btheta}_j - \theta_j^*) \mid \rho_{\theta^*}].
+\end{equation*}
+Given this cost matrix, the QCRB implies that
+\begin{equation}\label{eq:costly-qcrb}
+    \tr(C \cdot V) \geq \tr(C \cdot \calF^{-1})
+\end{equation}
+for any locally unbiased estimator.
+Achieving the QCRB in \Cref{eq:qcrb} is equivalent to achieving the bound in \Cref{eq:costly-qcrb} for all cost matrices $C$ simultaneously;
+hence, achieving the bound in \Cref{eq:costly-qcrb} for just a single cost matrix $C$ is potentially an easier problem,
+as perhaps one can hand-tailor the locally unbiased estimator for this particular cost matrix.
+As it turns out, the QCRB with a specific cost matrix $C$ is still not achievable, even asymptotically.
+
+However, there is a slight strengthening of \Cref{eq:costly-qcrb} which is achievable asymptotically.
+In \cite{Hol11}, Holevo introduced a quantity $\mathsf{Hol}(C)$
+and showed that $\tr(C \cdot V) \geq \mathsf{Hol}(C)$, an inequality known as the \emph{Holevo Cramér–Rao bound (HCRB)}.
+For our purposes, it is not important what $\mathsf{Hol}(C)$ is exactly, only that it satisfies two properties. The first property is that
+\begin{equation*}
+    2 \cdot \tr(C \cdot \calF^{-1}) \geq \mathsf{Hol}(C) \geq \tr(C \cdot \calF^{-1}),
+\end{equation*}
+and so the HCRB is only stronger than the QCRB by at most a factor of 2.
+The first inequality was shown by~\cite{ATD19,CSDV19} and is known to be tight in some cases; see \cite[Section 3.1.1]{DGG20} for a simple example.
+The second property we will need is that if $\mathsf{Hol}_n(C)$ is the Holevo bound corresponding to the $n$ copy states $\rho_{\theta}^n = \rho_{\theta}^{\otimes n}$, then, similarly to the QFI matrices, we have $\mathsf{Hol}(C) = n \cdot \mathsf{Hol}_n(C)$.
+Thus, the HCRB implies that
+\begin{equation*}
+    \tr(C \cdot V_n) \geq \mathsf{Hol}_n(C) = \frac{1}{n} \cdot \mathsf{Hol}(n).
+\end{equation*}
+We say that the HCRB is achievable asymptotically if $n \cdot \tr(C \cdot V_n) \rightarrow \mathsf{Hol}(n)$ as $n \rightarrow \infty$.
+A line of work studying quantum local asymptotic normality~\cite{KG09,YFG13,YCH19} has developed estimators which do achieve the HCRB asymptotically.
+This means that in the setting of asymptotically many copies, the HCRB is tight.
+
+This paper is about designing unbiased estimators for full state tomography,
+and naively it seems like having good unbiased estimators for quantum tomography would help in creating good locally unbiased estimators for quantum metrology.
+Motivated by this reasoning,
+a recent work of Zhou and Chen~\cite{ZC25}
+studied a natural locally unbiased estimator for quantum metrology which first computes the $n = 1$ copy unbiased estimator $\widehat{\brho}$ from~\Cref{sec:single-copy} and then performs classical postprocessing on the outcome.
+They showed that in the case when the parameterized states $\rho_{\theta}$ are all rank-one, the MSEM $V$ of their estimator satisfies
+\begin{equation}\label{eq:their-bound}
+    V = \frac{4 (d+1)}{d+2} \cdot \calF^{-1} \preceq 4 \cdot \calF^{-1}.
+\end{equation}
+As $V \succeq \calF^{-1}$, this shows that $V$ is within a factor of 4 of being optimal;
+they referred to such estimators whose MSEM is within a constant factor of $\calF^{-1}$ as \emph{near optimal}.
+Now, it was already known that the HCRB was attainable for rank one states $\rho_{\theta}$ due to the work of Matsumoto~\cite{Mat02},
+even in the non-asymptotic regime where only one copy of $\rho_{\theta}$ is provided.
+However, Zhou and Chen's estimator has the advantage that because it provides an approximation to $\calF^{-1}$ rather than just the $\mathsf{Hol}(C)$, it is oblivious to the cost matrix $C$,
+in the sense that the measurement is independent of the cost matrix $C$ (in fact, it is independent of the parameterized state family $\rho_{\theta}$ altogether), 
+and so one can measure first and be provided $C$ later.
+(This is similar to the sense in which classical shadows algorithms are oblivious.)
+They also generalized their results to hold in the case when the state family $\rho_{\theta}$ is low rank rather than just rank one, but their guarantees degrade as $\rho_{\theta^*}$ becomes more and more poorly conditioned.
+
+What about when more than one copy of $\rho_{\theta}$ is available?
+As we have better unbiased estimators for larger $n$,
+one might hope that we can use these to design better locally unbiased estimators for quantum metrology.
+To study this, we consider the locally unbiased estimator we get when we replace the unbiased estimator Zhou and Chen use with the $n$-copy debiased Keyl's algorithm,
+but keep the classical post-processing the same.
+We show the following result.
+
+\begin{theorem}[Quantum metrology] \label{thm:metrology_intro}
+    Let $\rho_{\theta}$ be a  parameterized state family with probe state \begin{equation*}
+        \rho_{\theta^*} = \sum_{i=1}^d \alpha_i \cdot \ketbra{v_i},
+    \end{equation*}
+    where we assume without loss of generality that the eigenvalues are sorted so that $\alpha_1 \geq \cdots \geq \alpha_r > 0$ and $\alpha_{r+1} = \cdots = \alpha_d = 0$
+    (so that $\rho_{\theta^*}$ is rank $r$).
+    Then for every $n$, there is a locally unbiased estimator which takes as input $n$ copies of $\rho_{\theta}$
+    and whose MSEM $V_n$ has the following property.
+    When $n = r/(\epsilon \cdot \alpha_r)$,
+    \begin{equation*}
+        V_n \preceq (1 + \epsilon) \cdot \frac{2}{n} \cdot \calF^{-1}.
+    \end{equation*}
+    Hence, as $n \rightarrow \infty$, we have $n \cdot V_n \rightarrow 2\cdot\calF^{-1}$,
+    and so this estimator achieves twice the QCRB asymptotically.
+\end{theorem}
+
+As a result, for asymptotically large $n$ and any cost matrix $C$, we have that $n \cdot \tr(C \cdot V_n) \rightarrow 2 \cdot \tr(C\cdot \calF^{-1}) \leq 2 \cdot \mathsf{Hol}(C)$.
+This implies the surprising fact that, in the asymptotic limit,
+knowing the cost matrix $C$ ahead of time only buys you at most a factor of 2 in the final cost of the estimator.
+This is the optimal result of this form that one could hope for.
+To see this, recall that there are examples in which $\mathsf{Hol}(C) = 2 \cdot \tr(C \cdot \calF^{-1})$.
+In these cases,
+we have
+\begin{equation*}
+    \tr(C \cdot V_n) \geq \mathsf{Hol}_n(C)= \frac{1}{n} \cdot  \mathsf{Hol}(C) = \frac{1}{n} \cdot 2 \cdot \tr(C \cdot \calF^{-1}).
+\end{equation*}
+Hence, $n \cdot \tr(C \cdot V_n) \geq 2 \cdot \tr(C \cdot \calF^{-1})$ for all $n$ in such cases, and so one cannot have $n \cdot V_n \succeq  \beta \cdot \calF^{-1}$ for any constant $\beta < 2$.
+Finally, we note that when $\rho_{\theta^*}$ is rank $r = 1$, then $\alpha_1 = 1$, and so if we apply \Cref{thm:metrology_intro} with $n = 1$, and therefore with $\epsilon = 1$, we get $V_1 \preceq 4 \cdot \calF^{-1}$, which recovers Zhou and Chen's bound from \Cref{eq:their-bound}. 
+
+\subsection{Technical overview}
+
+\newcommand{\medtableau}[1]{\ytableausetup{boxsize=1em, centertableaux,boxframe=normal}  \, \begin{ytableau} #1 \end{ytableau} \, \ytableausetup{boxsize=normal}}
+
+\newcommand{\smalltableau}[1]{\ytableausetup{smalltableaux, centertableaux,boxframe=normal}  \, \begin{ytableau} #1 \end{ytableau} \, \ytableausetup{nosmalltableaux}}
+
+\newcommand{\smalldiag}[1]{\ytableausetup{boxsize=0.36em, centertableaux,boxframe=normal} \, \ydiagram{#1} \, \ytableausetup{boxsize=normal}}
+
+\newcommand{\meddiag}[1]{\ytableausetup{boxsize=0.75em, centertableaux,boxframe=normal} \, \ydiagram{#1} \, \ytableausetup{boxsize=normal}}
+
+The key technical challenge that we overcome in this work is understanding how to compute exact expressions for the first and second moments $\E[\widehat{\brho}]$ and $\E[\widehat{\brho} \otimes \widehat{\brho}]$ of our representation-theoretic estimators. 
+What makes this difficult is that to do so, one must understand the probability distributions on the Young diagram $\blambda$ and the unitary $\bU$ produced by Keyl's measurement, but this distribution involves complicated representation-theoretic formulas which are unwieldy to manipulate. Indeed, although the two works~\cite{OW16,HHJ+16} were able to analyze three separate entangled tomography algorithms and show that they are either sample-optimal or almost sample-optimal, neither work was able to derive expressions for even the first moment of their estimators.
+%\jack{I'm not sure we've understood the distributions well. Maybe we could rephrase along the lines of ``what makes this difficult is that computing moments seems to require evaluating (increasingly?) complicated representation-theoretic formulas which are unwieldy to manipulate"}
+
+\subsubsection{The single copy case}\label{sec:single-copy-overview}
+To illustrate our techniques, let us consider the simplest possible case, when we are given only a single copy of~$\rho$.
+In this case, it turns out that Keyl's measurement always returns the Young diagram $\blambda = \square$.
+In addition, the unitary $\bU$ it returns has probability density function
+\begin{equation}\label{eq:density}
+    \Pr[\bU = U \mid \rho]
+    =  d \cdot \bra{1} U^{\dagger} \rho U \ket{1} \cdot \dU.
+\end{equation}
+Since $\blambda^{\uparrow} = (d, -1, \ldots, -1)$, our debiased Keyl's algorithm will output the estimator
+\begin{equation*}
+    \widehat{\brho} = d \cdot \ketbra{\bu_1} - \ketbra{\bu_2} - \cdots - \ketbra{\bu_d},
+\end{equation*}
+where $\ket{\bu_i} \coloneqq \bU \cdot \ket{i}$.
+Intuitively, $\ket{\bu_1}$ should be a rough approximation of the largest eigenvector of $\rho$,
+or should at least have decent overlap with $\rho$'s larger eigenvectors.
+This is because the PDF in \Cref{eq:density} scales with $\bra{1} U^{\dagger} \rho U \ket{1}$, and is  therefore maximized for any unitary $U$ such that $U \cdot \ket{1}$ is the largest eigenvector of $\rho$.
+As we have already pointed out in \Cref{sec:debiased_Keyl's_intro}, this is equivalent to the uniform POVM tomography algorithm from \Cref{sec:single-copy}.
+
+How to compute the expectation $\E[\widehat{\brho}]$ of this estimator?
+It turns out that for the uniform POVM tomography algorithm, there is a slick, two-line proof that $\E[\widehat{\brho}] = \rho$~\cite[Section 5.1]{Wri16}.
+Instead, we will describe a significantly more cumbersome version of this argument, as it is this version that we were able to extend to the case of larger $n$.
+To begin, we can model a generic tomography algorithm by a POVM $M = \{M_{\widehat{\rho}}\}_{\widehat{\rho}}$,
+so that the algorithm measures $\rho^{\otimes n}$ with $M$, receives an outcome $\widehat{\brho}$, and then outputs $\widehat{\brho}$ as its estimator. 
+Then the expectation can be written as
+\begin{equation*}
+    \E[\widehat{\brho}]
+    = \sum_{\widehat{\rho}} \tr(M_{\widehat{\rho}} \cdot \rho^{\otimes n}) \cdot \widehat{\rho}
+    = \tr_{[n]}\Big(\Big(\sum_{\widehat{\rho}} M_{\widehat{\rho}} \otimes \widehat{\rho}\Big) \cdot \rho^{\otimes n} \otimes I\Big)
+    \eqqcolon \tr_{[n]}(M_{\mathrm{avg}} \cdot \rho^{\otimes n} \otimes I).
+\end{equation*}
+It therefore suffices to compute a formula for the matrix $M_{\mathrm{avg}}$.
+When $n = 1$ and the algorithm is the debiased Keyl's algorithm, this matrix is
+\begin{equation*}
+    M_{\mathrm{avg}}
+    = \int_U \Big(d \cdot U \ketbra{1} U^{\dagger} \cdot \dU\Big) \otimes \sum_{i=1}^d \lambda_i^{\uparrow} \cdot U \ketbra{i} U^{\dagger}
+    = d \cdot \sum_{i=1}^d \lambda_i^{\uparrow} \cdot \int_U U^{\otimes 2} \ketbra{1, i} U^{\dagger, \otimes 2} \cdot \dU.
+\end{equation*}
+
+\paragraph{The symmetric and antisymmetric subspaces.}
+As a first step, let us compute a formula for the integral
+\begin{equation}\label{eq:want-formula}
+    \int_U U^{\otimes 2} \ketbra{1, i} U^{\dagger, \otimes 2} \cdot \dU.
+\end{equation}
+This is relatively simple in the case when $i = 1$, because the vector $\ket{1, 1}$ is an element of the \emph{symmetric subspace}
+\begin{equation*}
+    V_{\smalldiag{2}} \coloneqq \{\ket{\psi} \in (\C^d)^{\otimes 2} \mid \swap \cdot \ket{\psi} = \ket{\psi}\} = \mathrm{span}\{\ket{v}\otimes \ket{v} \mid \ket{v} \in \C^d\}.
+\end{equation*}
+The symmetric subspace is an irreducible representation of the unitary group, which implies that for any vector $\ket{\psi_{\smalldiag{2}}} \in V_{\smalldiag{2}}$,
+\begin{equation}\label{eq:formula-1}
+    \int_U U^{\otimes 2} \ketbra{\psi_{\smalldiag{2}}} U^{\dagger, \otimes 2} \cdot \dU = \frac{\Pi_{\smalldiag{2}}}{\dim(V_{\smalldiag{2}})},
+\end{equation}
+where $\Pi_{\smalldiag{2}}$ is the projector onto $V_{\smalldiag{2}}$. In particular, this applies for $\ket{\psi_{\smalldiag{2}}} = \ket{1,1}$, which gives us a formula for \Cref{eq:want-formula} when $i = 1$.
+
+When $i > 1$, however, $\ketbra{1, i}$ is not entirely contained inside the symmetric subspace.
+Instead, it is split between the symmetric subspace and the \emph{antisymmetric subspace}, defined as
+\begin{equation*}
+    V_{\smalldiag{1, 1}} \coloneqq \{\ket{\psi} \in (\C^d)^{\otimes 2} \mid \swap \cdot \ket{\psi} = - \ket{\psi}\}.
+\end{equation*}
+Like the symmetric subspace, the antisymmetric subspace is an irreducible representation of the unitary group, which implies that for any vector $\ket*{\psi_{\smalldiag{1,1}}} \in V_{\smalldiag{1,1}}$,
+\begin{equation}\label{eq:formula-2}
+    \int_U U^{\otimes 2} \ketbra*{\psi_{\smalldiag{1,1}}} U^{\dagger, \otimes 2} \cdot \dU = \frac{\Pi_{\smalldiag{1,1}}}{\dim(V_{\smalldiag{1,1}})},
+\end{equation}
+where $\Pi_{\smalldiag{1,1}}$ is the projector onto $V_{\smalldiag{1,1}}$.
+In addition, because the antisymmetric subspace is non-isomorphic to the symmetric subspace, a result in representation theory known as Schur's lemma states that for any vectors $\ket{\psi_{\smalldiag{2}}} \in V_{\smalldiag{2}}$ and $\ket*{\psi_{\smalldiag{1,1}}} \in V_{\smalldiag{1,1}}$, 
+\begin{equation}\label{eq:formula-3}
+    \int_U U^{\otimes 2} \ketbra*{\psi_{\smalldiag{2}}}{\psi_{\smalldiag{1,1}}} U^{\dagger, \otimes 2} \cdot \dU = 0.
+\end{equation}
+Hence, if we could simply split $\ket{1, i}$ into its symmetric and antisymmetric components, we could use these formulas to evaluate \Cref{eq:want-formula}.
+
+To this end, let us define the vectors
+\begin{align*}
+        \ket{\medtableau{i & i}} \coloneqq \ket{i, i},
+        \qquad
+        \ket{\medtableau{i & j}} \coloneqq \frac{1}{\sqrt{2}}  \ket{i, j} + \frac{1}{\sqrt{2}}  \ket{j, i},
+        ~~\text{and}~~
+        \ket{\medtableau{i \\ j}} \coloneqq \frac{1}{\sqrt{2}}  \ket{i, j} - \frac{1}{\sqrt{2}}  \ket{j, i},
+        \text{ for $i < j$}.
+\end{align*}
+Note that the $\ket{\smalltableau{i & j}}$
+vectors are elements of the symmetric subspace,
+and the $\ket{\smalltableau{i \\ j}}$
+vectors are elements of the antisymmetric subspace.
+In addition, they are orthogonal to each other by inspection, and in fact they actually form an orthonormal basis for all of $(\C^d)^{\otimes 2}$, as we can write the standard basis vectors as linear combinations of these vectors:
+\begin{equation}\label{eq:clebsch-gordan-for-the-zeroeth-time}
+    \ket{i, i} = \ket{\medtableau{i & i}},
+    \qquad
+    \ket{i, j} = \frac{1}{\sqrt{2}} \ket{\medtableau{i & j}} + \frac{1}{\sqrt{2}} \ket{\medtableau{i \\ j}},
+        ~~ \text{and} ~~
+    \ket{j, i} = \frac{1}{\sqrt{2}} \ket{\medtableau{i & j}} - \frac{1}{\sqrt{2}} \ket{\medtableau{i \\ j}}, \text{ for $i < j$}.
+\end{equation}
+From this fact, we can derive several useful consequences.
+\begin{enumerate}
+    \item Because these vectors form an orthonormal basis for all of $(\C^d)^{\otimes 2}$, they also form orthonormal bases for their respective subspaces. Thus, we can conclude that $\dim(V_{\smalldiag{2}}) = d(d+1)/2$ and $\dim(V_{\smalldiag{1,1}}) = d(d-1)/2$.
+    \item Similarly, this means that the symmetric and antisymmetric subspaces together span all of $(\C^d)^{\otimes 2}$. In other words, $(\C^d)^{\otimes 2} = V_{\smalldiag{2}} \oplus V_{\smalldiag{1,1}}$.
+    \item Finally, since these vectors form an orthonormal basis for all of $(\C^d)^{\otimes 2}$, they also form a complete eigenbasis for $\swap$, with eigenvalues $+1$ or $-1$.
+    More succinctly, $\swap = \Pi_{\smalldiag{2}} - \Pi_{\smalldiag{1,1}}$.
+\end{enumerate}
+
+We can now use these vectors to compute our desired expectation. 
+In particular, when $i > 1$,
+\begin{align*}
+     \int_U U^{\otimes 2} \ketbra{1, i} U^{\dagger, \otimes 2} \cdot \dU
+     & = \frac{1}{2} \int_U U^{\otimes 2} \ketbra{\medtableau{1 & i}} U^{\dagger, \otimes 2} \cdot \dU
+        + \frac{1}{2} \int_U U^{\otimes 2} \ketbra{\medtableau{1 \\ i}} U^{\dagger, \otimes 2} \cdot \dU \\
+    & + \frac{1}{2} \int_U U^{\otimes 2} \ketbra{\medtableau{1 & i}}{\medtableau{1 \\ i}} U^{\dagger, \otimes 2} \cdot \dU
+        + \frac{1}{2} \int_U U^{\otimes 2} \ketbra{\medtableau{1 \\ i}}{\medtableau{1 & i}} U^{\dagger, \otimes 2} \cdot \dU.
+\end{align*}
+This we can analyze using our three integration formulas \Cref{eq:formula-1,eq:formula-2,eq:formula-3}, which tell us that for $i > 1$,
+\begin{equation*}
+     \int_U U^{\otimes 2} \ketbra{1, i} U^{\dagger, \otimes 2} \cdot \dU
+     = \frac{1}{2} \cdot \frac{\Pi_{\smalldiag{2}}}{\dim(V_{\smalldiag{2}})} + \frac{1}{2} \cdot \frac{\Pi_{\smalldiag{1,1}}}{\dim(V_{\smalldiag{1,1}})}.
+\end{equation*}
+
+\paragraph{Computing $M_{\mathrm{avg}}$.}
+Using our integration formulas, we can compute $M_{\mathrm{avg}}$ as
+\begin{align*}
+    M_{\mathrm{avg}} &= d \cdot \sum_{i=1}^d \lambda_i^{\uparrow} \cdot \int_U U^{\otimes 2} \ketbra{1, i} U^{\dagger, \otimes 2} \cdot \dU\\
+    &= d \cdot \Big(d \cdot \frac{\Pi_{\smalldiag{2}}}{\dim(V_{\smalldiag{2}})} + (d-1) \cdot (-1) \cdot \Big(\frac{1}{2} \cdot \frac{\Pi_{\smalldiag{2}}}{\dim(V_{\smalldiag{2}})} + \frac{1}{2} \cdot \frac{\Pi_{\smalldiag{1,1}}}{\dim(V_{\smalldiag{1,1}})}\Big)\Big)\\
+    & = \frac{d(d+1)}{2} \cdot \frac{\Pi_{\smalldiag{2}}}{\dim(V_{\smalldiag{2}})}
+    - \frac{d (d-1)}{2} \cdot \frac{\Pi_{\smalldiag{1,1}}}{\dim(V_{\smalldiag{1,1}})} \\
+    &= \Pi_{\smalldiag{2}} - \Pi_{\smalldiag{1,1}} \\
+    &= \swap.
+\end{align*}
+Now that we have computed $M_{\mathrm{avg}}$,
+we can conclude our calculation of $\widehat{\brho}$'s first moment as follows:
+\begin{equation*}
+    \E[\widehat{\brho}]
+    = \tr_1(M_{\mathrm{avg}} \cdot \rho \otimes I)
+    = \tr_1(\swap \cdot \rho \otimes I)
+    = \rho,
+\end{equation*}
+where we have here used the fact that $\tr_1(\swap \cdot A \otimes I) = A$ for any matrix $A \in \C^{d \times d}$.
+This shows that $\widehat{\brho}$ is an unbiased estimator for $\rho$ and therefore completes the proof.
+
+\subsubsection{The two copy case}
+
+\paragraph{Exploiting permutation symmetry.}
+Next, let us illustrate how these ideas generalize to the case where our input is two copies $\rho \otimes \rho$.
+Here, there is a new feature not present in the single copy case, in that the input has ``permutation symmetry'', meaning that it is invariant under swapping the two registers. 
+Mathematically, this can be expressed through the equation
+\begin{equation*}
+\swap\cdot  \rho \otimes \rho \cdot \swap = \rho \otimes \rho.
+\end{equation*}
+One consequence of this is that $\rho \otimes \rho$ commutes with $\swap$, i.e.\ that $\rho \otimes \rho \cdot \swap = \swap \cdot \rho \otimes \rho$, and so $\rho \otimes \rho$ and $\swap$ share a common eigenbasis.
+As we have seen, $\swap$ has two eigenspaces, a $+1$ eigenspace corresponding to the subspace $V_{\smalldiag{2}}$ and a $-1$ eigenspace corresponding to $V_{\smalldiag{1,1}}$, and so $\rho \otimes \rho$'s eigenvectors also split into those that live in $V_{\smalldiag{2}}$ and those that live in $V_{\smalldiag{1,1}}$.
+This means that $\rho \otimes \rho$ can be written as $\rho \otimes \rho = \rho_{\smalldiag{2}} + \rho_{\smalldiag{1,1}}$, where $\rho_{\smalldiag{2}}$ is a subnormalized mixed state entirely supported on $V_{\smalldiag{2}}$ and $\rho_{\smalldiag{1,1}}$ is a subnormalized mixed state entirely supported on $V_{\smalldiag{1,1}}$. 
+
+\paragraph{Inside the symmetric subspace.}
+In the case of two copies of $\rho$, the debiased Keyl's algorithm begins by measuring $\rho \otimes \rho$ with the projective measurement $\{\Pi_{\smalldiag{2}}, \Pi_{\smalldiag{1,1}}\}$. 
+Let us first consider the case when the outcome $\blambda$ is equal to $\blambda = \meddiag{2}$.
+This case occurs with probability $\tr(\Pi_{\smalldiag{2}} \cdot \rho^{\otimes 2}) = \tr(\rho_{\smalldiag{2}})$, and when it occurs the state collapses to $\rho_{\smalldiag{2}}/\tr(\rho_{\smalldiag{2}})$.
+Recalling that $\blambda^{\uparrow} = (d+2, -1, \ldots, -1)$, the debiased Keyl's algorithm will output an estimator $\widehat{\brho}$ with eigenvalues $\blambda^{\uparrow}/2$.
+But what are its eigenvectors?
+To learn these, we must perform a further measurement on the collapsed state $\rho_{\smalldiag{2}}/\tr(\rho_{\smalldiag{2}})$,
+which lies within $V_{\smalldiag{2}}$.
+The debiased Keyl's algorithm uses the POVM
+\begin{equation*}
+    \{\dim(V_{\smalldiag{2}}) \cdot U^{\otimes 2} \ketbra{\medtableau{1 & 1}} U^{\dagger, \otimes 2} \cdot \dU\}.
+\end{equation*}
+This is indeed a measurement on the space $V_{\smalldiag{2}}$, as
+\begin{equation*}
+    \dim(V_{\smalldiag{2}}) \cdot \int_U U^{\otimes 2} \ketbra{\medtableau{1 & 1}} U^{\dagger, \otimes 2} \cdot \dU = \Pi_{\smalldiag{2}}
+\end{equation*}
+due to \Cref{eq:formula-1}. Letting $\bU$ be the result of this measurement, the debiased Keyl's algorithm outputs the estimator
+\begin{equation*}
+    \widehat{\brho} = \sum_{i=1}^d \blambda_i^{\uparrow} \cdot \ketbra{\bu_i}
+    = \frac{(d+2)}{2} \cdot \ketbra{\bu_1} - \frac{1}{2} \cdot \ketbra{\bu_2} - \cdots - \ketbra{\bu_d},
+\end{equation*}
+where $\ket{\bu_i} = \bU \cdot \ket{i}$ for all $1 \leq i \leq d$. As in the single copy case, $\ket{\bu_1}$ should be a rough approximation of the largest eigenvector of $\rho$, or
+should at least have decent overlap with $\rho$'s larger eigenvectors, because the probability density function of $\bU$ is given by
+\begin{align*}
+    \Pr[\bU = U \mid \rho, \meddiag{2}]
+    &= \tr\Big(\Big(\dim(V_{\smalldiag{2}}) \cdot U^{\otimes 2} \ketbra{\medtableau{1 & 1}} U^{\dagger, \otimes 2} \cdot \dU\Big) \cdot \frac{\rho_{\smalldiag{2}}}{\tr(\rho_{\smalldiag{2}})}\Big)\\
+    & = \frac{\dim(V_{\smalldiag{2}})}{\tr(\rho_{\smalldiag{2}})} \cdot \bra{\medtableau{1 & 1}} U^{\dagger, \otimes 2} \rho_{\smalldiag{2}} U^{\otimes 2} \ket{\medtableau{1 & 1}} \cdot \dU\\
+    & = \frac{\dim(V_{\smalldiag{2}})}{\tr(\rho_{\smalldiag{2}})} \cdot \big(\bra{1} U^ {\dagger} \rho U \ket{1}\big)^2 \cdot \dU.
+\end{align*}
+In fact, this PDF scales not just with $\bra{1} U^{\dagger} \rho U \ket{1}$ but with its \emph{square}, meaning that $\ket{\bu_1}$ should be even better concentrated around $\rho$'s highest eigenvectors than it was in the single copy case.
+
+\paragraph{Highest weight vectors.}
+If, instead, the measurement outcome is $\blambda = \smalldiag{1,1}$, then the state collapses to $\rho_{\smalldiag{1,1}}/\mathrm{tr}(\rho_{\smalldiag{1,1}})$. The debiased Keyl's algorithm then performs within the $V_{\smalldiag{1,1}}$  space the POVM
+\begin{equation*}
+    \Big\{\dim(V_{\smalldiag{1,1}}) \cdot U^{\otimes 2} \ketbra{\medtableau{1 \\ 2}} U^{\dagger, \otimes 2} \cdot \dU\Big\},
+\end{equation*}
+which is indeed a measurement due to \Cref{eq:formula-2}.
+As in the single copy case and the $\blambda = \meddiag{2}$ case, this measurement is biased towards $U$'s for which $U \cdot \ket{1}$ and $U \cdot \ket{2}$ have good overlap with $\rho$'s largest eigenvectors.
+In both the one- and two-copy cases, our measurements are chosen fixing a particular vector,
+\begin{equation*}
+    \text{either $\ket{1}$, $\ket{\medtableau{1 & 1}}$, or $\ket{\medtableau{1 \\ 2}},$}
+\end{equation*}
+and considering all possible rotations of this vector by a unitary matrix $U$.
+(Note that one can unify the notation by observing that in the $n = 1$ case, the input space $\C^d$ is also known as the irreducible representation $V_{\smalldiag{1}}$, and within this representation $\ket{1}$ is written as the vector $\ket{\medtableau{1}}$.)
+These vectors are chosen to have the ``most 1's'' possible within their subspace, then the ``most 2's'' possible, and so forth, 
+in order to bias the $U$'s towards $\rho$'s largest eigenvectors, as described above.
+Vectors of this form are known in representation theory as \emph{highest weight vectors};
+as a result, this measurement, which was first introduced by Keyl~\cite{Key06} in his tomography algorithm, is sometimes referred to as the ``rotated highest weight measurement''.
+
+\paragraph{Computing $M_{\mathrm{avg}}$.}
+Computing $M_{\mathrm{avg}}$ in the two copy case splits into two expressions, one for the symmetric subspace and another for the antisymmetric subspace. Writing $\lambda = (2, 0, \ldots, 0)$, the expression for the symmetric subspace is
+\begin{align*}
+    &\int_U (\dim(V_{\smalldiag{2}}) \cdot U^{\otimes 2} \ketbra{\medtableau{1 & 1}} U^{\dagger, \otimes 2} \cdot \dU) \otimes \sum_{i=1}^d \lambda_i^{\uparrow} \cdot U \ketbra{i} U^{\dagger} \\
+    ={}& \dim(V_{\smalldiag{2}}) \cdot \sum_{i=1}^d \lambda_i^{\uparrow} \cdot \int_U   U^{\otimes 3} \ketbra{\medtableau{1 & 1}} \otimes \ketbra{i} U^{\dagger, \otimes 3} \cdot \dU.
+\end{align*}
+Computing this involves computing the integrals
+\begin{equation*}
+\int_U   U^{\otimes 3} \ketbra{\medtableau{1 & 1}} \otimes \ketbra{i} U^{\dagger, \otimes 3} \cdot \dU.
+\end{equation*}
+As in the $n= 1$ case, this not easy to directly compute because $\ket{\medtableau{1 & 1}} \otimes \ket{i}$ is not contained inside an irreducible representation of the unitary group over $(\C^d)^{\otimes 3}$.
+Instead, we must first split this vector into a component for each irreducible representation.
+As it turns out, the irreducible representations of the unitary group on $(\C^d)^{\otimes 3}$ are labeled by Young diagrams $\lambda$ with 3 boxes,
+and in particular
+\begin{equation}\label{eq:clebsch-gordan-for-the-first-time}
+    \ket{\medtableau{1 & 1}} \otimes \ket{1} = \ket{\medtableau{1 & 1 & 1}},
+    \quad
+    \text{and}
+    \quad
+    \ket{\medtableau{1 & 1}} \otimes \ket{i}
+    = \sqrt{\frac{1}{3}}\cdot \ket{\medtableau{1 & 1 & i}}
+    + \sqrt{\frac{2}{3}}\cdot \ket{\medtableau{1 & 1 \\ i}}, \text{ for $i > 1$},
+\end{equation}
+where the vectors in the decomposition are elements of the irreducible representations corresponding to $\meddiag{3}$ and $\ytableausetup{boxsize=0.50em, centertableaux,boxframe=normal} \, \ydiagram{2,1} \, \ytableausetup{boxsize=normal}$, respectively.
+This process, in which we take a vector in an irreducible representation of the unitary group corresponding, tensor on a $\ket{i}$ vector, and then decompose that into vectors which live in separate irreducible representations, is known as a \emph{Clebsch-Gordan transform}, and the coefficients that arise in this process (for example, the coefficients in \Cref{eq:clebsch-gordan-for-the-first-time}, as well as the coefficients in \Cref{eq:clebsch-gordan-for-the-zeroeth-time}) are known as \emph{Clebsch-Gordan coefficients}.
+Computing this integral, and therefore computing $M_{\mathrm{avg}}$, requires being able to understand and manipulate these Clebsch-Gordan coefficients and evaluate large expressions involving them.
+Eventually, we aim to show that $M_{\mathrm{avg}} = \frac{1}{2} \cdot \swap_{1, 3} + \frac{1}{2} \cdot \swap_{2, 3}$.
+If this is true, then 
+\begin{align*}
+    \E[\widehat{\brho}]
+    = \tr_{[2]}(M_{\mathrm{avg}} \cdot \rho \otimes \rho \otimes I)
+    &= \tr_{[2]}\Big(\Big(\frac{1}{2} \cdot \swap_{1, 3} + \frac{1}{2} \cdot \swap_{2, 3}\Big) \cdot \rho \otimes \rho \otimes I\Big) \\
+    &= \frac{1}{2} \cdot \tr_{[2]}( \swap_{1, 3} \cdot \rho \otimes \rho \otimes I) + \frac{1}{2} \cdot \tr_{[2]}(\swap_{2, 3} \cdot \rho \otimes \rho \otimes I) \\
+    &= \frac{1}{2} \cdot \tr_{[1]}( \swap\cdot \rho \otimes I) + \frac{1}{2} \cdot \tr_{[1]}(\swap \cdot \rho \otimes I) \\
+    & = \rho,
+\end{align*}
+proving that $\widehat{\brho}$ is an unbiased estimator for $\rho$. 
+
+\subsubsection{The general copy case}
+
+The case of general $n$ closely resembles the case of $n = 2$ copies. First, our goal is to show that
+\begin{equation}\label{eq:surprise-jucys}
+    M_{\mathrm{avg}} = \frac{1}{n} \cdot (\swap_{1, n+1} + \swap_{2, n+1} + \cdots + \swap_{n, n+1}),
+\end{equation}
+which implies that the debiased Keyl's algorithm is indeed an unbiased estimator.
+(As an aside, we note that the right-hand side of this expression is a well-known element of the group algebra $\C[S_{n+1}]$ called the \emph{Jucys-Murphy element}.)
+Computing $M_{\mathrm{avg}}$ then breaks into a separate sub-expression for each irreducible representation of the unitary group corresponding to a Young diagram $\lambda$ with $n$ boxes. For each such $\lambda$, computing this sub-expression involves taking the highest weight vector $T^{\lambda}$ of $\lambda$ and applying the Clebsch-Gordan transform to vectors of the form $\ket{T^{\lambda}} \otimes \ket{i}$ in order to understand how these vectors decompose into irreducible representations corresponding to Young diagrams with $n+1$ boxes.
+Having done this, proving \Cref{eq:surprise-jucys} then involves deriving exact formulas for certain complicated expressions involving Clebsch-Gordan coefficients, which is made all the more difficult since for general $n$ even individual Clebsch-Gordan coefficients can be quite complicated themselves.
+We also then have to compute the \emph{second} moment of our estimator in order to prove \Cref{thm:var}, and this involves computing a formula for the matrix
+\begin{equation*}
+    M_{\mathrm{avg}}^{(2)} = \sum_{\widehat{\rho}} M_{\widehat{\rho}} \otimes \widehat{\rho} \otimes \widehat{\rho}.
+\end{equation*}
+This is the most technically challenging part of our work, as it involves understanding the effect that two back-to-back Clebsch-Gordan transforms have on a highest weight vector $\ket{T^{\lambda}}$.
+
+
+In recent years, Clebsch-Gordan coefficients and the Clebsch-Gordan transform have become increasingly central to the study of quantum computing and information.
+Perhaps their first appearance in the quantum computing literature dates back to the efficient algorithm for the quantum Schur transform by Bacon, Chuang, and Harrow from 2005~\cite{BCH05},
+but more recently they have been used to compute the dual and mixed Schur transforms~\cite{Ngu24,GBO24}, perform optimal qudit purification~\cite{LFIC24}, efficiently implement port-based teleportation~\cite{GBO24}, take a quantum majority vote~\cite{BLM+23}, and prove lower bounds on the number of queries needed to invert a unitary~\cite{CYZ25}.
+To our knowledge, our work is the first to apply the Clebsch-Gordan transform in the domain of quantum learning theory, though we expect that they will see further use in this domain in the future.
+Our primary technical contribution, then, is to develop a host of new tools for evaluating natural expressions that arise when studying Clebsch-Gordan coefficients,
+and we hope that our tools will find further applications in future works which make use of the Clebsch-Gordan transform. 
+%\jack{For some reason this last sentence seems off to me: maybe a combination of (i) our primary contribution is the estimator itself (though maybe there's a distinction here between a contribution and a technical contribution), which is really cool, vs the CG stuff, which I don't think we understand well (ii) I feel like we haven't really contributed many tools at all (maybe a few -- the dimension results, perhaps) for evaluating these. IMO, we've been able to find our way through a few sums in a way which seems, to me at least, still pretty haphazard.}
+
+\subsection{Open problems}
+
+Our work leaves open a number of interesting follow-up questions, which we list below.
+
+\begin{enumerate}
+    \item\label{item:very-high-prob} \textbf{(Learning with very high probability)} In this work, we have studied algorithms for quantum tomography which succeed with a high constant probability, say 99\%. But what if we want to succeed with probability $1-\delta$, where $\delta >0$ is a parameter which is allowed to vary? As we show in \Cref{sec:amplification} below, an immediate corollary of our results is that $n = O(d^2 / \epsilon^2 \cdot \log(1/\delta))$ copies suffice to estimate a mixed state $\rho \in \C^{d \times d}$ to error $\epsilon$ with success probability $1-\delta$ in both trace and Bures distances. (In fact, in the case of trace distance, this also follows from the work of O'Donnell and Wright~\cite{OW16}.)
+    However, it is natural to conjecture that a stronger bound of
+    \begin{equation*}
+        n = O\Big(\frac{d^2}{\epsilon^2} + \frac{\log(1/\delta)}{\epsilon^2}\Big)
+    \end{equation*}
+    copies should hold for both distance measures. A similar bound is known to hold in the classical setting of learning discrete distributions: in particular, $n = O(d/\epsilon^2 + \log(1/\delta)/\epsilon^2)$ samples are sufficient to learn a distribution $p = (p_1, \ldots, p_d)$ up to error $\epsilon$ with probability $1-\delta$, in both trace and Hellinger distances~\cite{Can20}. We note that a bound of this form, with some additional logarithmic factors, can be derived from \cite[Equation 14]{HHJ+16}, and so the challenge here is to achieve this bound precisely, with no additional logarithms.
+    One natural route for accomplishing this is to study higher moments of our estimator, generalizing \Cref{thm:var} beyond the second moment. 
+    
+    Let us note that this question also appears to be open in the case of tomography algorithms which use independent measurements, even for learning in trace distance. It follows from \cite[Theorem~2]{GKKT20} that $n = O(d^3/\epsilon^2 + d^2 \log(1/\delta)/\epsilon^2)$ copies are sufficient to learn in trace distance with independent measurements (in fact, the uniform POVM tomography algorithm achieves this bound); on the other hand, it appears to follow from the argument of~\cite{CHL+23} that $n = \Omega(d^3/\epsilon^2 + d \log(1/\delta)/\epsilon^2)$ copies are necessary in this setting~\cite{CL24}. We believe that closing this gap, and  determining the bound for Bures distance, is also an interesting open problem.
+    % \jack{It appears to follow? I don't know the paper well, but is there some doubt? IIRC, you asked Jerry Li and Sitan Chen, and they thought that their results would extend to this right?}
+    \item \textbf{(Spectrum estimation)} How many copies do we need to learn a mixed state $\rho$'s eigenvalues $\alpha = (\alpha_1, \ldots, \alpha_d)$? This problem is certainly no harder than full state tomography, which requires learning $\rho$'s eigenvalues \emph{and} eigenvectors,
+    and so $n = O(d^2/\epsilon^2)$ samples, which suffice for tomography, also suffice for spectrum estimation.
+    But can we do better?
+    Or does one first have to learn the eigenvectors in order to then learn the eigenvalues?
+    Currently, the best known spectrum estimation algorithm is the EYD algorithm, and although it is known to only require $n = O(d^2/\epsilon^2)$ copies~\cite{OW16},
+    it is also known to fail at spectrum estimation when $n = o(d^2/\epsilon^2)$~\cite{OW15}.
+    On the flip side, in the classical setting, it is known that $n = O(d/\log(d))$ samples are necessary and sufficient to learn the set of probability values $\{p_1, \ldots, p_d\}$ of a probability distribution $p = (p_1, \ldots, p_d)$~\cite{VV11a,VV17,HJW18} (which is the classical analogue of a mixed state's spectrum), which does outperform the $n = \Omega(d)$ samples needed to learn $p$ itself. 
+    %\angelos{We keep the $\epsilon$ dependence for the quantum problem, but drop it for the classical problem?}
+    
+    Whether we can do better than full state tomography was recently resolved in the setting of algorithms which use unentangled measurements by Pelecanos, Tan, Tang, and Wright~\cite{PTTW25}, who showed that $n = o(d^3)$ samples suffice for spectrum estimation,
+    which beats the $n = \Omega(d^3)$ copies which are required for full state tomography with unentangled measurements~\cite{CHL+23}.
+    Their argument crucially relied on the fact that we have guarantees for full state tomography with unentangled measurements in the ``very high probability'' regime.
+    As a result, we believe that a resolution of \Cref{item:very-high-prob} above is likely to help design improved algorithms for spectrum estimation with entangled measurements.
+
+    \item \textbf{(Other distance measures)} For the first time, our work shows optimal bounds for learning a mixed state in Bures distance, which is a more stringent distance metric than trace distance.
+    There are even more stringent divergences than Bures which are commonly studied in the quantum information literature, namely the quantum relative entropy and the Bures $\chi^2$-divergence. How many copies are needed to learn a state $\rho$ for either of these two divergences?
+    This question was studied by Flammia and O'Donnell~\cite{FO24}, who were motivated by the application of testing whether a bipartite quantum state has zero quantum mutual information.
+    In fact, combining our \Cref{thm:bures-dist-tomography-intro} with their Theorem~2.34 produces a tomography algorithm on rank $r$ states $\rho \in \C^{d \times d}$ which learns in quantum relative distance error $\epsilon$ using only $n = O(rd/\epsilon) \cdot \log(d/\epsilon)$ copies,
+    improving on the bound in their Corollary 1.8 by a factor of $\log(d/\epsilon)$ (see their Page 12 for a computation of their precise bound).
+    But the best lower bound we know for this problem is $n = \Omega(rd/\epsilon)$ (which follows from the Bures distance lower bound of~\cite{Yue23}), 
+    suggesting that $n = O(rd/\epsilon)$ might be the optimal upper bound.
+    
+    \item \textbf{(Efficient algorithms for Keyl's measurement)} 
+    Although the algorithms we consider in this work are sample-efficient, they are not yet known to be computationally efficient.
+    The one exception is when $n = 1$, as it is known that the uniform POVM tomography algorithm still works if one substitutes the Haar random unitary used to specify the measurement basis with a random unitary chosen from a unitary 2-design or 3-design, depending on one's application~\cite{GKKT20,HKP20}.
+    This yields an efficient algorithm, as there are examples of 2-designs and 3-designs, such as Clifford unitaries, which are computationally efficient to sample from.
+    Can Keyl's measurement be made efficient for general $n$?
+    
+
+    \item \textbf{(Optimality of the debiased Keyl's algorithm)} 
+    Is the debiased Keyl's algorithm \emph{the} optimal entangled tomography algorithm?
+    This is of course not a well-defined question,
+    but perhaps one way of making it formal is asking whether the debiased Keyl's algorithm is the minimum variance estimator among all unbiased estimators, where the variance is defined as $\E \Vert \widehat{\brho} - \rho \Vert_2^2$.
+    We show in \Cref{lem:og-estimator-has-min-variance} below that the answer is yes, at least for a large family of estimators based on Keyl's measurement, but this doesn't rule out an even better unbiased estimator which uses a different measurement. 
+    A good starting point for proving this, if it is indeed true, is the $n = 1$ case and the general $n$ pure state case.
+    %\jack{Could also use Keyl's measurement, but do something other than our construction? I think we only know that legal estimators are the unique unbiased estimators among linear transformations applied to the spectrum}
+    
+    \item \textbf{(Simpler proofs of our bounds)} 
+    Can our proofs be made simpler?
+    As we mention in \Cref{sec:single-copy-overview}, there is a substantially simpler proof than the one we use that the debiased Keyl's algorithm is unbiased in the $n = 1$ case;
+    could this proof be generalized to larger $n$?
+    More broadly, is there a more conceptual reason why our algorithm gives an unbiased estimator, beyond just what we learn from working out the Clebsch-Gordan coefficients? 
+    Possibly even one that doesn't involve representation theory?
+    There have been several instances in quantum learning in which results which were first derived using heavy representation theory were then given new proofs which are substantially cleaner and more conceptual (e.g.\ the new proof of the mixedness testing upper bound from O'Donnell and Wright~\cite{OW15} due to Badescu, O'Donnell, and Wright~\cite{BOW19}, and the new proof of the mixedness testing \emph{lower} bound from~\cite{OW15} due to O'Donnell and Wadhwa~\cite{OW25}). It would be interesting if the same could be done here.
+\end{enumerate}
+
+\subsection{Paper organization}
+
+This paper is organized into five parts.
+\begin{itemize}
+\item[$\circ$] \Cref{part:intro} contains this introduction, as well as preliminaries and a full description of the debiased Keyl's algorithm.  The preliminaries contain general background material on quantum learning theory, as well as an overview of all the representation theory needed to state the debiased Keyl's algorithm.
+\item[$\circ$] \Cref{part:applications} contains all five of our applications. This part uses \Cref{thm:unbiased,thm:var}, our main results concerning the first and second moments of the debiased Keyl's algorithm, as a black box.
+With the exception of the tomography with limited entanglement application, which relies on some lemmas from the trace distance tomography section, the applications are meant to be self-contained and readable in any order.
+\item[$\circ$] \Cref{part:cg} contains an introduction to the Clebsch-Gordan transform and the Clebsch-Gordan coefficients.
+\item[$\circ$]  \Cref{part:moments} uses the Clebsch-Gordan technology developed in the previous part to prove \Cref{thm:unbiased,thm:var}, our first and second moment bounds.
+%\jack{We also develop some of our technology in this part too} 
+\item[$\circ$] \Cref{part:appendix} is an appendix which contains a technical result that we make use of in our first and second moment proofs. Informally, it shows that the algorithm for the Schur transform due to Bacon, Chuang, and Harrow~\cite{BCH05} also happens to compute a specific choice of basis for the irreducible representations of the symmetric group known as \emph{Young's orthogonal basis}. Previously, it was known only that it computes a \emph{Young-Yamanouchi basis}, a more general class of bases of which Young's orthogonal basis is a specific and especially convenient example. 
+\end{itemize}
+
+\paragraph{Acknowledgments.}
+A.P.\ is supported by DARPA under Agreement No. HR00112020023. J.S.\ and J.W.\ are supported by the NSF CAREER award CCF-233971.

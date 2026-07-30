@@ -1,0 +1,815 @@
+\documentclass{article}
+
+\usepackage[preprint]{neurips_2026}                 
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{physics}
+\usepackage{booktabs}
+\usepackage{amsfonts}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{nicefrac}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{bm}
+\usepackage{bbm}
+\usepackage{enumitem}
+\usepackage[ruled,vlined,linesnumbered]{algorithm2e}
+\usepackage{amssymb}
+\usepackage{float}
+\usepackage{makecell}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{fact}[theorem]{Fact}
+\newtheorem{problem}[theorem]{Problem}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\supp}{supp}
+\DeclareMathOperator{\sign}{sign}
+\DeclareMathOperator{\ad}{ad}
+\DeclareMathOperator{\HS}{HS}
+\DeclareMathOperator{\TV}{TV}
+\DeclareMathOperator{\Var}{Var}
+\newcommand{\F}{\mathbb{F}_2}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\wt}{\widetilde}
+\newcommand{\wh}{\widehat}
+\newcommand{\cU}{\mathcal{U}}
+\newcommand{\cV}{\mathcal{V}}
+\newcommand{\cK}{\mathcal{K}}
+\newcommand{\cS}{\mathcal{S}}
+\newcommand{\cA}{\mathcal{A}}
+\newcommand{\Prob}{\mathbb{P}}
+\renewcommand{\epsilon}{\varepsilon}
+
+\SetKwInput{KwIn}{Input}
+\SetKwInput{KwOut}{Output}
+\DontPrintSemicolon
+
+\title{Optimal Ansatz-free Hamiltonian Learning In Situ}
+
+\author{
+  Taiqi Zhou\thanks{Department of Information Engineering, The Chinese University of Hong Kong. Email: \href{mailto:1155242363@link.cuhk.edu.hk}{1155242363@link.cuhk.edu.hk}}\\
+  \And
+  Weiyuan Gong\thanks{Corresponding author. John A. Paulson School of Engineering and Applied Sciences, Harvard University. Email:\href{mailto:wgong@g.harvard.edu}{wgong@g.harvard.edu}. A part of this work was conducted while visiting California Institute of Technology.}\\
+}
+
+\begin{document}
+\maketitle
+
+%=============================================================================
+% ABSTRACT
+%=============================================================================
+\begin{abstract}
+Characterizing the features of a Hamiltonian that governs a quantum system serves as a fundamental subroutine of quantum device calibration, signal sensing, and error correction. 
+Recent works have proposed protocols achieving the optimal Heisenberg-limited scaling learning ansatz-free Hamiltonians from their real-time evolutions without fully specifying interaction structures.
+However, these protocols rely on both deep circuits with interleaving probes and control, and extremely short time resolution, making them difficult to implement on near- and intermediate-term in situ quantum experiments.
+In this work, we propose a computationally efficient, \emph{control-free}, and \emph{ancilla-free} algorithm that uses only \emph{Pauli product state preparation and measurement}, and learns an ansatz-free Hamiltonian $H$ with $\norm{H}\leq\Lambda$ in total evolution time of $\Theta\left(\tfrac{\Lambda}{\epsilon^2}\log\left(\tfrac{\Lambda}{\epsilon}\right)\right)$.
+The evolution time cost of our algorithm is \emph{optimal} for any control-free protocols as we further prove a lower bound of $\Omega\left(\tfrac{\Lambda}{\epsilon^2}\log\left(\tfrac{\Lambda}{\epsilon}\right)\right)$.
+Technically, our method introduces a randomized-sampling framework that combines band-limited kernel-based time sampling with a displacement sieve for Hamiltonian structure learning.
+The characteristic probe time resolution depends only on $\Lambda$ instead of $\varepsilon$, which makes our protocol especially appealing in the high-precision regime for sensing and calibration applications. 
+We also analyze the robustness of the algorithm against state-preparation-and-measurement (SPAM) errors, where we show that, by calibrating preparation and measurement errors, the algorithm maintains the same asymptotic total evolution time in the presence of SPAM noise when the Hamiltonian is local.
+Our results demonstrate the fundamental cost of experimentally friendly Hamiltonian learning and provide a practical route to rigorous in situ characterization of near-term quantum platforms.
+\end{abstract}
+
+%=============================================================================
+\section{Introduction}\label{sec:intro}
+Understanding the interactions governing a quantum system is a central task in quantum information science. 
+As programmable analog simulators, NISQ devices, and early fault-tolerant quantum processors continue to mature, the need for rigorous and scalable characterization protocols has become increasingly urgent for validating engineered quantum dynamics and for practical tasks such as calibration, sensing, verification, error mitigation, and error correction~\cite{eisert2020quantum,carrasco2021theoretical}. 
+In closed systems, interactions of quantum systems are encoded by the Hamiltonians.
+A standard key subroutine for characterization is Hamiltonian learning, which infers the underlying $H$ from accessible data. 
+At a high level, one may access $H$ either through equilibrium information~\cite{anshu2021sample,haah2022optimal,bakshi2024learning,gu2024practical,qi2019determining,li2020hamiltonian,evans2019scalable,chen2025quantum,chen2025learning}, or through real-time evolutions $e^{-iHt}$. 
+The latter viewpoint, which is also the access model we focus on in this work, is especially appealing for in situ characterization.
+Hamiltonian learning from time-evolution is deeply connected to quantum metrology and sensing \cite{giovannetti2006quantum,giovannetti2011advances,degen2017quantum}, which aims to detect tiny local signal perturbations to the Hamiltonian.
+The early works then extend the sensing problem to a global parameter estimation task, focusing on highly structured models with heuristic guarantees, sub-optimal costs, and experimentally motivated protocols~\cite{granade2012robust,wiebe2014hamiltonian,wang2015hamiltonian,holzapfel2015scalable,che2021learning,kokail2021entanglement,wilde2022scalably,hangleiter2024robustly,guo2025hamiltonian}.
+
+For Hamiltonians with \emph{known} and \emph{structured} interaction families, Huang et al.~\cite{huang2023learning} proposed a protocol with total evolution time achieving the optimal Heisenberg-limited scaling.
+Several similar Heisenberg-limited scaling algorithms are also obtained for local Hamiltonians with unknown supports~\cite{ma2024learning,bakshi2024structure}, interacting bosons and fermionic systems~\cite{li2024heisenberg,ni2024quantum,mirani2024learning}, other structured many-body systems~\cite{yu2023robust,stilck2024efficient,francca2025learning}, and testing structured Hamiltonians ~\cite{kallaugher2025hamiltonian,bluhm2026certifying,gao2026quantum,arunachalam2025testing,bluhm2026hamiltonian,sinha2025improved}. 
+
+However, in the \emph{ansatz-free} setting, the interaction structure is not specified. 
+The Hamiltonian may be a sparse but arbitrary linear combination of potentially nonlocal Pauli strings. 
+In this setting, Zhao~\cite{zhao2025learning} obtained nearly Heisenberg-limited scaling assuming queries to reversal time evolutions, ancillary qubits, and deep circuits with interleaving queries to time evolutions and unitary control gates.
+Later, Hu et al~\cite{hu2025ansatz} proposed a protocol achieving Heisenberg-limited scaling of total evolution time without ancillary qubits and reversal time evolutions.
+More recently, for ansatz-free Hamiltonian supported by $M$ potentially nonlocal Pauli strings, Refs.~\cite{sinha2025improved,abbas2025nearly} obtained the state-of-the-art total evolution time of $\widetilde{O}(M/\epsilon)$.
+However, reliance on ingredients such as ancillary entanglements, interleaved quantum controls during time evolutions, engineered inverse dynamics, and extremely short resolved evolution times makes these protocols difficult to realize in realistic \emph{in situ} settings.
+On near-term quantum hardware, especially analog hardware, one may not be able to pause the native dynamics and insert coherent control.
+Ancillary entanglement can also introduce substantial experimental and calibration overhead. 
+In sensing and calibration with high precision requirements, the short resolved evolution times proportional to the accuracy demand are also experimentally infeasible.
+This raises the question of whether one can retain strong evolution time (sample) guarantees in a \emph{control-free and ancilla-free} setting.
+From the lower bound perspective, quantum controls can fundamentally change the complexity of Hamiltonian learning: with control, one can reach Heisenberg-limited scaling, whereas without control, broad classes of many-body Hamiltonians are only learnable at the standard quantum limit (SQL) of $\Omega(1/\epsilon^2)$~\cite{dutkiewicz2024advantage,chen2025lower}.
+Yet before this work, the best-known ansatz-free Hamiltonian learning protocols in the control-free setting require an $O(1/\epsilon^4)$ evolution time scaling without ancilla qubits or $O(1/\epsilon^3)$ with ancilla qubits~\cite{zhao2025learning,ivashkov2026ansatz,caro2024learning,yu2023robust,arunachalam2025testing}, leaving a substantial gap between lower and upper bounds.
+This motivates the main question of the present work:
+\vspace{-0.5em}
+\begin{quote}
+\centering
+\emph{\mbox{Can we achieve SQL in learning ansatz-free Hamiltonian without control or ancilla?}}
+\end{quote}
+In this work, we answer this question essentially affirmatively.
+We show that arbitrary Hamiltonians $H$ with bounded operator norm can be learned using \emph{control-free and ancilla-free} protocols achieving an SQL scaling total evolution time cost.
+\begin{theorem}[Informal, see Theorem~\ref{thm:main}]\label{thm:upper_informal}
+Let $H=\sum_{u}\lambda_u P_u$ be an unknown Hamiltonian on $n$ qubits with $\norm{H}\leq \Lambda$. 
+There is a computationally efficient algorithm that estimates every coefficient $\{\lambda_u\}$ up to $\epsilon$ with high probability using total evolution time
+\begin{align}
+O\left(\frac{\Lambda}{\epsilon^2}\log\frac{\Lambda}{\epsilon}\right).
+\end{align}
+\end{theorem}
+\noindent A key feature of our result is that the protocol achieving this bound is not only control-free and ancilla-free, but also uses only \emph{Pauli product state preparation measurement}. 
+Moreover, the average probe time remains $O(1/\Lambda)$ and is independent of $\epsilon$. 
+This feature is particularly appealing for sensing and calibration applications, where extremely short-time resolution is often a major practical bottleneck.
+As a result, our protocol is substantially closer to the capabilities of near- and intermediate-term in situ experiments.
+
+The main idea behind the $1/\epsilon^2$ scaling is a two-stage procedure. 
+First, we use product Pauli-basis experiments to find where the large Hamiltonian terms could be. 
+In each experiment, we prepare a random product eigenstate in a Pauli basis, let the system evolve for a random time, and measure in the same basis. 
+We only keep the bitwise difference between the prepared string and the measured string. 
+We call this bit-flip pattern a displacement. 
+Several Pauli terms may create the same displacement, and the mass of a displacement means the sum of the squared coefficients of all terms that can create that same pattern. 
+For example, a Hamiltonian coefficient of size $\epsilon$ contributes mass $\epsilon^2$. 
+Naively estimating every possible $\epsilon^2$-size mass directly would require about $1/\epsilon^4$ samples. 
+Our protocol avoids this by choosing the evolution time from a band-limited second-order derivative sampling rule, based on the norm bound $\|H\|\le\Lambda$ and a heavy sampling scheme within the band~\cite{whittaker1915functions,kotelnikov1933transmission,shannon1949communication,butzer2012shannon}. 
+With the choice of evolution time, heavy displacements are sampled directly: any displacement with mass at least $\epsilon^2$ appears with probability $\Omega(\epsilon^2/\Lambda^2)$. 
+Hence, $O(\Lambda^2/\epsilon^2)$ shots find all heavy displacements. 
+Since the average shot duration is $O(1/\Lambda)$, this step requires $O(\Lambda/\epsilon^2)$ total evolution time.
+
+After these bit-flip patterns are found in two complementary Pauli bases, we combine them into a candidate list of Pauli strings by a direct product. 
+The second stage estimates the signed coefficients only on this candidate list. 
+Each shot in this stage produces a pair of complete input and output sign strings given the choice of input and output Pauli bases. 
+The same recorded strings can be reused by classical postprocessing to compute a parity estimate for every candidate that the sampled basis can see. 
+A fixed nonzero Pauli label is seen with probability at least $1/3$, so a simple reweighting gives an unbiased estimate. 
+Thus, one dataset estimates all candidates together, and the simultaneous guarantee costs only logarithmically in the candidate-list size. 
+This parallelization does not rely on locality or bounded-degree commuting measurement groups as the previous work~\cite{francca2025learning,evans2019scalable,bakshi2024structure}.
+
+
+We compare our algorithm with the previous results as in the following Table~\ref{tab:results}.
+\begin{table}[htbp]\label{tab:results}
+\centering
+\resizebox{1.0\columnwidth}{!}{
+\begin{tabular}{lcccc}
+\toprule
+Reference & Hamiltonian structure & Control & Ancilla & Total evolution time \\
+\midrule
+Huang et al.~\cite{huang2023learning} & Local \& Known structure  & Discrete & No & $O(1/\epsilon)$ \\
+Bakshi et al.~\cite{bakshi2024structure} & Local \& Bounded-interaction & Discrete & No & $O(\log n/\epsilon)$ \\
+Zhao~\cite{zhao2025learning} & Ansatz-free & Continuous / Discrete & Yes & $\widetilde O(M/\epsilon)$ / $\widetilde O(\Lambda^3/\epsilon^4)$ \\
+Hu et al.~\cite{hu2025ansatz} & Ansatz-free & Discrete & Yes / No & $\widetilde O(M^2/\epsilon)$ / $\widetilde O(M^3/\epsilon)$ \\
+\makecell[l]{Sinha and Tong~\cite{sinha2025improved}, \\Abbas et al~\cite{abbas2025nearly}} & Ansatz-free & Discrete & Yes & $\widetilde O(M/\epsilon)$ \\
+Arunachalam et al~\cite{hu2025ansatz} & Ansatz-free & No & Yes & $\widetilde O(\Lambda^2/\epsilon^3)$ \\
+\textbf{This work} & Ansatz-free & No & No & $\widetilde{\Theta}(\Lambda/\epsilon^2)$ \\
+\bottomrule
+\end{tabular}}
+\vspace{0.2em}
+\caption{Comparison with representative prior works on learning $n$-qubit Hamiltonians from time evolutions. For ansatz-free Hamiltonians, there are two settings which use $M$ to denote the sparsity in the Pauli basis and $\Lambda$ to denote the operator norm.}
+\vspace{-0.8em}
+\end{table}
+
+\vspace{-1em}
+We also prove that this performance is optimal for the control-free setting.
+\begin{theorem}[Informal, see Theorems~\ref{thm:unified-log}]
+Given accuracy demand $\epsilon$ and norm bound $\Lambda$ satisfying $\Lambda^2/\epsilon^2\leq O(n)$, there exists a family of Hamiltonians of bounded norm $\Lambda$ for which any control-free protocol learning requires a total evolution time of at least
+\begin{align}
+\Omega\left(\frac{\Lambda}{\epsilon^2}\log\frac{\Lambda}{\epsilon}\right).
+\end{align}
+\end{theorem}
+Our result clarifies the relation between Hamiltonian learning and quantum metrology. 
+In quantum metrology, one typically detects perturbations on parameters of a Hamiltonian with a known structure. 
+In our setting, by contrast, the support of the Hamiltonian is unknown and may lie among exponentially many Pauli strings. 
+Our results show that this seemingly harder \emph{structure-learning} task can be carried out at essentially the same total-time scale with only a logarithmic overhead that our lower bound shows is unavoidable.
+
+Our design also makes the protocol robust to state-preparation-and-measurement (SPAM) errors. 
+Previous research already shows that preparation and measurement errors can be treated as perturbations of the sampling probabilities and of the coefficient-estimation signals~\cite{hu2025ansatz}. 
+In our setting, the argument is cleaner because there are no coherent controls, no ancillary Bell measurements, and no inverse dynamics. 
+Assuming the state preparation and measurement noise are local depolarization channels of constant rate, which is a standard assumption in the previous work~\cite{ivashkov2026ansatz}, our algorithm, after calibration, maintains the same total evolution time as Theorem~\ref{thm:upper_informal} when the underlying Hamiltonian is local, i.e., supported on Pauli observables of weight at most some constant.
+\begin{theorem}[Informal, see Theorem~\ref{thm:spam_robust_main}]
+Assume that the preparation and measurement errors are calibrated local depolarizing channels with constant reliability, and that the calibrated error in the recorded same-basis displacement labels is below the signal scale.
+If the Hamiltonian is local, i.e., supported on Pauli observables of at most constant weight, then a calibrated version of the algorithm in Theorem~\ref{thm:upper_informal} recovers the Hamiltonian up to $\epsilon$ with total evolution time remaining $\tilde{O}(\Lambda/\epsilon^2)$.
+\end{theorem}
+
+
+%=============================================================================
+\section{Preliminaries}\label{sec:prelim}
+
+In this section, we provide the background concepts and results required throughout this paper.
+We use $\norm{A}$ and $\norm{A}_{\HS}$ to represent the operator norm and Hilbert-Schmidt (Frobenius) norm of matrix $A$.
+For a function $f(x)$ defined on $x\in\mathbb{R}$, we use $\norm{f(x)}_1=\int_{\mathbb{R}}\abs{f}dx$ to represent the $L^1$ norm of the function.
+We use standard big-O notations $(O,\Theta,\Omega)$, and use $\tilde{O}$ and $\tilde{\Theta}$ to hide the poly-logarithmic dependence in big-O notations.
+
+%=============================================================================
+
+\subsection{Pauli observables}
+We start with some standard concepts in quantum information. 
+A general $n$-qubit quantum state can be represented as a positive semi-definite matrix $\rho\in\mathbb{C}^{d\times d}$ of $d=2^n$ dimensions with $\Tr(\rho)=1$.
+When the state has rank-$1$ and thus $\Tr(\rho^2)=1$, it is known as a pure state and is denoted as $\ket{\psi}$, $\ket{\phi}$, or $\ket{\varphi}$ throughout this paper.
+We denote the $n$-qubit Hilbert space as $\mathcal{H}^d$ with $d=2^n$, and denote the $n$-qubit identity by $I_n$, omitting the subscript when it is clear from the context.
+
+We define $\mathcal{P}_n=\{I,X,Y,Z\}^{\otimes n}$ to be the set of Pauli observables (strings), where
+\begin{align}
+I=\begin{pmatrix}
+1 & 0 \\ 0 & 1
+\end{pmatrix},\quad
+X=\begin{pmatrix}
+0 & 1 \\ 1 & 0
+\end{pmatrix},\quad
+Y=\begin{pmatrix}
+0 & -i \\ i & 0
+\end{pmatrix},\quad
+Z=\begin{pmatrix}
+1 & 0 \\ 0 & -1
+\end{pmatrix}.
+\end{align}
+are single-qubit Pauli operators which represent transformations on a single qubit.
+For any two Pauli strings $P,Q\in\mathcal{P}_n$, we have either $P$ and $Q$ commute, i.e. $[P,Q]=PQ-QP=0$, or $P$ and $Q$ anti-commute, i.e. $\{P,Q\}=PQ+QP=0$
+
+Due to the relationship $Y = iXZ$, each Pauli operator on a single qubit can be also represented by a two-dimensional vector. 
+This vector contains the parts representing the action of the $X$ and the part representing the action of the $Z$. 
+Generally, for an $n$-qubit Pauli string, we have a binary vector in $V=\F^{2n}=\F^n\times\F^n$ as $u=(x\mid z)$ for $x,z\in\F^n$.
+We call $V$ the symplectic space and $u$ the symplectic vector, and it can be used as the label of any Pauli string. 
+To each label $u=(x\mid z)\in V$, we associate the canonical Hermitian Pauli string $P_u$ with $P_u^\dagger=P_u$ and $P_u^2=I$. 
+The interactions between Pauli operators $P_u$ and $P_v$ with $u=(x\mid z)$ and $v=(x'\mid z')$ can also be represented in symplectic form. 
+We define $\omega(u,v)\coloneqq x\cdot z'+z\cdot x'\in\F$ and the Walsh character
+$\chi_u(v)\coloneqq(-1)^{\omega(u,v)}$, and one can verify that
+\begin{align}
+P_uP_v=\chi_u(v)P_vP_u,\qquad
+2^{-2n}\sum_{v\in V}\chi_u(v)\chi_{u'}(v)=\mathbbm{1}[u=u'].
+\end{align}
+
+%-----------------------------------------------------------------------------
+
+\subsection{Hamiltonians of interacting systems}
+
+We now introduce the concept of Hamiltonian, which encodes the interaction forces between quantum particles in a physical system.
+A Hamiltonian is a Hermitian operator $H\in\mathcal{H}^d$ with $H^\dagger=H$, with its time evolution described as $e^{-iHt}$.
+Physically, it determines how the wave function of a quantum system evolves over time via the Schr\"{o}dinger equation $i\frac{\partial}{\partial t}|\psi(t)\rangle = \hat{H}|\psi(t)\rangle$, where $H$ is Hamiltonian and $|\psi(t)\rangle$ is the state of the quantum system at time $t$.
+When the system energy is conserved, the above equation has a solution $|\psi(t)\rangle  = e^{-{iHt}}|\psi(0)\rangle$.
+Given a Hamiltonian, we assume it has eigenvalues $\{E_j\}_j$ and corresponding eigenstates $\{\ket{e_j}\}_j$ with $H|e_j\rangle=E_j|e_j\rangle$.
+When the Hamiltonian $H$ has bounded operator norm $\norm{H}\leq\Lambda$, we also have $\abs{E_j}\leq\Lambda$.
+Besides the above spectral decomposition of Hamiltonians according to their eigenstates and eigenvalues, Hamiltonians can also be decomposed in the operator space. 
+A common set of complete orthogonal bases is the Pauli operator $\mathcal{P}^{\otimes n}$, and any Hermitian operator (thus Hamiltonian) can be decomposed into the Pauli basis. 
+A Hamiltonian is said to be $M$-sparse if the Hamiltonian can be written as $H=\sum_{u\in S}\lambda_u P_u$ with $\abs{S}\leq M$.
+In the extreme case when $M=4^n$, the set of $4^n$-sparse Hamiltonian covers all Hamiltonians.
+Based on the terminology above, we can clearly define our learning objectives. 
+\begin{problem}[Hamiltonian Learning]\label{prob:sparse_ham_recover}
+Let $H$ be a $M$-sparse Hamiltonian with $\norm{H}\leq\Lambda$ such that $H=\sum_{u\in S}\lambda_u P_u$, where $\lambda_u\in\mathbb{R}$ denotes the interaction strength for corresponding Pauli string $P_u$, and $S \subset V$ denotes the unknown support with $\abs{S}\leq M$.
+Suppose we are given oracle access to the time-
+evolution unitary $U(t)=e^{-iHt}$, our goal is to output an estimate $\wh{H}=\sum_{u\in \wh{S}}\wh{\lambda}_u P_u$ such that $|\wh{\lambda}_u-\lambda_u|\leq \epsilon$ for any $u\in V\setminus\{0\}$.
+\end{problem}
+Note that if $H=cI+H_0$ for some constant $c$, then $e^{-iHt}=e^{-ict}e^{-iH_0t}$ differs from $e^{-iH_0t}$ only by a global phase and is therefore invisible. 
+So we do not consider learning terms that are entirely composed of identities.
+Given an accuracy demand $\epsilon > 0$, to solve Problem~\ref{prob:sparse_ham_recover}, we only need to recover the coefficient in $\epsilon$-support $S_\epsilon\coloneqq\{u\in V\setminus\{0\}:|\lambda_u|\ge\epsilon\}$ up to $\epsilon$, and output $\wh{\lambda}_u=0$ for all other $u\in V\setminus S_\epsilon$. 
+
+%-----------------------------------------------------------------------------
+\subsection{The access models}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\linewidth]{control_free_protocol.pdf}
+\caption{(a) Control-free ancilla-free Hamiltonian learning protocols considered in this work. (b) The general Hamiltonian learning settings with ancillary qubits (grey qubits) and quantum control.}
+\label{fig:control_free_protocol}
+\end{figure}
+
+In this section, we consider how we get access to the Hamiltonian and how we perform experiments to learn the Hamiltonian. 
+The most general Hamiltonian learning protocols can be described by Figure~\ref{fig:control_free_protocol} (b).
+In each experiment, the learner can prepare an input state on all working qubits (black qubits) and ancillary qubits (grey qubits), queries the Hamiltonian $m$ times with evolution time $t_1,...,t_m$ on the $n$ working qubits interleaved with $m-1$ unitary control $U_1,...,U_{m-1}$ between each two evolution time queries on all qubits, and make the final measurement on all qubits.
+However, while hardware-aware controls provide useful algorithmic flexibility on near-term devices~\cite{cheng2025epoc,liang2024napa}, allowing arbitrary interleaved controls and ancillary qubits in a Hamiltonian-learning access model imposes stronger experimental assumptions.
+In this paper, we therefore consider protocols without ancillary qubits and quantum control (as shown in Figure~\ref{fig:control_free_protocol} (a)). 
+Moreover, we assume that the input state and measurement are restricted to a product state and a product measurement.
+Quantitatively, a single experimental can be described as follows. 
+\begin{definition}[Control-free, ancilla-free, and product IO access model]\label{def:access_model}
+We consider learning an unknown Hamiltonian $H$ with a series of experiments described as follows:
+In each experiment (shot), the learner can only
+\begin{enumerate} 
+\item prepare an arbitrary product state, 
+\item perform an evolution $U(t)=e^{-iHt}$ for some chosen duration  $t\ge 0$,
+\item and perform a single-qubit measurement.
+\end{enumerate}
+The learner can then collect all the measurement outcomes and reconstruct the coefficient of the Hamiltonian via classical postprocessing of complexity polynomial in $n$ and $1/\epsilon$.
+\end{definition}
+We remark that our protocol only require Pauli product input states and Pauli product measurement, which is an even more restricted setting than Definition~\ref{def:access_model}.
+The cost of a protocol in this model is measured by the total evolution time $T_{\mathrm{tot}}\coloneqq \sum_{\text{all shots}} t_{\text{shot}}$ over all shots (experiments).
+
+%-----------------------------------------------------------------------------
+\subsection{Same-Pauli and Cross-Pauli measurements}\label{ssec:sectors}
+Suppose $P$ and $Q$ are two Pauli strings. 
+We use the Heisenberg notation to describe the time evolution of a Pauli string $P$ as $P(t)\coloneqq e^{iHt}Pe^{-iHt}$.
+Given different choices of Pauli bases for the initial state and the final measurements, we classify the access model in Definition~\ref{def:access_model} into two types. 
+The first type is referred to as the same-Pauli measurement, where the system is prepared under a Pauli string $P$ and read out under the same Pauli basis. 
+The corresponding statistical signal can be represented by the auto-correlation function:
+\begin{align}\label{eq:auto-correlation}
+C_P(t) \coloneqq 2^{-n} \Tr(P(t)P) = 2^{-n} \Tr(e^{iHt}P e^{-iHt}P)
+\end{align}
+The first-order derivative of $C_P(t)$ at $t=0$ is proportional to $\Tr([H,P]P)$, which is always zero for any Pauli string $P$. 
+Its second-order derivative is proportional to $\Tr([H,[H,P]]P)$, indicating that the initial evolution of the system is entirely driven by terms that anti-commute with $P$. 
+Since the first order derivative is zero, we can only read the coefficients $\lambda_u^2$ corresponding to the quadratic terms $t^2$, resulting in sign-free signals. 
+Therefore, we use same-Pauli measurements only to recover $\wh{S}_\epsilon$.
+
+Another type is called the cross-Pauli measurement, where the system is prepared under one Pauli string $P$ but read out under a different Pauli basis $Q$. 
+The corresponding signals are characterized by cross-correlation functions
+\begin{equation}\label{eq:cross-correlation}
+F_{P,Q}(t) \coloneqq 2^{-n} \Tr(P(t)Q) = 2^{-n} \Tr(e^{iHt}P e^{-iHt}Q).
+\end{equation}
+Here, the first-order derivative at $t=0$ is proportional to $\Tr([H,P]Q)$, which is non-zero. 
+This indicates that the signal changes linearly with time $t$ at $t=0$, thus preserving the sign of $\lambda_u$. 
+Therefore, cross-measurements can be used to estimate precise individual parameters after we have characterized $\wh{S}_\epsilon$.
+
+\subsection{The trace identity}\label{ssec:trace}
+We will need the following result to connect product-state experiments with the trace functions.
+\begin{proposition}[Trace rule]\label{prop:trace-main}
+Given Pauli strings $P,Q$, sample uniformly from an eigenbasis $\{|\psi\rangle\}$ of $Q$, let $q\in\{\pm1\}$ be the eigenvalue of the prepared state, evolve by $e^{-iHt}$, and measure $P$ with outcome $m\in\{\pm1\}$. Then, we have
+\begin{align}
+\E[qm]=2^{-n}\Tr(P(t)Q).
+\end{align}
+\end{proposition}
+This rule will be used for both same-Pauli and cross-Pauli measurements.
+%=============================================================================
+\section{Sampling subroutines}\label{sec:tricks}
+%=============================================================================
+This section provides several sampling subroutines as essential building blocks of our algorithm. 
+To begin with, we decompose the Hamiltonian learning task into several subproblems.
+The first subproblem is how to design experiments with measurement results corresponding to the short-time derivatives of correlation functions. 
+As the Hamiltonian has a bounded operator norm $\Lambda$, these can be addressed by constructing a kernel (see Section~\ref{ssec:time-sample} for details). 
+The second subproblem is how to choose the input states and measurement bases to utilize the information revealed by same-Pauli measurements and cross-Pauli measurements. 
+To this end, we first use same-Pauli measurements to determine the support in the structure learning stage (see Section~\ref{ssec:displacement}), and then use cross-Pauli measurements to accurately estimate the coefficients in the coefficient learning stage (see Section~\ref{ssec:parity-sample} for details). 
+Concretely, when we represent Pauli strings in symplectic forms, same-Pauli measurements recover a candidate set of size independent of $n$ that contains the $\epsilon$-support of the Hamiltonian. 
+Cross-Pauli measurements with randomly selected local Pauli bases recover all coefficients in the $\epsilon$-support set by designing the parity variable and applying weight corrections. We also state the two subroutines in the form of pseudocode.
+
+%-----------------------------------------------------------------------------
+\subsection{Random time sampling}\label{ssec:time-sample}
+We now show how to obtain an unbiased estimation of the derivatives of the correlation function with a finite number of samples by constructing kernels. 
+Consider same-Pauli measurements first, and the cross-Pauli measurement case can be addressed by a similar method. 
+First, we diagonalize the Hamiltonian as $H|e_j\rangle=E_j|e_j\rangle$ with $|E_j|\le\Lambda$.
+We have $\langle e_j|P(t)|e_k\rangle=e^{i(E_j-E_k)t}\langle e_j|P|e_k\rangle$, and thus $C_P(t)=2^{-n}\sum_{j,k}|\langle e_j|P|e_k\rangle|^2e^{i(E_j-E_k)t}$.
+This indicates that $C_P(t)$ has a Fourier support of $[-2\Lambda,2\Lambda]$, which is band-limited. 
+One can construct a kernel to recover derivatives of $C_P(t)$ at zero as a weighted average of values at finite times. 
+In particular, as we can rewrite $C_P(t)=\int_{-2\Lambda}^{2\Lambda}\cos(\omega t)d\mu(\omega)$ as an integral within the band limitation for some probability measure $\mu$.  
+Differentiating under the integral, we derive that
+\begin{align}
+C_P''(0)=-\int_{-2\Lambda}^{2\Lambda}\omega^2d\mu(\omega).
+\end{align}
+To obtain the sampling time, we need to rewrite the above equation to return to the time domain. 
+This follows the same principle as the Whittaker-Kotelnikov-Shannon sampling theorem and its derivative formulae~\cite{whittaker1915functions,kotelnikov1933transmission,shannon1949communication,butzer2012shannon}.
+We fix a smooth cutoff $\varphi\in C_c^\infty(\mathbb R)$ satisfying $\varphi(\xi)=1\ (|\xi|\le1)$ and $\varphi(\xi)=0\ (|\xi|\ge2)$. We define $\Phi_\Lambda(\omega)\coloneqq\omega^2 \varphi(\omega/(2\Lambda))$. The cutoff is equal to one on the true frequency window $|\omega|\le2\Lambda$, and it smoothly goes to zero before $|\omega|=4\Lambda$. 
+The smooth transition is useful because a sharp cutoff would create sinc-type tails in the kernel, whereas the $C^\infty$ cutoff ensures the integrability. 
+This smooth cutoff is important because it makes the kernel integrable. We define the kernel $K_\Lambda(t)\coloneqq-\frac{1}{2\pi}\int_{\mathbb R}\Phi_\Lambda(\omega)e^{i\omega t}d\omega$.
+We can thus obtain the Fourier inversion:
+\begin{align}
+\int_{\mathbb R}K_\Lambda(t)C_P(t)dt=2\int_0^\infty K_\Lambda(t)C_P(t)dt=-\int_{-2\Lambda}^{2\Lambda}\omega^2d\mu(\omega)=C_P''(0).
+\end{align}
+We also need to regularize the kernel by defining
+\begin{align}
+q_\Lambda(t)\coloneqq\frac{2|K_\Lambda(t)|}{\|K_\Lambda\|_1},\qquad t\ge0.
+\end{align}
+is the probability density corresponding to the sampling time. 
+We are now ready to provide the random time sampling routine with its performance guarantee.
+
+\begin{proposition}[Unbiasedness for estimating $C_P''(0)$]\label{prop:even-sample-main}
+Sample $\tau\sim q_\Lambda$, and then perform a single same-Pauli measurement with respect to $P_v$ with evolution time $\tau$. 
+Let $q\in\{\pm1\}$ be the eigenvalue of the prepared state of $P_v$, evolve by $e^{-iH\tau}$, and measure $P_v$ with outcome $m\in\{\pm1\}$.
+Define $X_{v,\tau}\coloneqq qm$ and the weighted sample $D_v\coloneqq\|K_\Lambda\|_1\sign(K_\Lambda(\tau))X_{v,\tau}$.
+Then the estimator $D_v$ is an unbiased estimator of $C_{P_v}''(0)$, i.e., $\E[D_v]=C_{P_v}''(0)$.
+\end{proposition}
+
+Similarly, for cross-Pauli measurements, we can also construct a kernel for estimating the first-order derivative. 
+We first define $L_\Lambda(t)\coloneqq\frac{1}{2\pi}\int_{\mathbb R}\Psi_\Lambda(\omega)e^{-i\omega t}d\omega$, where $\Psi_\Lambda(\omega)\coloneqq i\omega\varphi(\omega/(2\Lambda))$, and then regularize it as
+\begin{align}\label{eq:p_lambda}
+p_\Lambda(t)\coloneqq\frac{2|L_\Lambda(t)|}{\|L_\Lambda\|_1}, \qquad t\ge 0.
+\end{align}
+Due to the different structure of the first-order derivative, we need additional parity designs, which will be covered in Section~\ref{ssec:parity-sample}.
+%-----------------------------------------------------------------------------
+\subsection{Displacement sampling}
+\label{ssec:displacement}
+
+We now discuss how to locate the support set using same-Pauli measurements. 
+Note that $C_P''(0)=-4\sum_{u:\{P_u,P\}=0}\lambda_u^2$, indicating that the same-Pauli measurement signal of a Pauli string is the sum of squares of the coefficients of all terms that anti-commute with it. 
+For simplicity, we denote $P_{(x\mid z)} = i^{x\cdot z}\prod_{i=1}^n X_i^{x_i} Z_i^{z_i}$ in the symplectic form.
+Let $|a\rangle = |a_1,\dots,a_n\rangle$ be a computational basis state of $Z$ such that $Z^z |a\rangle = (-1)^{z\cdot a} |a\rangle$ and $X^x |a\rangle = |a+x\rangle$. 
+Therefore, we have $P_{(x\mid z)} |a\rangle=i^{x\cdot z}(-1)^{z\cdot a}|a+x\rangle$.
+Similarly, we define $|b\rangle_X = |b_1,\dots,b_n\rangle_X$ as a $X$-basis eigenvector. Since $Z^z|b\rangle_X=|b+z\rangle_X$ and $X^x|b+z\rangle_X=(-1)^{x\cdot(b+z)}|b+z\rangle_X$, we have $P_{(x\mid z)}|b\rangle_X=i^{x\cdot z}(-1)^{x\cdot(b+z)}|b+z\rangle_X
+=(-i)^{x\cdot z}(-1)^{x\cdot b}|b+z\rangle_X$.
+The above results indicate that $X$ operators result in bit flips for $Z$-basis same-Pauli measurements, and $Z$ operators result in bit flips for $X$-basis same-Pauli measurements. 
+We denote displacements $d$ and $e$ as the bit flip patterns of $Z$- and $X$-basis same-Pauli measurements, and define 
+\begin{align}
+W_x(d)\coloneqq\sum_{z\in\F^n}\lambda_{(d\mid z)}^2,\qquad
+W_z(e)\coloneqq\sum_{x\in\F^n}\lambda_{(x\mid e)}^2.
+\end{align}
+as sums of $\lambda_u^2$ of all terms that have corresponding displacements of the $Z$- and $X$-basis.
+We can show the following proposition.
+
+\begin{proposition}[Distributions of $Z$- and $X$-basis displacements]\label{prop:displacements-main}
+Let $D\in\F^n$ be the displacement for $Z$-basis same-Pauli measurement with a uniformly random eigenstate of $Z^n$ as input and $\tau\sim q_\Lambda$, and let $E\in\F^n$ be the displacement for $X$-basis same-Pauli measurements.  
+Then for all nonzero $d,e\in\F^n$, we have
+\begin{align}
+\Pr[D=d]\ge \frac{2W_x(d)}{\|K_\Lambda\|_1},
+\qquad
+\Pr[E=e]\ge \frac{2W_z(e)}{\|K_\Lambda\|_1}.
+\end{align}
+\end{proposition}
+
+Given the accuracy demand $\epsilon$, we define
+\begin{align}
+\Pi_x^{(\epsilon)}\coloneqq\{d\in\F^n:W_x(d)\ge\epsilon^2\},\qquad
+\Pi_z^{(\epsilon)}\coloneqq\{e\in\F^n:W_z(e)\ge\epsilon^2\}.
+\end{align}
+Note that $\sum_d W_x(d)=\sum_e W_z(e)=\sum_u\lambda_u^2=2^{-n}\Tr(H^2)\le\Lambda^2$, each of these sets contains at most $\Lambda^2/\epsilon^2$ nonzero elements.
+We then design a displacement sieve algorithm to reconstruct two sets that contain $\Pi_x^{(\epsilon)}$ and $\Pi_z^{(\epsilon)}$. The concrete procedure is given in Algorithm~\ref{alg:displacement-sieve}.
+In the $Z$ basis, the observed bit flip $d=a+b$ estimates the $x$-projection; in the $X$ basis, the same procedure estimates the $z$-projection. 
+The time parts in the pseudocode adopt the discrete-time assumption (see Appendix~\ref{app:lattice}).
+\begin{algorithm}[htbp]
+\SetAlgoLined
+\caption{Displacement sieve from same-Pauli shots}
+\label{alg:displacement-sieve}
+\KwIn{detection scale $\epsilon$, failure probability $\eta$, norm bound $\Lambda$}
+\KwOut{projection sets $\widehat\Pi_x,\widehat\Pi_z\subseteq\mathbb F_2^n$}
+Set $p\leftarrow \epsilon^2/(4\kappa_0\Lambda^2)$, $r\leftarrow\lceil\Lambda^2/\epsilon^2\rceil$, $N\leftarrow\lceil C_0p^{-1}\log(4r)\rceil$, $L\leftarrow\lceil C_1\log(4/\eta)\rceil$, and $\tau_{\max}\leftarrow4\kappa_1N/\Lambda$ for some suitable constants $C_0,C_1$ and constants $\kappa_0,\kappa_1$ chosen in Appendix~\ref{app:quadratic}\;
+Initialize $\widehat\Pi_x\leftarrow\varnothing$ and $\widehat\Pi_z\leftarrow\varnothing$\;
+\For{$B\in\{Z,X\}$}{
+  \For{$\ell=1,\ldots,L$}{
+    Sample $t_1,\ldots,t_N\sim q_\Lambda$ independently and set $\Theta\leftarrow\sum_{j=1}^N t_j$\;
+    \If{$\Theta>\tau_{\max}$}{abort this round and continue to the next round\;}
+    Initialize counts $A_h\leftarrow0$ for all observed nonzero displacements $h\in\mathbb F_2^n$\;
+    \For{$j=1,\ldots,N$}{
+      Prepare a uniformly random product eigenstate $|a_j\rangle_B$ in the $B$ basis\;
+      Evolve for time $t_j$ and measure all qubits in the same $B$ basis, obtaining $b_j\in\mathbb F_2^n$\;
+      Set $h_j\leftarrow a_j+b_j$ over $\mathbb F_2$\;
+      \If{$h_j\neq0$}{$A_{h_j}\leftarrow A_{h_j}+1$\;}
+    }
+    \eIf{$B=Z$}{
+      $\widehat\Pi_x\leftarrow\widehat\Pi_x\cup\{d\neq0:A_d\ge Np\}$\;
+    }{
+      $\widehat\Pi_z\leftarrow\widehat\Pi_z\cup\{e\neq0:A_e\ge Np\}$\;
+    }
+  }
+}
+\Return{$\widehat\Pi_x,\widehat\Pi_z$}\;
+\end{algorithm}
+
+\begin{lemma}[Displacement sieve algorithm]\label{lem:projection-main}
+For any $0<\epsilon\le\Lambda$ and failure probability $\eta\in(0,1)$, there is a protocol using same-Pauli measurements that outputs sets $\wh\Pi_x,\wh\Pi_z\subseteq\F^n$ with size $O(\tfrac{\Lambda^2}{\epsilon^2}\log\tfrac{1}{\eta})$ such that, $\Pi_x^{(\epsilon)}\setminus\{0\}\subseteq\wh\Pi_x$ and $\Pi_z^{(\epsilon)}\setminus\{0\}\subseteq\wh\Pi_z$, with probability at least $1-\eta$ in deterministic total evolution time at most $O(\frac{\Lambda}{\epsilon^2}\log\tfrac{4\Lambda}{\epsilon}\log\tfrac{4}{\eta})$.
+\end{lemma}
+After performing the displacement sieve algorithm, we formed a candidate set by combining these components using the Cartesian product.
+\begin{align}
+\wh\cU_{\mathrm{proj}}\coloneqq(\wh\Pi_x\cup\{0\})\times(\wh\Pi_z\cup\{0\})\setminus\{0\}.
+\end{align}
+Every coefficient with $|\lambda_{(x\mid z)}|\ge\epsilon$ belongs to this candidate set. 
+Therefore, the final support is searched inside \textbf{$\widehat\cU_{\mathrm{proj}}$}. 
+If the displacement sieve is run with failure probability $\eta$, then the deterministic size bound is $|\widehat\cU_{\mathrm{proj}}|
+\le
+O\left(\frac{\Lambda^4}{\epsilon^4}\log^2\frac{1}{\eta}\right).$
+
+%-----------------------------------------------------------------------------
+\subsection{Parity sampling}\label{ssec:parity-sample}
+To estimate the values of the coefficients given $\wh\Pi_x,\wh\Pi_z$, we use cross-Pauli measurements. 
+Fix a Pauli string $c=(c_1,\ldots,c_n)\in\{X,Y,Z\}^n$.
+At each qubit $i$, we choose the two remaining Pauli bases $a_i,b_i$ in cyclic order $(c_i,a_i,b_i)\in\{(X,Y,Z),(Y,Z,X),(Z,X,Y)\}$.
+The letter $c_i$ is the basis whose coefficient we want to estimate through a cross-Pauli measurement experiment with input basis $a_i$ and output basis $b_i$. 
+Given $A,B\subseteq[n]$, we define $Q_A\coloneqq\bigotimes_{i=1}^n Q_i^{(A)}$ with $Q_i^{(A)}=a_i$ if $i\in A$ and $Q_i^{(A)}=I$ if $i\notin A$.
+Similarly, we define $P_B\coloneqq\bigotimes_{i=1}^n P_i^{(B)}$ with $P_i^{(B)}=b_i$ if $i\in B$ and $P_i^{(B)}=I$ if $i\notin B$.
+For each $(A,B)$, we define an associated Pauli label $u_c(A,B)$ with $(P_{u_c(A,B)})_i$ being $I$, $a_i$, $b_i$, and $c_i$ when $i\notin A\cup B$, $i\in A\setminus B$, $i\in B\setminus A$, and $i\in A\cap B$.
+
+We consider the first-order derivative of the corresponding cross-correlation $F^{(c)}_{A,B}(t)\coloneqq2^{-n}\Tr(P_B(t)Q_A)$. 
+A naive observation is that $\frac12\Bigl(F^{(c)}_{A,B}(t)-F^{(c)}_{A,B}(-t)\Bigr)$ gives an accurate estimation of the derivative. 
+However, our access model in Definition~\ref{def:access_model} does not allow inverse evolutions. 
+To address this issue, we notice that $P_{u_c(A,B)}P_B=(-1)^{|A\cap B|}P_BP_{u_c(A,B)}$, which indicates that $(F^{(c)}_{A,B})'(0)$ is nonzero only when $|A\cap B|$ is odd.
+Based on this fact, we design the measurement subroutine to measure the corresponding first-order derivative when $|A\cap B|$ is odd.
+First, we sample $\tau$ from the cross-Pauli measurements kernel density $p_\Lambda$ as in Eq.~\eqref{eq:p_lambda} and sample $S\in\{\pm1\}$ uniformly. 
+If $S=+1$, we prepare a random local $a_i$ eigenstate on each qubit, evolve under the Hamiltonian for time $\tau$, and measure along the basis $b_i$ on every qubit, obtaining outcomes $m_i\in\{\pm1\}$. 
+If $S=-1$, we reverse $b_i$ and $a_i$ as in the case of $S=+1$, obtaining outcomes $n_i\in\{\pm1\}$. 
+We define the parity variable $Z^{(c)}_{A,B}=\prod_{i\in A}s_i\prod_{i\in B}m_i$ if $S=+1$ and $Z^{(c)}_{A,B}=-\prod_{i\in B}r_i\prod_{i\in A}n_i$ if $S=-1$,
+where $s_i,r_i$ are the signs of the eigenstates of the input quantum states for $a_i$ when $S=+1$ or $b_i$ when $S=-1$. 
+We then define the weighted parity sample
+\begin{align}
+G^{(c)}_{A,B}\coloneqq\|L_\Lambda\|_1\sign(L_\Lambda(T))Z^{(c)}_{A,B},
+\end{align}
+and show that it is an unbiased estimator of $(F^{(c)}_{A,B})'(0)$ as shown in the following proposition.
+\begin{proposition}[Unbiasedness for estimating $(F^{(c)}_{A,B})'(0)$]\label{prop:parity-main}
+Let $\kappa\coloneqq|A\cap B|$. 
+Then $G^{(c)}_{A,B}$ is an unbiased estimator for $(F^{(c)}_{A,B})'(0)$, i.e., $\E[G^{(c)}_{A,B}]=(F^{(c)}_{A,B})'(0)$.
+We also have $(F^{(c)}_{A,B})'(0)=2\sigma_c(A,B)\lambda_{u_c(A,B)}$ for odd $\kappa$ and $0$ for even $\kappa$, where $\sigma_c(A,B)\coloneqq i(-i)^\kappa\in\{\pm1\}$ when $\kappa$ is odd.  
+In addition, we have $|G^{(c)}_{A,B}|\le2\ell_0\Lambda$ for a constant $\ell_0>0$.
+\end{proposition}
+
+Given Proposition~\ref{prop:parity-main}, from one
+experiment, we can get a random sample of $Z^{(c)}_{A,B}$ for every pair $(A,B)$ with odd $|A\cap B|$, and each $Z^{(c)}_{A,B}$ corresponds to a label $u=u_c(A,B)$. 
+The resulting random variable provides an unbiased sample of $\lambda_u$. 
+However, not every label appears in one experiment and different coefficients are sampled with different frequencies. 
+A label $u\neq 0$ contributes a sample only when it matches the basis $c$ on an odd number of indices $\mathcal V(c)\coloneqq\{u\in V\setminus\{0\}:|\{i:u_i=c_i\}|\text{ is odd}\}$.
+Let $(A_c(u),B_c(u))$ be a pair with $u=u_c(A,B)$, and define
+\begin{align}
+Y^{(c)}_u\coloneqq\tfrac12\sigma_c(A_c(u),B_c(u))G^{(c)}_{A_c(u),B_c(u)}.
+\end{align}
+Then $\E[Y^{(c)}_u]=\lambda_u$ and $|Y^{(c)}_u|\le \ell_0\Lambda$, so each visible label contributes one unbiased sample when $u$ is visible.
+To achieve global unbiasedness, we need to apply the following correction. 
+We choose $c$ uniformly randomly from $\{X,Y,Z\}^n$, and define $q(u)\coloneqq\Pr[u\in \mathcal V(c)]=\tfrac{1-(1/3)^{w(u)}}{2}\ge\tfrac13$, where $w(u)=|\{i:u_i\neq I\}|$.
+We then construct the estimator
+\begin{align}
+\widetilde{Y}_u
+\coloneqq q(u)^{-1}\mathbbm{1}[u\in V(C)]Y^{(C)}_u.
+\end{align}
+Then $\E[\widetilde{Y}_u]=\lambda_u$ and
+$|\widetilde{Y}_u|\le 3\ell_0\Lambda$, so that the estimator becomes unconditionally unbiased for every label $u$. Algorithm~\ref{alg:parity-coeff} gives the explicit coefficient estimation routine.
+
+\begin{lemma}[Coefficient estimation]\label{lem:linear-oracle}
+For any $0<\epsilon\le\Lambda$, given a nonempty candidate class $\wh\cU_{\mathrm{proj}}\subseteq V\setminus\{0\}$ and failure probability $\eta\in(0,1)$, there is a protocol using cross-Pauli measurements that outputs $\{\wh\lambda_u\}_{u\in \wh\cU_{\mathrm{proj}}}$ satisfying $\max_{u\in \wh\cU_{\mathrm{proj}}}|\wh\lambda_u-\lambda_u|\le\epsilon$ with probability at least $1-\eta$ in deterministic total evolution time at most $O(\tfrac{\Lambda}{\epsilon^2}\log(4|\wh\cU_{\mathrm{proj}}|)\log\tfrac{2}{\eta})$.
+\end{lemma}
+
+\begin{algorithm}[h!]
+\SetAlgoLined
+\caption{Parity coefficient estimation on a candidate set}
+\label{alg:parity-coeff}
+\KwIn{candidate set $\mathcal U\subseteq V\setminus\{0\}$, accuracy $\alpha$, failure probability $\eta$, norm bound $\Lambda$}
+\KwOut{coefficient estimates $\{\widehat\lambda_u\}_{u\in\mathcal U}$}
+\If{$\mathcal U=\varnothing$}{return the empty set of estimates\;}
+Set $N\leftarrow\lceil C_0\Lambda^2\alpha^{-2}\log(16|\mathcal U|)\rceil$, $R\leftarrow\lceil16\log(2/\eta)\rceil$, and $\tau_{\max}\leftarrow4\ell_1N/\Lambda$ for some suitable constants $C_0$ and $\ell_1$ chosen in Appendix~\ref{app:linear}\;
+For every $u\in\mathcal U$, precompute $q(u)=(1-(1/3)^{w(u)})/2$\;
+\For{$r=1,\ldots,R$}{
+  Sample $C_s\sim\mathrm{Unif}\{X,Y,Z\}^n$ and $T_s\sim p_\Lambda$ independently for $s=1,\ldots,N$; set $\Theta\leftarrow\sum_{s=1}^N T_s$\;
+  \If{$\Theta>\tau_{\max}$}{set $\widetilde\lambda_r(u)\leftarrow0$ for every $u\in\mathcal U$, abort this block, and continue to the next block\;}
+  Initialize $S_r(u)\leftarrow0$ for all $u\in\mathcal U$\;
+  \For{$s=1,\ldots,N$}{
+    Let $C_s=(c_1,\ldots,c_n)$ and choose $(a_i,b_i)$ by the cyclic rule $(c_i,a_i,b_i)\in\{(X,Y,Z),(Y,Z,X),(Z,X,Y)\}$\;
+    Sample an orientation $\rho_s\sim\mathrm{Unif}\{\pm1\}$\;
+    \eIf{$\rho_s=+1$}{
+      Prepare random local $a_i$-eigenstates with signs $s_i$, evolve for time $T_s$, and measure in the $b_i$ bases with outcomes $m_i$\;
+    }{
+      Prepare random local $b_i$-eigenstates with signs $r_i$, evolve for time $T_s$, and measure in the $a_i$ bases with outcomes $n_i$\;
+    }
+    \ForEach{$u\in\mathcal U$ such that $u\in\mathcal V(C_s)$}{
+      Find the unique pair $(A_{C_s}(u),B_{C_s}(u))$ with $u=u_{C_s}(A_{C_s}(u),B_{C_s}(u))$; write $A\leftarrow A_{C_s}(u)$ and $B\leftarrow B_{C_s}(u)$\;
+      Set $\kappa\leftarrow|A\cap B|$ and $\sigma\leftarrow i(-i)^\kappa=(-1)^{(\kappa-1)/2}$; visibility ensures that $\kappa$ is odd\;
+      \eIf{$\rho_s=+1$}{
+        $Z\leftarrow\prod_{i\in A}s_i\prod_{i\in B}m_i$\;
+      }{
+        $Z\leftarrow-\prod_{i\in B}r_i\prod_{i\in A}n_i$\;
+      }
+      $G\leftarrow\|L_\Lambda\|_1\operatorname{sign}(L_\Lambda(T_s))Z$\;
+      $Y\leftarrow\frac12\sigma G$\;
+      $S_r(u)\leftarrow S_r(u)+q(u)^{-1}Y$\;
+    }
+  }
+  Set $\widetilde\lambda_r(u)\leftarrow S_r(u)/N$ for every $u\in\mathcal U$\;
+}
+\Return{$\widehat\lambda_u\leftarrow\operatorname{median}_{r=1}^R\widetilde\lambda_r(u)$ for every $u\in\mathcal U$}\;
+\end{algorithm}
+
+%=============================================================================
+\section{The Algorithm and Performance Analysis}\label{sec:upper}
+%=============================================================================
+
+%-----------------------------------------------------------------------------
+\subsection{Main algorithm}
+\label{ssec:main-algo}
+We will now combine the same-Pauli measurements stage in Lemma~\ref{lem:projection-main} and the cross-Pauli measurements stage in Lemma~\ref{lem:linear-oracle} into a complete protocol to solve Problem ~\ref{prob:sparse_ham_recover} as in Algorithm~\ref{algo:upper}.
+
+\begin{algorithm}[htbp]\label{algo:upper}
+\SetAlgoLined
+\caption{Control-free reconstruction at detection scale $\epsilon$}
+\KwIn{target detection scale $\epsilon>0$, failure probability
+$\delta\in(0,1)$}
+\KwOut{estimate $\wh S_\epsilon$ of the $\epsilon$-detectable support
+and estimator $\wh H_\epsilon=\sum_{u\in\wh S_\epsilon}
+\wh\lambda_u P_u$}
+Set internal scales $\epsilon_{\mathrm{lin}}\leftarrow\epsilon/6$ and
+threshold $\theta\leftarrow\epsilon/2$;
+Run the displacement sieve (Lemma~\ref{lem:projection-main}) with scale
+$\epsilon$ and failure $\delta/2$ to obtain $\wh\Pi_x$, $\wh\Pi_z$;
+Form the Cartesian candidate set
+$\wh\cU_{\mathrm{proj}}\leftarrow
+(\wh\Pi_x\cup\{0\})\times(\wh\Pi_z\cup\{0\})\setminus\{0\}$
+\eIf{$\wh\cU_{\mathrm{proj}}=\varnothing$}{
+$\wh S_\epsilon\leftarrow\varnothing$;\ \
+$\wh H_\epsilon\leftarrow 0$
+}{
+Run Lemma~\ref{lem:linear-oracle} on $\wh\cU_{\mathrm{proj}}$ at accuracy
+$\epsilon_{\mathrm{lin}}$ and failure $\delta/2$ to obtain
+$\{\wh\lambda_u\}_{u\in\wh\cU_{\mathrm{proj}}}$
+$\wh S_\epsilon\leftarrow
+\{u\in\wh\cU_{\mathrm{proj}}:|\wh\lambda_u|>\theta\}$;\ \
+$\wh H_\epsilon\leftarrow\sum_{u\in\wh S_\epsilon}\wh\lambda_u P_u$
+}
+\end{algorithm}
+
+The performance guarantee of Algorithm~\ref{algo:upper} is given by the following theorem.
+
+\begin{theorem}[Performance guarantee of Algorithm~\ref{algo:upper}]\label{thm:main}
+Let $H=\sum_{u\in S}\lambda_uP_u$ with $\|H\|\le\Lambda$, and fix $0<\epsilon\le\Lambda$ and $\delta\in(0,1)$. With probability at least
+$1-\delta$, Algorithm~\ref{algo:upper} outputs
+$(\wh S_\epsilon,\wh H_\epsilon)$ satisfying
+\begin{align}
+S_\epsilon\subseteq\wh S_\epsilon\subseteq
+\{u\in V\setminus\{0\}:|\lambda_u|>\epsilon/3\},\qquad
+\max_{u\in S_\epsilon}|\wh\lambda_u-\lambda_u|\le\epsilon/6,
+\end{align}
+where $S_\epsilon\coloneqq\{u\in V\setminus\{0\}:|\lambda_u|\ge\epsilon\}$.
+The total evolution time of Algorithm~\ref{algo:upper} satisfies
+\begin{align}
+T_{\mathrm{tot}}^{\det}\le C\frac{\Lambda}{\epsilon^2}\log\frac{\Lambda}{\epsilon}\log\frac{1}{\delta}\log\log\frac{1}{\delta}.
+\end{align}
+\end{theorem}
+
+We remark that any input value $\Lambda\ge \|H\|$ preserves the correctness of our algorithm. 
+It only affects runtime via the kernel interval length. 
+If $\Lambda$ is unknown, it can be found by a binary search with only a constant-factor overhead in the total evolution time.
+
+\subsection{Implementation under the discrete time assumption}\label{ssec:lattice}
+Our displacement sieve sampling subroutine in Lemma~\ref{lem:projection-main} implicitly assumes we can randomly sample an arbitrary time $\tau$ and evolve under $\tau$, which requires the ability to perform continuous time evolution of a Hamiltonian.  
+However, real-world physical devices typically have a minimum resolvable time $t_0$. 
+We will now adapt our algorithm to an even more restrictive discretization assumption where we only allow resolution time chosen from a discrete-time grid $\mathcal T_{t_0}\coloneqq\{0,t_0,2t_0,\ldots\}$.
+
+First, for any Hamiltonian learning of $H$ when $\|H\|\le\Lambda$, there is a fundamental barrier that requires a resolution time of at most $t_0 <\pi/\Lambda$. We provide a complete proof in the appendix.
+Second, we can discretize the sampling rules with only a constant overhead on the total evolution time. 
+The key observation is that the correlation function only contains frequencies in $[-2\Lambda,2\Lambda]$, while the kernels $K_\Lambda$ and $L_\Lambda$ are constructed using a smooth cutoff and therefore have frequency support $[-4\Lambda,4\Lambda]$. 
+As a result, the product $K_\Lambda(t)f(t)$ has a bandwidth of at most $[-6\Lambda,6\Lambda]$. 
+Therefore, as long as the time grid spacing satisfies $t_0 < \frac{\pi}{6\Lambda}$, we have
+\begin{align}
+\int_{\mathbb R} K_\Lambda(t) f(t)dt=t_0 \sum_{m\in\mathbb Z} K_\Lambda(m t_0) f(m t_0).
+\end{align}
+In this scenario, we sample an integer $m\ge 0$ with probability proportional to $t_0 |K_\Lambda(m t_0)|$, and run the same experiment at time $\tau=m t_0$. 
+If one wants to limit the maximum evolution time per experiment, we can set a truncation parameter $R>0$ and truncate the sum at $m \le R/(2\Lambda t_0)$. 
+The resulting error decays faster than any polynomial in $R$, while ensuring a resolution time upper bound of $O(1/\Lambda)$ for each experiment.
+We further show that a resolution time of $\Omega(1/\Lambda)$ is necessary in the grid setting.
+
+\subsection{SPAM-robustness of the main algorithm after calibration}\label{sec:spam_robustness}
+We now discuss the robustness of Algorithm~\ref{algo:upper} to state-preparation-and-measurement errors. 
+The high-level intuition is that SPAM errors affect the two stages of the algorithm in different ways. 
+The displacement stage is a support-detection procedure based on rare bit-flip patterns, while the coefficient stage is a linear-estimation procedure based on signed parity signals. 
+Therefore, calibration is used in two different forms.
+
+In the displacement stage, the ideal guarantee says that every heavy $Z$- or $X$-basis displacement appears with probability on the order of $\epsilon^2/\Lambda^2$.
+This probability is already the signal scale for detecting a coefficient of size $\epsilon$. 
+Hence, an uncalibrated error that creates or removes displacement labels at the same scale would be indistinguishable from a true Hamiltonian signal. 
+For this reason, we assume a calibrated bound on the full recorded displacement label.
+Namely, there is a known number $\xi_1\ge0$ such that, for every block $j$, every history transcript on previous preparation and measurement records in the block so far (denoted as $\mathcal F_{j-1}$), and every nonzero displacement label,
+\begin{align}
+\Pr[\widetilde D_{Z,j}=d\mid \mathcal F_{j-1}]\ge\Pr[D_Z=d]-\xi_1,\quad
+\Pr[\widetilde E_{X,j}=e\mid \mathcal F_{j-1}]\ge\Pr[E_X=e]-\xi_1 .
+\end{align}
+Here $D_Z$ and $E_x$ denote the ideal displacement labels, and $\widetilde D_{Z,j}$ and $\widetilde E_{X,j}$ denote the calibrated recorded labels in the presence of SPAM error. 
+This condition is deliberately stated for the full $n$-qubit displacement record, thus any local SPAM noise calibration must first be converted into this full-record guarantee.
+As mentioned earlier, we have $\Pr[D_Z=d]$ and $\Pr[E_x=e]$ of the scaling $\epsilon^2/\Lambda^2$.
+Therefore, as long as we are guaranteed that $\zeta_1\lesssim \epsilon^2/\Lambda^2$, the calibrated record $\Pr[\widetilde D_{Z,j}=d\mid \mathcal F_{j-1}]$ and $\Pr[\widetilde E_{X,j}=e\mid \mathcal F_{j-1}]$ are still of the same scaling as ideal ones.
+
+The coefficient-estimation stage is more direct. 
+We use the following calibrated local depolarizing model.  
+For a single qubit, let the preparation and measurement error be local depolarization noise on each qubit as
+\begin{align}
+\mathcal P(\rho)=r_{\rm p}\rho+(1-r_{\rm p})\frac{I}{2},
+\qquad
+\mathcal M(\rho)=r_{\rm m}\rho+(1-r_{\rm m})\frac{I}{2},
+\end{align}
+where $0<r_{\rm p},r_{\rm m}\le 1$ are known calibration numbers.  
+The preparation noise $\mathcal P^{\otimes n}$ is applied after the ideal product-state preparation, and the measurement noise $\mathcal M^{\otimes n}$ is applied immediately before the ideal terminal Pauli measurement. 
+Under the calibrated local depolarizing SPAM error model, the intended preparation and measurement of Pauli strings $Q$ and $P$ do not change the form of the trace signal. They only multiply it by known reliability factors $r_{\rm p}^{w(Q)}r_{\rm m}^{w(P)}$, where $w(P)$ and $w(Q)$ are the weights of $P$ and $Q$, i.e., the number of non-identity qubits.
+The result of this SPAM noise factor is variance.
+If the candidate set is $U$, the worst reliability factor over all visible parity blocks is denoted by $\zeta_2(U)$. 
+Dividing by the calibrated SPAM noise factors increases the single-shot magnitude by at most $\zeta_2(U)^{-1}$, and hence the sample complexity of the coefficient-estimation stage is multiplied by $\zeta_2(U)^{-2}$. 
+When every candidate label has Pauli weight at most $k$, we have
+\begin{align}
+\zeta_2(U)\geq(r_{\rm p}r_{\rm m})^k.
+\end{align}
+Thus, for a constant $k$ and a constant calibrated SPAM noise rate $r_{\rm p},r_{\rm m}$, this is only a constant-factor overhead. 
+If a $k$-local ansatz is known, one may restrict the coefficient-estimation candidate set to labels of weight at most $k$, which does not remove any true $k$-local Hamiltonian term but prevents high-weight projection false positives from increasing the SPAM error variance.
+
+We summarize the calibrated guarantee below.
+
+\begin{theorem}[SPAM-robustness of Algorithm~\ref{algo:upper} after calibration]\label{thm:spam_robust_main}
+Let $H=\sum_{u\in V\setminus\{0\}}\lambda_u P_u$ with $\|H\|\le\Lambda$, and fix $0<\epsilon\le\Lambda$ and $\delta\in(0,1)$.  
+Assume the calibrated displacement condition satisfies $\xi_1\lesssim\tfrac{\epsilon^2}{2\kappa_0\Lambda^2}$.
+Run the SPAM-robust projection stage with failure probability $\delta/2$ and form $\wh\cU\coloneqq\bigl((\wh\Pi_x\cup\{0\})\times(\wh\Pi_z\cup\{0\})\bigr)\setminus\{0\}$, and then run the SPAM-robust coefficient estimation stage on $\wh\cU$ with target accuracy $\epsilon/6$ and failure probability $\delta/2$.  
+Finally, we set $\wh S_\epsilon\coloneqq\left\{u\in\wh\cU:|\wh\lambda_{\wh\cU}(u)|>\frac{\epsilon}{2}\right\}$, and $\wh H_\epsilon\coloneqq\sum_{u\in\wh S_\epsilon}\wh\lambda_{\wh\cU}(u)P_u.$
+Then, with probability at least $1-\delta$,
+\begin{align}
+S_\epsilon\subseteq\wh S_\epsilon\subseteq\{u\in V\setminus\{0\}:|\lambda_u|>\epsilon/3\},\qquad
+\max_{u\in S_\epsilon}|\wh\lambda_{\wh\cU}(u)-\lambda_u|\le\epsilon/6 .
+\end{align}
+For every realized candidate set $\wh\cU$, the following pathwise scheduled-time bound holds:
+\begin{align}
+T\le C\left[\frac{1}{\Lambda(\rho_\epsilon-\xi_1)}\log\frac{16\Lambda^2}{\epsilon^2}\log\frac8\delta+\frac{\Lambda}{\epsilon^2\zeta_2(\wh\cU)^2}\log(4\max\{|\wh\cU|,1\})\log\frac4\delta\right].
+\end{align}
+In particular, if every label in the realized candidate set $\wh\cU$ has Pauli weight at most $k$, then
+\begin{align}
+T=\widetilde O\left(\frac{\Lambda}{\epsilon^2}\left(1+(r_{\rm p}r_{\rm m})^{-2k}\right)\right).
+\end{align}
+\end{theorem}
+
+In Appendix~\ref{app:spam}, we give an analysis of the performance of the algorithm against calibrated-SPAM noise, and the detailed performance analysis.
+
+%=============================================================================
+\section{Lower Bounds}\label{sec:lower}
+%=============================================================================
+Here, we show that our protocol is optimal over all possible control-free protocols. 
+We will illustrate this by proving two lower bounds. 
+
+First, the complexity of learning any Hamiltonian without control or structured prior knowledge will inevitably exceed the SQL~\cite{dutkiewicz2024advantage}. 
+Consider the Hamiltonian family $H_\theta=\Lambda(\cos\theta Z+\sin\theta X)$ parametrized by $\theta$. 
+Near $\theta=0$, the coefficient of $X$ is $\Lambda\sin\theta\approx\Lambda\theta$. 
+To distinguish two coefficients by $\epsilon$, one must distinguish two parameters separated by $\epsilon/\Lambda$. 
+In a controll-free experiment with probe length $t$, the Fisher information obtained scales at most linearly in $\Lambda t$. 
+This means that if we want to estimate the coefficient of $X$, it takes at least $\Omega (\Lambda/\epsilon^2)$ time.
+
+\begin{lemma}[SQL lower bound]\label{lem:sql-lower}
+For every $0<\epsilon\le\Lambda/4$, any control-free protocol with deterministic total evolution time $T_{\mathrm{tot}}$ that estimates the $X$-coefficient of $H_\theta=\Lambda(\cos\theta Z+\sin\theta X)$, at $|\theta|\le\pi/6$, to accuracy $\epsilon$ with a success probability $\ge 2/3$ must satisfy $T_{\mathrm{tot}}=\Omega (\Lambda/\epsilon^2)$.
+\end{lemma}
+
+Proving a tighter lower bound is nontrivial because proofs using information theory tools usually only control how fast one can estimate a single coefficient, and can hardly constrain the strategy that learns many support locations in parallel. 
+To improve the learning difficulty, we designed a hard family of $M$-sparse Hamiltonians with $M$ pair-wise anticommuting Pauli observables. 
+According to Proposition 9 of Ref.~\cite{hrubevs2016families}, $M\leq 2n+1$.
+We index each Pauli string in the Hamiltonian by $Q_{a,x_a}$ randomly and secretly chosen with $a=1,2,...,M$.
+The Hamiltonian is written as
+\begin{align}
+H_{x,\sigma}=\frac{\Lambda}{\sqrt M}\sum_{a=1}^M (-1)^{\sigma_a}Q_{a,x_a},
+\end{align}
+where $\sigma_a\in\{0,1\}$ is a random sign used to hide global interference between blocks. 
+Hence, we have $H_{x,\sigma}^2=\Lambda^2 I$ and $\|H_{x,\sigma}\|=\Lambda$. 
+Let $M=\Theta(\Lambda^2/\epsilon^2)$ so that each non-zero coefficient equal to $\Lambda/\sqrt M$, which is still larger than $\epsilon$. 
+Therefore, every non-zero term is detectable for a Hamiltonian learning algorithm. 
+Analyzing the experiment after averaging over the uniformly random choices of signs $\sigma$, we find that any control-free experiment of duration $\tau$ either carries no information about $x$ with probability $\cos^2(\Lambda\tau)$, or provides information about only one uniformly random block with probability $\sin^2(\Lambda\tau)$. 
+Since $\sin^2(\Lambda\tau)\le \Lambda\tau$, a probe of length $\tau$ can collect at most $\Lambda\tau$ bits of block information. 
+Therefore, the learner faces a coupon-collector problem, where there are $M$ hidden blocks to discover, and each informative shot reveals at most one random block.  
+Seeing all $M$ blocks requires hitting $\Omega(M\log M)$ informative blocks. 
+After simple deductions, we can get a lower bound on total evolution time of $T_{\mathrm{tot}}=\Omega\left(\frac{\Lambda}{\epsilon^2} \log\frac{\Lambda}{\epsilon}\right)$.
+
+
+\begin{theorem}[Unified lower bound]\label{thm:unified-log}
+Given accuracy demand $\epsilon$ and norm bound $\Lambda$ with $0<\epsilon\le\Lambda/16$ and $\Lambda^2/\epsilon^2\leq O(n)$, any control-free protocol that solves Problem~\ref{prob:sparse_ham_recover} with probability $\ge 2/3$ must have total evolution time
+\begin{align}
+T_{\mathrm{tot}}\ \ge\Omega\left(\frac{\Lambda}{\epsilon^2}\log\frac{\Lambda}{\epsilon}\right).
+\end{align}
+\end{theorem}
+
+%=============================================================================
+\section{Numerical simulations}\label{sec:numeric}
+%=============================================================================
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\linewidth]{data.pdf}
+\caption{Mean absolute coefficient error versus total evolution time for Algorithm~\ref{algo:upper} in learning random ansatz-free sparse Hamiltonians (left) and random $k$-local Hamiltonians (right). 
+The black dashed line is a $T^{-1/2}$ guide.}
+\label{fig:numerics-end-to-end}
+\end{figure}
+
+Here, we validate the complete protocol in Algorithm~\ref{algo:upper} by numerical simulations. 
+Each data point runs the same two-stage reconstruction pipeline as Algorithm~\ref{algo:upper}: the same-Pauli displacement sieve first constructs the candidate set $\wh\cU_{\rm proj}$, and the cross-Pauli parity estimator then estimates all coefficients in that candidate set. 
+The plotted error metric is the mean absolute coefficient error given a support set $S$ defined as
+\begin{align}
+\mathrm{MAE}_S=\frac{1}{|S|}\sum_{u\in S}|\widehat\lambda_u-\lambda_u|,
+\end{align}
+where missed true support elements are counted with $\widehat\lambda_u=0$. 
+It penalizes both missed support and coefficient-estimation error.
+
+
+For each Hamiltonian instance, we normalize $\|H\|\le \Lambda$ with $\Lambda=1$, run Algorithm~\ref{algo:upper} at a fixed detection scale $\epsilon$, and vary the sampling budget through the constants multiplying the projection and parity-estimation block sizes. 
+For the unrestricted sparse panel, we use $n=5$, $M\in\{4,6,8,10,12\}$, six budget values, and $40$ independent trials per $(M,\mathrm{budget})$ pair, for a total of $5\times6\times40=1200$ complete reconstructions. 
+For the exact-locality panel, we use $n=6$, $k\in\{2,3,4,5\}$, fixed sparsity $M_{\rm loc}=8$, the same six budget values, and $40$ independent trials per $(k,\mathrm{budget})$ pair, for a total of $4\times6\times40=960$ complete reconstructions. 
+The observed error follows the expected $T^{-1/2}$ trend for both unrestricted sparse and $k$-local data-generating Hamiltonians. 
+
+
+%=============================================================================
+\section{Discussion}\label{sec:conclusion}
+%=============================================================================
+
+In this work, we show that ansatz-free Hamiltonian learning can be performed in an in situ regime: our protocol is control-free, ancilla-free, and uses only Pauli product state preparation and measurement, while achieving the optimal total evolution time $\Theta(\Lambda/\epsilon^2)$, which is essentially the same total evolution time scale as SQL metrology, despite the additional burden of support recovery.
+However, our protocol still requires probe times with characteristic scale $O(1/\Lambda)$ even in the discretized setting. 
+It is natural to ask whether one can further relax this requirement to a constant time resolution, or conversely prove that some form of short-time resolution is fundamentally necessary for control-free Hamiltonian learning, analogous to the resolution barrier recently observed in ansatz-free Lindbladian learning~\cite{ivashkov2026ansatz}.
+In addition, our lower bound is stated in terms of $\Lambda$ and $\epsilon$.
+It would be very interesting to determine whether there is a lower bound that depends explicitly on the sparsity $M$ under any settings to decide the optimality of the previous algorithms along this line~\cite{hu2025ansatz,sinha2025improved}.
+
+
+
+
+%=============================================================================
+%   ACKNOWLEDGMENTS  (hidden in anonymous submission)
+%=============================================================================
+% \begin{ack}
+% We thank Nikita Romanov and Sisi Zhou for valuable feedback on the manuscript.
+% We thank Richard Allen, Sitan Chen, Senrui Chen, Hong-Ye Hu, Hsin-Yuan Huang, and Muzhou Ma for helpful discussions during this work.
+% \end{ack}
+
+\section*{Acknowledgments}
+We thank Zhiding Liang, Nikita Romanov, and Sisi Zhou for valuable feedback on the manuscript.
+We thank Richard Allen, Sitan Chen, Senrui Chen, Hong-Ye Hu, Hsin-Yuan Huang, and Muzhou Ma for helpful discussions during this work.
+
+%=============================================================================
+%   REFERENCES
+%=============================================================================
+
+{\small
+\bibliographystyle{unsrt}
+\bibliography{control_free_ham_lind_learning_ref}    
+}
+
+%=============================================================================
+%   APPENDIX
+%=============================================================================
+\appendix
+% \numberwithin{theorem}{subsection}
+\input{control_free_ham_learning_appendix.tex}
+
+%=============================================================================
+%   CHECKLIST
+%=============================================================================
+\end{document}

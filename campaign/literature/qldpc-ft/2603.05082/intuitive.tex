@@ -1,0 +1,189 @@
+\section{Overview of Construction}
+\label{sec:intuitive}
+
+% In this section, we provide an intuitive construction while technical details are postponed to Section \ref{sec:cone}.
+
+
+% As discussed in the introduction, 
+The main goal of this work is to apply the quantum weight reduction procedure recently introduced in Ref.~\cite{hsieh2025simplified} to quantum code surgery. 
+In pursuit of this goal, we provide a detailed exposition of the ideas and techniques in Ref.~\cite{hsieh2025simplified}.
+We focus on the setting of measuring logical operators,
+where the overhead scaling is dominated by the decongestion and thickening procedure introduced by Freedman and Hastings~\cite{freedman2021building} which has been used widely~\cite{hastings2021quantum,williamson2024low, swaroop2026universal,cowtan2025parallel,he2025extractors,baspin2025fast,chang2026constant}. 
+Here, we describe a more efficient coning method that replaces the decongestion and thickening procedure and hence leads to more efficient quantum code surgery. 
+For concreteness, in the main text we restrict our attention to a single logical measurement of an $X$-type or $Z$-type operator on a Calderbank-Shor-Steane (CSS) code~\cite{calderbank1996good}. 
+The extension to other schemes, including to arbitrary Pauli operators on general stabilizer codes, and to extractor architectures, is presented in Appendix~\ref{app:other_schemes}.
+
+\subsection{Measurement graph}
+\label{sec:measurement-graph}
+
+Direct measurement of an $X$-type logical operator on a qLDPC code $D$ is not fault tolerant in general, assuming the code has a large code distance. 
+Specifically, let $X(\ell)$, for $\ell\in \dF_2^n$, denote a logical operator specified by a product of Pauli $X$ operators on qubits with $\ell_i=1$, and $\Weight\equiv |\ell|\ge d(D) \gg 1,$ denote the weight of this operator. 
+A potentially fault-tolerant method of measuring $X(\ell)$ is to introduce an ancilla code $A$ such that by \textit{merging} $A$ and $D$, the output code $C$ now contains $\ell$ as a stabilizer check while remaining LDPC with large code distance $d(C)\gg 1$.
+Hence, the logical measurement of $\ell$ can be inferred from $O\big(d(C)\big)$ rounds of syndrome extraction of the code $C$.
+
+When constructing the ancilla system, the common first step is to consider the measurement graph $\sG$ of $\ell$, defined below.
+
+% \sunny{The induced graph here is often called a `measurement graph' in the literature, and sometimes induced graph means something more specific (such as the CKBB ancilla system, which uses the `induced Tanner graph'). Maybe we can stick to `measurement graphs' in this paper?}
+% \andrew{Sure!}
+% \sunny{Thank you!}
+
+\begin{definition}[Measurement Graph]
+    \label{def:measurement-graph}
+    The \textbf{measurement graph} $\sG$ of $\ell$ has vertices and edges defined as follows. 
+    Let $\sV$ denote the collection of qubits on which $\ell$ acts non-trivially.
+    For every $Z$-check $z$ of $D$ which acts nontrivially on qubits in $\ell$, the common overlap of qubits must be even in cardinality since they commute, and thus can be arbitrarily paired up $qq'$. 
+    The collection of all pairs forms the edges $\sE$.
+
+   To preserve the deformed code distance, arbitrary edges $\sE'$ are added to the graph while keeping the max degree fixed so that the measurement graph is connected and expanding with $\Omega(1)$ Cheeger constant.
+\end{definition}
+
+The rationale behind the choice of $\sG$ is that the unique connected component of $\sG$ is exactly equal to $\ell$, while $\sG$ itself is a graph with bounded degree.
+Specifically, we consider an ancilla system $G$ constructed based on $\sG$ so that there is one qubit per edge and an $X$-check per vertex acting on adjacent edges, i.e., $\prod_{e\sim v} X^{G}_e$.
+\textit{Merge} the ancilla $G$ with the data code $D$ so that ancilla $X$-checks also acts on the data qubit of the corresponding vertex $v$, i.e., $X_v^{D} \prod_{e\sim v} X^{G}_e$.
+The $Z$-checks of $D$ which anticommute with the new ancilla $X$-checks can be deformed onto the ancilla edge qubits in the graph, and we obtain a new stabilizer code $C$.
+In this case, each ancilla $X$-check has bounded weight, while the product of all ancilla $X$-checks is $=X^D(\ell)$, and thus the intuition is to infer the logical measurement of $X^D(\ell)$ via measurements of bounded weight ancilla $X$-checks. 
+% Moreover, the $Z$-checks of $D$ which anticommute with the ancilla $X$-checks can be deformed onto the ancilla edge qubits in the graph
+
+Unfortunately, this construction does not consider the possibility that the ancilla system has internal logical operators.
+For example, before \textit{merging}, the ancilla $G$ may have nontrival $Z$-type logical operators which act on cycles in $\sG$.
+Since the weight of these cycles are not well-controlled, they may cause the code distance of the output code $C$ to be small once the ancilla and data codes are merged together, and thus syndrome extraction of the output code $C$ is no longer guaranteed to be fault-tolerant.
+
+
+\subsection{Coning}
+
+\begin{figure}[ht]
+\centering
+\subfloat[\label{fig:graph}]{%
+    \centering
+    \includegraphics[width=0.45\columnwidth]{graph.pdf}
+}
+\subfloat[\label{fig:cone-graph}]{%
+    \centering
+    \includegraphics[width=0.45\columnwidth]{cone-graph.pdf}
+}
+\caption{Coning. (a) depicts the measurement graph $\sG$ of an $X$-type logical with vertices and edges depicted by dots and lines, respectively.
+(b) depicts the cone of $\sG$, which is a cell complex obtained by adding an extra vertex (red), and connecting the vertex to all vertices in the original graph. All vertical faces (shaded red) are also added to the cell complex.
+}
+\label{fig:cone-replacement}
+\end{figure}
+
+A natural extension of the approach described in the previous subsection involves introducing bounded weight faces $\sF$ to the graph $\sG$ so that the cycles are generated by the boundaries, which ensures that the constructed ancilla code will possess no internal logicals.
+This was first proposed in Ref.~\cite{cross2024improved}, without a guarantee on the weight and degree of the faces, and later refined in Ref.~\cite{williamson2024low},  providing an LDPC guarantee on the faces~\cite{freedman2021building}.
+A topological method that achieves this goal is known as \textit{coning}.
+This is illustrated in Fig. \ref{fig:cone-replacement}, where a single vertex $\star$ is added to a graph, and further edges are obtained by connecting the vertices of $\sG$ with $\star$, while faces are obtained by connecting the edges of $\sG$ with $\star$.
+In this case, $\sG$ is a subgraph of $\cone \sG$. 
+% \sunny{In current writing, both $\cone \sG$ and $\cone(g)$ are used. Should we stick to one (maybe the one with parentheses)?}
+% \andrew{I think $\cone \sG$ and $\cone(g)$ technically are different? $\cone \sG$ is just Fig. 3b, while $\cone(g)$ is the ancilla + data system (if referring to Section V.).}
+% \sunny{I see, thanks for clarifying!}
+The cycles of $\sG$ are \textit{contractible} since they can be generated by the faces of $\cone \sG$ (e.g., the unique cycle in Fig. \ref{fig:graph} is the boundary of all vertical faces in Fig. \ref{fig:cone-graph}), and the cone has a unique connected component since all vertices are connected to $\star$. 
+
+Coning introduces new problems, mainly the $\star$ vertex is not bounded in degree, and thus sparsification is necessary.
+This was initially achieved using the decongestion lemma by Freedman and Hastings \cite{freedman2021building, hastings2021quantum}, in which an LDPC ancilla system of qubit size $O(\Weight \log^3 \Weight)$ is constructed.
+Compared to the naive ancilla system $G$ with qubit size $O(\Weight)$, the decongestion procedure only incurs a polylogarithmic overhead, and thus is commonly used in the quantum weight reduction and logical measurement literature.
+However, Ref.~\cite{hsieh2025simplified} applies techniques from Ref.~\cite{berdnikov2022parsimonious} to obtain an asymptotically lower ancilla size of $O(\Weight \log \Weight)$, while following the \textit{coning} philosophy.
+This is captured in the following theorem. 
+
+\begin{theorem}[Parsimonious Cone]
+    \label{thm:parsimonious-ancilla}
+    Let $\sG=(\sE,\sV)$ denote a graph with bounded degree.
+    Then there exists cell complex $\sA$ with faces $\sA_2$, edges $\sA_1$, vertices $\sA_0$ such that 
+    \begin{enumerate}
+        \item All faces are adjacent to bounded number of edges (and vice-versa);
+        \item All cycles of $\sA$ are generated by boundaries of faces in $\sA_2$;
+        \item $(\sA_1,\sA_0)$ is a connected graph of bounded degree containing $\sG$ as a subgraph;
+        \item $|\sA_0| = O(|\sV| \log|\sV|).$
+    \end{enumerate}
+    % all faces are adjacent to bounded number of edges (and vice-versa), and all cycles of $\sA$ are generated by boundaries of faces in $\sA_2$.
+    % Moreover, $(\sA_1,\sA_0)$ is a connected graph of bounded degree containing $\sG$ as a subgraph and
+    % \begin{equation}
+    %     |\sA_0| = O(|\sV| \log|\sV|).
+    % \end{equation}
+\end{theorem}
+See Theorem \ref{thm:cellulated-cone} for full statement and proof.
+% \begin{proof}
+%     See Theorem \ref{thm:cellulated-cone} for full statement and proof.
+% \end{proof}
+The ancilla LDPC CSS code $A$ is constructed so that there is a qubit per edge in $\sA_1$, and an $X$- ($Z$-) check per vertex $\sA_0$ (per face $\sA_2$) acting on adjacent qubits.
+This ancilla system can then be used for measuring the logical operator $X^D(\ell)$ fault-tolerantly.
+
+% Theorem~\ref{}: qLDPC code surgery via the gauging measurement procedure with connected graph $G$ provides a fault-tolerant logical measurement with overhead $|E_G| + |V_G|$ provided $G$ satisfies the desiderata: 
+% 1.~$G$ has sufficient relative expansion. 
+% 2.~$G$ is sparse. 
+% 3.~$G$ supports short paths. 
+% 4.~$G$ has a low weight cycle basis. 
+
+% Definition~\ref{}: We can construct an ancilla system that satisfies desiderata 1, 2, and 3 by taking the union of perfect matchings of the $Z$-type support for each check that overlaps the logical $L$ together with a random expander graph.
+
+% \sunny{Since the goal of this paper is more exposition, we can explain early here that surgery is really taking a cone on a set of checks/operators, and in this paper we are really showing a new way to build more asymptotically efficient cones.}
+
+% Definition (Parsimonious ancilla system): We consider the above graph, and wlog add additional edges to make the degree of all vertices the same power of 2. 
+% We then construct a 2-complex by taking the parsimonious cone of this graph, and attach the qubits of $L$ to the appropriate level of the tree in the first layer of this complex, this satisfies desiderata 2, and 4. 
+% Finally, we add copies of the original bipartitioned edges between vertex and edge nodes of the parsimonous 2-complex, and cellulate the newly introduced cycles. 
+
+
+% Number of steps in the tree reshuffling is $(2 \log(n) -1)$.
+
+\subsection{Parsimonious Measurement}
+
+To perform a fault-tolerant logical measuremnt, an ancilla system is constructed by applying Theorem \ref{thm:parsimonious-ancilla} to an appropriate sparse expander graph $\mathcal{G}$, and using it to design an ancilla system following the standard approach in literature, e.g., Ref.~\cite{williamson2024low}.
+For the sake of completeness, we include the details of this procedure in Section \ref{sec:attaching-ancilla-cone}, whose main result is presented here.
+
+\begin{theorem}[Deformed Code]
+    \label{thm:deformed}
+    Let $D$ be a $\llb n,k,d\rrb$ data LDPC code with a chosen logical $X$-type operator $X^D(\ell)$  of weight $\Weight$. 
+    Let $A$ be the ancilla LDPC CSS code constructed from the parsimonious cone $\sA$ in Theorem \ref{thm:parsimonious-ancilla}.
+    Then there exists a method to construct a deformed $\llb n+O(\Weight \log \Weight), k-1, \Omega(d)\rrb$ LDPC code $C$ from ancilla $A$ and data $D$ such that $X^{D}(\ell)$ is a stabilizer of $C$.
+\end{theorem}
+
+\begin{proof}
+    See Section \ref{sec:attaching-ancilla-cone} or specifically, Theorem \ref{thm:deformed-code}
+\end{proof}
+
+
+
+
+% \begin{algorithm}[H]
+% 	\caption{Parsimonious Logical Measurement}
+% 	\label{alg:parsimonious-measurement}
+% 	\begin{algorithmic}
+% 		\Require A state $\psi$ stabilized by CSS LDPC code $D$, and $X$-type logical $X^D(\ell)$ with weight $\Weight$
+%         \Ensure Measurement $\mu\in \dF_2$ of $X^D(\ell)$ and the corresponding projected state
+%         \State Construct induced graph $\sG=(\sE,\sV)$ based on Definition \ref{def:measurement-graph}
+%         \State Construct parsimonious ancilla $\sA$ based on Theorem \ref{thm:parsimonious-ancilla} 
+%         \State Initiate state $|0\ket^A$ with qubits on edges $\sA_1$ measured in the $Z$-basis and 
+%         \State Couple $\psi \gets |0\ket^{A} \otimes \psi $
+%         \State Initialize $\mu \gets 0\in \dF_2$
+%         \ForEach {vertex $v\in \sA_0$}
+%             \If {$v \in \sV$}
+%                 \State Measure $X_{v}^{D}\prod_{e\sim v} X_e^{A}$ with outcome $\mu_{v} \in \dF_2$
+%                 \State $\mu \gets \mu+\mu_{v}$
+%             \Else 
+%                 \State Measure $\prod_{e\sim v} X_e^{A}$ with outcome $\mu_{v} \in \dF_2$
+%             \EndIf
+%         \EndFor
+%         \State Return $\mu$
+%         \State Measure out ancilla as follows
+%         \ForEach {edge $e\in \sA_0$}
+%             \State Measure $Z$-Pauli $Z_{e}^{A}$ with outcome $\omega_e$
+%             \State Discard ancilla qubit on $e$
+%         \EndFor 
+%         \State Fix vertex $v_0 \in \sG$
+%         \ForEach {vertex $v\in \sG$}
+%             \State $\gamma\gets$ an arbitrary path in $\sG$ from $v_0 \to v$
+%             \If {$\sum_{e\in \gamma} \omega_e =1$}
+%                 \State Apply $\psi \gets X_v^D \psi$
+%             \EndIf
+%         \EndFor
+%         \State Return output state
+% 	\end{algorithmic}
+% \end{algorithm}
+
+% \begin{algorithm}[H]
+%     \caption{Measure Out Ancilla}
+% 	\label{alg:measure-out-ancilla}
+% 	\begin{algorithmic}
+%         \Require A state $\psi$ stabilized by $\cone g$ where $g^\top:A\to D[-1]$ is a 
+%         \Ensure A state $\psi$ stabilized by $D$
+        
+%     \end{algorithmic}
+% \end{algorithm}

@@ -1,0 +1,77 @@
+% \newcommand{\DBur}{\mathrm{D}_{\mathrm{B}}}
+\newcommand{\Fid}{\mathrm{F}}
+\newcommand{\support}{\mathrm{supp}}
+\newcommand{\bvarphi}{\boldsymbol{\varphi}}
+
+\subsection{Learning bipartite pure states}
+\label{sec:learning-bipartite}
+
+
+As an application of our tomography algorithm for Bures distance, we consider the problem of learning bipartite pure states. 
+
+Suppose $\ket{\psi}_{AB}$ is a bipartite state in a Hilbert space $\mathcal{H}_A \otimes \mathcal{H}_B$ with $\dim(\mathcal{H}_A) = d_A$ and $\dim(\mathcal{H}_B) = d_B$, and suppose $\ket{\psi}_{AB}$ has Schmidt rank $r$, i.e.\ there exist vectors $\{ \ket{u_i}_A \}_{i \in [r]}$ in $\mathcal{H}_A$ and $\{ \ket{v_i}_B \}_{i \in [r]}$ in $\mathcal{H}_B$, and nonnegative coefficients $\{\lambda_i\}_{i \in [r]}$ such that
+\begin{equation*}
+    \ket{\psi}_{AB} = \sum_{i=1}^r \lambda_i \cdot \ket{u_i}_A \otimes \ket{v_i}_B. 
+\end{equation*}
+What is the sample complexity of learning $\ket{\psi}_{AB}$ to $\epsilon$ error in Bures distance? One strategy is to use the rank-1 special case of the Bures learning algorithm directly, \cref{thm:bures-dist-tomography-main}, which uses $O( d_A d_B/\epsilon^2)$ samples. In this subsection, we give an algorithm with better sample complexity when $r \ll d_A, d_B$. This algorithm was inspired by the reduction from rank-$r$ state tomography to pure state tomography from \cite{Yue23}.
+
+\begin{definition}[Algorithm for learning bipartite pure states]\label{bipartite_alg}
+On input $\ket{\psi}_{AB}^{\otimes n}$, with $n = O(r(d_A+d_B)/\epsilon^2)$:
+    \begin{enumerate}
+        \item Trace out the $B$ register on $O(rd_A/\epsilon^2)$ copies of $\ket{\psi}_{AB}$, obtaining copies of the rank-$r$ mixed state $\psi_{A}$.
+        \item Perform rank-$r$ tomography on the copies of $\psi_A$, using \cref{thm:bures-dist-tomography-main}, producing an estimate $\widehat{\bpsi}_{A}$ such that $\DBur(\widehat{\bpsi}_{A}, \psi_A) \leq \epsilon$ with high probability. Write $\bPi_A$ for the projector onto the support of $\widehat{\bpsi}_{A}$. By \Cref{rem:low-rank-tomography}, we can assume $\widehat{\bpsi}_A$ is a mixed state of rank at most $r$.
+        \item Measure $O(rd_B/\epsilon^2)$ copies of $\ket{\psi}_{AB}$ with $\{ \bPi_A \otimes I_B, \overline{\bPi}_A \otimes I_B \}$. Write $$\ket{\bpi}_{AB} = \frac{\bPi_A \otimes I_B \ket{\psi}_{AB}}{ \norm{(\bPi_A \otimes I_B) \ket{\psi}_{AB}}}$$ for the pure state collapsed to upon obtaining the measurement outcome $\bPi_A \otimes I_B$. 
+        \item Since $\ket{\bpi}_{AB}$ is a pure state in $\support(\bPi_A) \otimes \mathcal{H}_B$, which has dimension at most $r d_B$, use the copies of $\ket{\bpi}_{AB}$ as input to the rank-1 special case of \cref{thm:bures-dist-tomography-main}. We obtain a state $\widehat{\bpi}_{AB}$ such that $\DBur( \widehat{\bpi}_{AB}, {\bpi}_{AB} ) \leq \epsilon$ with high probability. 
+        \item Output $\widehat{\bpi}_{AB}$. 
+    \end{enumerate}
+\end{definition}
+
+\begin{remark} \label{rem:bipartite_output_pure}
+The algorithm in \Cref{bipartite_alg} does not necessarily output a pure state. However, by \Cref{rem:low-rank-tomography}, there exists an algorithm that learns a pure state $\ket*{\widehat{\bpsi}}_{AB}$ approximating $\ket{\psi}_{AB}$, using the same number of samples. If the base algorithm learns to Bures distance $\epsilon$, then the modified algorithm learns to Bures distance $2\epsilon$. 
+\end{remark}
+
+\begin{proposition}
+    The algorithm given in \cref{bipartite_alg} learns $\ket{\psi}_{AB}$ to Bures distance $O(\epsilon)$ using $n = O(r (d_A + d_B)/\epsilon^2)$ copies. As a consequence, if we modify the algorithm to output pure states as in \Cref{rem:bipartite_output_pure}, then it outputs a pure state $\ket*{\widehat{\bpsi}}_{AB}$ with overlap $| \braket*{\psi}{\widehat{\bpsi}}_{AB}| \geq 1 -  O(\epsilon^2)$. 
+\end{proposition}
+
+\begin{proof}
+    
+    First we prove that if all of the steps succeed, then $\DBur(\widehat{\bpi}_{AB}, {\psi}_{AB}) \leq 2\epsilon$. Since $\DBur(\widehat{\bpsi}_A, \psi_A) \leq \epsilon$, we have $\Fid(\widehat{\bpsi}_A, \psi_A) \geq 1 - \epsilon^2/2$. Thus, by \cite[Proposition 3.12, (4) and (6)]{Wat18},
+    \begin{align*}
+        1 - \frac{1}{2} \epsilon^2
+        \leq F(\widehat{\bpsi}_A, \psi_A)
+         = F(\widehat{\bpsi}_A, \bPi_A \psi_A \bPi_A)
+         & \leq \sqrt{\tr\big(\widehat{\bpsi}_A\big) \cdot \tr(\bPi_A \psi_A \bPi_A)}\\
+        & = \sqrt{\tr(\bPi_A \psi_A )}
+        = \sqrt{\tr(( \bPi_A \otimes I_B) \ketbra{\psi}_{AB})} = \norm{ (\bPi_A \otimes I_B) \ket{\psi}_{AB}}. 
+    \end{align*}
+    % Hence, by Uhlmann's theorem, \cref{Uhlmann's}, there exists a purification $\ket{\bvarphi}_{AB}$ of $\widehat{\bpsi}_{A}$ in $\mathcal{H}_A \otimes \mathcal{H}_B$ such that 
+    % \begin{equation*}
+    %      \left| \braket{\bvarphi}{\psi}_{AB} \right| = \Fid( \widehat{\bpsi}_A, \psi_A ) \geq 1 - \frac{1}{2} \epsilon^2.
+    % \end{equation*}
+    % Now, if we evaluate $\norm{ (\bPi_A \otimes I_B) \ket{\psi}_{AB}}^2$ in a basis $\{ \ket{\balpha_i}_{AB} \}_{i \in [d_A d_B]}$ such that $\ket{\balpha_1}_{AB} = \ket{\bvarphi}_{AB}$, say, we have
+    % \begin{equation*}
+    %     \norm{ (\bPi_A \otimes I_B) \ket{\psi}_{AB}}^2 = \sum_{i=1}^{d_Ad_B}\left| \bra{\balpha_i} (\bPi_A \otimes I_B) \ket{\psi}_{AB} \right|^2  \geq \left| \bra{\bvarphi} (\bPi_A \otimes I_B) \ket{\psi}_{AB} \right|^2.
+    % \end{equation*}
+    % Noting also that $(\bPi_A \otimes I_B) \ket{\bvarphi}_{AB} = \ket{\bvarphi}_{AB}$, we have
+    % \begin{equation*}
+    %     \left| \braket{\bpi}{\psi} \right| = \frac{\bra{\psi} (\bPi_A \otimes I_B) \ket{\psi}_{AB}}{\norm{ (\bPi_A \otimes I_B) \ket{\psi}_{AB}}} = \norm{ (\bPi_A \otimes I_B) \ket{\psi}_{AB}} \geq \left| \bra{\bvarphi} (\bPi_A \otimes I_B) \ket{\psi}_{AB} \right| = \left| \braket{\bvarphi}{\psi} \right| \geq 1 - \frac{1}{2} \epsilon^2.
+    % \end{equation*}
+    Therefore, 
+    \begin{equation*}
+        \left| \braket{\bpi}{\psi}_{AB} \right| = \frac{\bra{\psi} (\bPi_A \otimes I_B) \ket{\psi}_{AB}}{\norm{ (\bPi_A \otimes I_B) \ket{\psi}_{AB}}} = \norm{ (\bPi_A \otimes I_B) \ket{\psi}_{AB}} \geq  1 - \frac{1}{2} \epsilon^2.
+    \end{equation*}
+    This implies
+    \begin{equation*}
+        \DBur({\bpi}_{AB}, {\psi}_{AB} ) = \sqrt{2 (1 - \left| \braket{\bpi}{\psi}_{AB} \right|)} \leq \epsilon. 
+    \end{equation*}
+    So, by the triangle inequality, we have 
+    \begin{equation*}
+        \DBur\big(\widehat{\bpi}_{AB}, {\psi}_{AB}\big)  \leq \DBur\big(\widehat{\bpi}_{AB}, {\bpi}_{AB}\big) + \DBur\big({\bpi}_{AB}, {\psi}_{AB} \big)  \leq \epsilon + \epsilon = 2\epsilon. 
+    \end{equation*}
+
+    Now we consider the success probabilities. First note that the second and fourth steps succeed with high probability provided they are given the number of samples specified, by \Cref{thm:bures-dist-tomography-main}. The only other step to consider is the third step. In this stage of the algorithm, conditioned on the success of the second step, we obtain outcome $\bPi_A \otimes I_B$ with probability 
+    \begin{equation*}\norm{ (\bPi_A \otimes I_B) \ket{\psi}_{AB}}^2 \geq 1 - \frac{1}{2} \epsilon^2.
+    \end{equation*}
+    We can assume $\epsilon \leq 1$, since otherwise, we can learn to this higher, still constant, accuracy instead. The probability $\norm{ (\bPi_A \otimes I_B) \ket{\psi}_{AB}} \geq 1 - \frac{1}{2} \epsilon^2$ is at least $\frac{1}{2}$. Thus, with high probability, $O(rd_B/\epsilon^2)$ copies of $\ket{\psi}_{AB}$ suffice to produce the necessary $O(rd_B/\epsilon^2)$ samples of $\ket{\bpi}_{AB}$ which are required for the fourth step. Altogether, since each step succeeds with high probability, the overall algorithm does too. 
+\end{proof}

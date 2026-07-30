@@ -1,0 +1,134 @@
+\section{Static Fault-Tolerant Single-Shot Universal Computation}
+\label{sec:static}
+
+In this section, we present a \emph{static} fault-tolerant single-shot universal computation scheme based on some of the recent constructions of (near-)asymptotically good QLDPC codes with transversal CCZ gates~\cite{golowich2025quantum, lin2024transversal, breuckmann2024cups,zhu2025topological,zhu2025transversal}.
+We term it \emph{static} because it does not involve dimension jumping or code switching.
+The codes constructed in the references listed above are all of the homological product variety. To be precise, all of them are 3D HGP codes that are obtained from the homological product of three classical Sipser-Spielman codes~\cite{sipser2002expander}.
+To describe how we might be able to achieve fault-tolerant universal computation, we state the two important facts. The first fact pertains to the computational universality of a small gate set~\cite{shi2002both, aharonov2003simple, childs2017lecture}.
+
+\begin{fact}[{\cite[Computationally Universal Gate Set]{shi2002both, aharonov2003simple,childs2017lecture}}]
+  \label{fact:computationally_universal}
+  The gate set that contains the Hadamard gate $H$ and the controlled-controlled-Z gate $CCZ$ is computationally universal.   
+\end{fact}
+
+Fact~\ref{fact:computationally_universal} implies that we can approximate any orthogonal matrix to arbitrary precision using the gate set $\{H, CCZ\}$ as long as we have access to ancilla qubits.
+However, because both $H$ and $CCZ$ have real matrix representations, they are clearly unable to approximate complex unitary matrices.
+Nonetheless, it is possible for us to simulate the effect of arbitrary complex unitary operations using $H$ and $CCZ$ gates by simulating the real and imaginary part of the operations separately.
+
+Let us define the $C^{(\ell)}Z$ gate as the controlled-$Z$ gate that is controlled on $\ell$ qubits and applies $Z$ to the target qubit if and only if all the control qubits are in the state $\ket{1}$.
+It is known that the $C^{(\ell)}Z$ gate is in the $\left(l+1\right)$-th level of the Clifford hierarchy.
+In other words, the $CCZ$ gate is in the third level of the Clifford hierarchy and lies outside of the Clifford group that contains the $CZ$ gate.
+We now state another well-known fact:
+
+\begin{fact}[Descending the Diagonal Clifford Hierarchy]
+  \label{fact:descending_clifford_hierarchy}
+  Let $C^{(\ell)}Z$ be a gate that is controlled on the first $\ell$ qubits and applies $Z$ to the $\left(\ell + 1\right)$-th qubit if and only if all the control qubits are in the state $\ket{1}$.
+  For any $i \in [\ell]$, we have
+  \[X_i C^{(\ell)}Z_{1, \ldots, \ell + 1} X_i C^{(\ell)}Z_{1, \ldots, \ell + 1} = C^{(\ell-1)}Z_{1, \ldots, i-1, i+1,\ldots, \ell+1}.\]
+  Note that the $C^{(\ell - 1)}Z$ gate is controlled on the same $\ell$ qubits except for the $i$-th qubit.
+\end{fact}
+In other words, assuming we have a transversal implementation of $C^{(\ell)}Z$, we can descend the Clifford hierarchy by conjugating the gate with $X_i$ for any $i \in [\ell]$ to obtain a transversal implementation of $C^{(\ell-1)}Z$ as long as the target qubit remains the same. This fact was exploited in Ref.~\cite{he2025quantum} to build quantum codes with addressable CCZ gates.
+Using Fact~\ref{fact:descending_clifford_hierarchy}, we obtain the following fact:
+\begin{fact}[Transversal CCZ to CZ]
+  \label{fact:transversal_CCZ_to_transversal_CZ}
+  All the CSS codes that have transversal $CCZ$ gates constructed in Refs.~\cite{zhu2023non, wills2024constant, golowich2025quantum, lin2024transversal, nguyen2024good, breuckmann2024cups, scruby2024quantum,zhu2025topological, he2025quantum} possess a transversal implementation of the $CZ$ gate.
+\end{fact}
+
+Now, we proceed to describe a quantum teleportation scheme that allows us to implement the Hadamard gate using the CZ gate, Pauli-X measurements, and an ancilla $\ket{+}$ state.
+
+\begin{figure}[H]
+  \centering
+  \begin{quantikz}[column sep=0.8cm, row sep=0.8cm]
+  \lstick{\(\ket{\psi}\)}
+  & \ctrl{1}
+  & \meter[label style={inner sep=1pt}]{X}  \\
+  \lstick{\(\ket{+}\)}
+  & \ctrl{-1}
+  & \gate{X}\wire[u]{c}
+  & \rstick{$H\ket{\psi}$}
+  \end{quantikz}
+  % \caption{Quantum teleportation scheme for implementing the Hadamard gate. The red meter indicates a Pauli measurement performed in the $X$ basis.
+  % The $X^m$ gate is conditioned on the measurement value $m$. }
+\end{figure}
+
+In the case where $\ket{\psi}$ and $\ket{+}$ are logical states of a 3D HGP code $\tilde{\calQ}$ that encodes many logical qubits, performing the logical Hadamard on any subset of logical qubits might appear to be challenging especially when we are constrained by the addressability of the transversal logical CZ gate and the tranversal logical X measurement gadget that might collapse all logical qubits in the code block. Fortunately, we can employ the Grid Pauli Product Measurement (GPPM) gadget introduced by Xu \emph{et al.}~\cite{xu2025fast} to perform the necessary logical teleportation and measurements to ensure that the circuit shown above only acts on the logical qubits that we want to perform a logical Hadamard on. 
+
+By combining Fact~\ref{fact:transversal_CCZ_to_transversal_CZ} and the quantum teleportation scheme in the above figure, we obtain the ability to perform a computationally universal gate set that contains the Hadamard gate and the CCZ gate.
+In addition, the transversal implementation of both components imply that we have a fault-tolerant implementation of these gates that take $O(1)$ logical cycles. 
+The only caveat that remains is to show how we can fault-tolerantly prepare the ancilla logical $\ket{\overline{+}}$ state for the gate teleportation scheme.
+
+Because our 3-dimensional homological product is not a 5-term chain complex but a 4-term chain complex, only one of our chain maps can be $(t, g)$-sound. We now reuse and adapt the notation from Lemma~\ref{lem:4D HGP soundness} that discusses the soundness of a 4D HGP code from the chain complex picture.
+Let us assign $\tilde{A}_{0}, \tilde{A}_1, \tilde{A}_2$ to be the vector spaces that correspond to the $X$ stabilizer generators, qubits, and $Z$ stabilizer generators of the 3D HGP code respectively. In addition, let the code parameters of the 3D HGP code $\tilde{\calQ}$ be $\llbracket \tilde{n}, \tilde{k}, \tilde{d}_X, \tilde{d}_Z\rrbracket$.
+Suppose we let $\tilde{A}_{3}$ be a non-trivial vector space in our 4-term chain complex that is spanned by the $Z$ metachecks that are associated to the $Z$ stabilizer generators by the map $\tilde{\delta}_1$.
+The result from Lemma~\ref{lem:4D HGP soundness} stil holds for the $Z$ checks of our 3D HGP code.
+Now, we can use these $Z$ metachecks to prepare the ancilla $\ket{+}$ state in our 3D HGP code $\tilde{\calQ}$ in a single-shot fashion as described in the following protocol:
+\begin{enumerate}
+  \item Initialize all physical qubits in the $\ket{+}^{\otimes \tilde{n}}$ state.
+  \item Measure all $Z$ stabilizer generators to obtain a preliminary $Z$ syndrome $\vec{s}_0$.
+  \item Digitally compute the $Z$ metacheck syndrome based on $\vec{s}_0$ to obtain a $Z$ metasyndrome $\vec{m}$.
+  \item Use the metasyndrome $\vec{m}$ to obtain a repaired syndrome $\vec{s}$.
+  \item Decode using the repaired syndrome $\vec{s}$ and $\tilde{\delta}_1$ and apply the correction to obtain $\ket{\overline{+}}^{\otimes \tilde{k}}$.
+\end{enumerate}
+
+With the above gadgets, we are now able to perform computationally universal fault-tolerant quantum computation on these 3D HGP codes with transversal CCZ gates.
+As long as we have access to ancilla blocks that are crucial for gate teleportation for the Hadamard gates, we can achieve the desired computation.
+Suppose we have 3 blocks of such 3D HGP codes that are each equipped with an ancilla 3D HGP code, we can now perform (in parallel) logical CCZ on logical qubits across the 3 blocks as well as the Hadamard gate on the logical qubits within each of the 3 blocks using their individual ancilla code blocks.
+While our 3D HGP code does not directly allow for a single-shot state preparation of the $\ket{\overline{0}}$ state, we can use the $Z$ metachecks to prepare the $\ket{\overline{+}}$ state in a single-shot fashion and then apply a transversal $H$ gate using the gate teleportation gadget to obtain the $\ket{\overline{0}}$ state. In our scheme, we do not focus too much on the routing problem of moving logical qubits between different code blocks for the implementation of logical gates.
+As mentioned before, the Pauli-measurement-based logical gates defined in Ref.~\cite{xu2025fast} may be integrated to the scheme to facilitate logical qubit teleportation between 3D HGP code blocks as well as standard Clifford computation using Pauli-based computation techniques.
+In addition, we might also be able to take advantage of the automorphisms inherited from the underlying classical codes of the 3D HGP code and utilize the automorphism gadgets for homological product codes to permute logical qubits fault-tolerantly~\cite{berthusen2025automorphism}.
+Coupled with the inter-block $CCZ$ gates and Hadamard gates, we can perform universal computation in a single-shot and fault-tolerant fashion. We defer a more in-depth discussion of the single-shotness to the later sections since they overlap heavily with the single-shotness of the dynamical scheme that we will introduce in Section~\ref{sec:dynamical}.
+
+While the static scheme we have constructed above uses 3D homological product codes, we point out that the scheme can be generalized to any $i$\textsuperscript{th}-dimensional homological product code. By using $i$ blocks of $i$-dimensional homological product codes, we can descend the Clifford hierarchy down to any $C^{(j)}Z$ gate for $j \leq i$ and use the gadgets described above to perform Clifford gates fault-tolerantly. Thus, we can achieve fault-tolerant universal computation using $i$-dimensional homological product codes as long as we have access to ancilla blocks that are crucial for gate teleportation for the Hadamard gates.
+
+\usetikzlibrary{arrows.meta,positioning,calc,fit,decorations.pathreplacing,backgrounds}
+
+% ---- styles ----
+\tikzset{
+  code/.style={draw, rounded corners, fill=blue!6, minimum width=42mm, minimum height=8mm, align=center, font=\normalsize},
+  gate/.style={draw, rounded corners, fill=orange!10, minimum width=48mm, minimum height=8mm, align=center, font=\normalsize},
+  map/.style={-{Latex[length=3.2mm]}, very thick},
+  step/.style={font=\scriptsize, fill=white, inner sep=1pt, text=black},
+  note/.style={font=\scriptsize, align=left},
+  brace/.style={decorate, decoration={brace, amplitude=5pt}},
+}
+
+\begin{tikzpicture}[node distance=7mm and 18mm, scale=0.8, transform shape]
+
+% --- Left: the code capability ---
+\node[code] (HPC) {$\mathbf{i}$-dimensional HGP code};
+\node[gate, right=80mm of HPC] (Gtop) {$C^{(i-1)}Z_{1,\ldots,i+1}$};
+
+\draw[map] (HPC) -- node[above, font=\small, inner sep=1pt]{realizes diagonal $C^{(i-1)}Z$ by constant depth} (Gtop);
+
+% --- Center: the descent chain by Fact 3.2 ---
+% vertical chain of gates
+\node[gate, below=10mm of Gtop] (G1) {$C^{(i{-}2)}Z_{\{1,\ldots,i+1\} \setminus \{s_1\}}$};
+\node[gate, below=7mm of G1]    (G2) {$C^{(i{-}3)}Z_{\{1,\ldots,i+1\} \setminus \{s_1,s_2\}}$};
+\node[gate, below=7mm of G2]    (G3) {$\cdots$};
+\node[gate, below=7mm of G3]    (Gcz) {$C^{(j+1)}Z_{\{1,\ldots,i+1\} \setminus \{s_1,\ldots, s_{i - j - 2}\}}$};
+\node[gate, below=7mm of Gcz]   (Gz)  {$C^{(j)}Z_{\{1,\ldots,i+1\} \setminus \{s_1,\ldots, s_{i - j - 1}\}}$};
+
+% labeled arrows indicating the conjugations that remove one control each time
+\draw[map] (Gtop) -- node[left=2mm, font=\small, fill=white, inner sep=1pt]{conjugate by $\overline{X}_{s_1}$: $\overline{X}_{s_1}\,C^{(i-1)}Z\,\overline{X}_{s_1}\,C^{(i-1)}Z = C^{(i-2)}Z$} (G1);
+\draw[map] (G1) -- node[left=2mm, font=\small, fill=white, inner sep=1pt]{conjugate by $\overline{X}_{s_2}$} (G2);
+\draw[map] (G2) -- node[left=2mm, font=\small, fill=white, inner sep=1pt]{repeat on a remaining control} (G3);
+\draw[map] (G3) -- node[left=2mm, font=\small, fill=white, inner sep=1pt]{$\ldots$} (Gcz);
+\draw[map] (Gcz) -- node[left=2mm, font=\small, fill=white, inner sep=1pt]{final step} (Gz);
+
+
+% title brackets grouping
+\node[draw=none, rounded corners, fit=(HPC), inner sep=5mm, label={[note, font=\normalsize]above:Code resource}] (LBOX) {};
+\node[draw=none, rounded corners, fit=(Gtop)(Gz)(G1)(G2)(G3)(Gcz), inner sep=5mm, label={[note, font=\normalsize]above:Descending the diagonal hierarchy via control removal}] (RBOX) {};
+
+\end{tikzpicture}
+
+We note that an alternative approach is to consider six-dimensional hypergraph product (6D HGP) codes. The 3D HGP codes we have considered so far only have one chain map that is $(t,g)$-sound, which allows us to perform single-shot state preparation and measurement in only one basis (the $X$ basis in our case). This is because the 4-term chain complex that corresponds to a 3D HGP code only has one non-trivial boundary map that can be made $(t,g)$-sound. To achieve single-shot state preparation in both bases, we need soundness in both $X$ and $Z$ bases without giving up non-Clifford transversality. A 6D HGP code yields a longer chain complex that can be arranged so that two distinct boundary maps are $(t,g)$-sound, providing independent metachecks for repairing both $Z$ and $X$ syndromes and hence single-shot state preparation in both bases. At the same time, by associating the appropriate with vector spaces in the chain complex with qubits and checks such that the $X$ logical operators are 4-dimensional membranes and the $Z$ logical operators are 2-dimensional membranes, the HGP code now supports a transversal CCZ gate. At the same time, the code has soundness in both basis which allows for single-shot error correction and state preparation in both basis. One can think of this as the high-rate version of the 6D color code that Bomb{\'\i}n explored in Ref.~\cite{bombin2009self}. Combined with Hadamard via teleportation, this preserves computational universality while achieving dual-basis soundness. However, it is known that the rate of the code worsens as we increase the dimensionality. There are practical reasons to stay in 3D instead of 6D. Suppose the classical codes used to construct the HGP codes have rate approximately 1/2. Then, a back of the envelope calculation shows that the 3D HGP code will have rate 1/8 and the 6D HGP code will have rate 1/64. 
+% Thus, there is a trade-off between the space overhead of the higher-dimensional HGP codes and the time overhead associated with the additional routing that might be necessary for the logical $\ket{\overline{0}}$ state preparation when we only restrict to ourselves to 3D HGP codes. 
+% \SAM{Check with David if this is the right way to think about it.} \david{the (5,1) code has $C^5$, but it does not have single-shot as primative in both directions (because no meta check). the (4,2) code may have CCZ gate, but not CZ gate. the (3,3) code may have CZ gate, but not CCZ gate.}
+% \david{the reason to stay in 3D than 6D, is not a theoretical issue, it is a practical issue. it is about the constant factors of the results. suppose the classical code has rate 1/2. a quick estimate suggests the 3D HGP code has rate 1/8 and the 6D HGP code has 1/64.}
+
+From the above discussion regarding the rate of higher-dimensional HGP codes, it should be apparent that the static scheme we have constructed above is not necessarily the most efficient way to achieve universal computation.
+While we are able to enjoy potential time savings from not having to switch between codes, a 3D homological product code suffers from a lower rate compared to a 2D code. In addition, for certain hardware architectures, it may be more efficient or even necessary to keep the code in 2D for the most parts unless we need to perform logical non-Clifford gates which we then switch to 3D codes for the duration of the non-Clifford computation. In some sense, this shares parallels with the motivations that underlie the work done by Hill \emph{et al.}~\cite{hill2011fault}.
+Thus, it may be overall more efficient in terms of space-time costs to use a dynamical scheme that switches between 2D and 3D codes to achieve universal computation. An exact characterization of the conditions under which such a scheme would be beneficial is an important open question for future work.
+
+In the subsequent sections, we first describe a homomorphic CNOT primitive before showing how it can be utilized for a dynamical fault-tolerant single-shot universal computation scheme. This primitive is designed to help facilitate the switching between different code dimensions and ensure the overall efficiency of the computation.

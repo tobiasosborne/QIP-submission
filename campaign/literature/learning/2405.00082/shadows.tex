@@ -1,0 +1,565 @@
+%!TEX root = main.tex
+
+\section{Estimating expectations of Pauli observables} \label{sec:shadow}
+
+Our algorithms ultimately reduce to estimating particular trace expressions of the unknown Hamiltonian; in this section, we describe how to do this.
+This is the only part of our algorithm that requires the quantum computer, and is the only way in which we access our unknown Hamiltonian.
+
+The algorithms described in this section proceed by running the same type of simple circuit many times, non-adaptively, to generate a ``dataset'', and then post-processes the dataset to generate estimates of relevant statistics.
+Our workhorse circuit is denoted $\mathcal{C}(A,v,B,Z)$, where $A,v  \in (\{\sigma_x, \sigma_y, \sigma_z\} \times \{+,-\})^\qubits$ is a Pauli eigenvector, $B \in \{\sigma_x, \sigma_y, \sigma_z\}^\qubits$ is a tensored Pauli basis, and $Z$ is an unknown unitary.
+It is shown below.
+\begin{align} \label{eq:the-circuit}
+    \Qcircuit @R=.6em @C=0.65em {
+        \push{\ket{A_1, v_1}} & \qw & \multigate{3}{Z} & \qw & \meterB{B_1} \\
+        %
+        \push{\vdots} &&&& {\vdots}\\
+        %
+        &&&&&& \\
+        %
+        \push{\ket{A_\qubits, v_\qubits}} & \qw & \ghost{Z} &\qw & \meterB{B_\qubits}
+    }
+\end{align}
+In words, we prepare the eigenstate associated to $(A,v)$; apply $Z$; then measure qubit $i$ in the eigenbasis of $B_i$.
+We interpret the output of the circuit as a vector $w \in \{\pm 1\}^\qubits$, where $w_i$ be the associated eigenvalue of the outcome of the $B_i$ measurement.
+
+Note that this circuit can be implemented by initializing in $\ket{0}^{\otimes \qubits}$, applying one layer of single-qubit Clifford gates, $Z$, then one more layer of single-qubit Clifford gates, followed by measurement in the computational basis.
+As such, it can be done with $\qubits$ qubits, one application of $Z$, and $\bigO{\qubits}$ additional single-qubit gates. 
+
+To analyze this circuit, we extensively use the following fact: for an $\qubits$-qubit Pauli $B \in \locals$ and a subset $S \subset [\qubits]$,
+\begin{equation} \label{eq:pauli-eigenvector-sum}
+    \sum_{w \in \{\pm 1\}^\qubits} w^S \ket{B, w}\bra{B, w} = B_S \otimes \id_{\overline{S}},
+\end{equation}
+recalling the notation $w^S = \prod_{i \in S} w_i$ and $\overline{S} = [\qubits] \setminus S$.
+Using this, we can conclude the following about our workhorse.
+\begin{fact} \label{fact:circuit-helper}
+    Fix $A, B \in \{\sigma_x, \sigma_y, \sigma_z\}^\qubits$ and $v \in \{\pm 1\}^\qubits$.
+    Let $w \in \{\pm 1\}^\qubits$ be the output of $\circuit(A,v,B,Z)$.
+    Then, over the randomness of the circuit, for every $S \subset [\qubits]$,
+    \begin{align*}
+        \E[w^{S}]
+        &= \sum_{w \in \{\pm 1\}^\qubits} \Pr[\circuit(A,v,B,Z) \text{ outputs } w] w^{S} \\
+        &= \sum_{w \in \{\pm 1\}^\qubits} \tr\parens[\Big]{\ket{B,w}\bra{B,w}Z\ket{A, v}\bra{A, v}Z^\dagger} w^{S} \\
+        &= \tr\parens[\Big]{(B_S \otimes \id_{\overline{S}}) Z\ket{A, v}\bra{A, v}Z^\dagger}.
+    \end{align*}
+\end{fact}
+
+In this section, we use the Iverson bracket: $\iver{P} = 1$ if $P$ is true, and $0$ otherwise.
+We also use the notation $P \subseteq Q$ for $P, Q \in \locals$ to denote that $P$ can be formed from $Q$ by replacing individual qubits $Q_i$ with the identity (\cref{def:pauli-order}).
+
+\subsection{Estimating expectations when terms are known}
+
+First, we introduce a method for estimating expectations of the form $\frac{1}{\dims}\tr(PZQZ^\dagger)$.
+This is essentially due to prior work~\cite[Lemma A.5]{hkt24}, but we reprove it here in a slightly more general form.
+
+
+\begin{lemma} \label{lem:shadows}
+    Given the ability to apply the unitary $Z$; locality parameters $\locality, \locality'$; and error parameters $\eps, \delta > 0$; there is a quantum algorithm which applies $Z$ at most $S = \bigO{\frac{3^{2(\locality + \locality')}}{\eps^2}\log\frac{\qubits^{\locality + \locality'}}{\delta}}$ times, uses $\bigO{S\qubits}$ additional gates, $\bigO{S\qubits}$ classical overhead, and outputs an oracle.  With probability $\geq 1-\delta$, this oracle can respond to the following type of query in $\bigO{S(\locality + \locality')}$ time on a classical computer: given $P \in \locals_{\locality}$ and $Q \in \locals_{\locality'}$, output a $\mu$ such that
+    \begin{align*}
+        \abs[\Big]{\mu - \tfrac{1}{\dims}\tr(PZQZ^\dagger)} < \eps.
+    \end{align*}
+\end{lemma}
+
+\begin{proof}
+We analyze \cref{algo:shadow}.
+The pre-processing algorithm runs in time linear in the size of the dataset, which is $\bigO{S\qubits}$.
+The query algorithm runs in $\bigO{\locality + \locality'}$ time per sample, giving $\bigO{S(\locality + \locality')}$ in total, since the sample only needs to be queries on the supports of $X$ and $P$.
+It remains to show correctness.
+
+Consider some input query $X \in \locals_\locality$, $P \in \locals_{\locality'}$.
+Then the output, $\mu$, is an average over $S$ i.i.d.\ random variables of the form $(3v)^{\supp(X)}(3w)^{\supp(P)}\iver{X \subseteq A,\,P \subseteq B}$.
+These random variables are unbiased estimators of our desired quantity:
+\begin{align*}
+    \E[\mu] &= \expec[\Big]{A,v,B}{\expec{w}{(3v)^{\supp(X)}(3w)^{\supp(P)}\iver{X \subseteq A,\,P \subseteq B} \mid A,v,B}} \\
+    &= \expec[\Big]{A,v,B}{\expec{w}{v^{\supp(X)}w^{\supp(P)} \mid A,v,B} \,\Big|\, X \subseteq A,\,P \subseteq B} \\
+    &= \expec[\Big]{A,v,B}{\tr\parens[\Big]{(B_{\supp(P)} \otimes \id_{\overline{\supp(P)}}) Z (v^{\supp(X)} \ket{A, v}\bra{A, v})Z^\dagger} \,\Big|\, X \subseteq A,\,P \subseteq B} \\
+    &= \tr\parens[\Big]{P Z \expec[\Big]{A,v}{v^{\supp(X)} \ket{A, v}\bra{A, v} \,\Big|\, X \subseteq A}Z^\dagger} \\
+    &= \frac{1}{\dims}\tr\parens[\Big]{P Z X Z^\dagger}.
+\end{align*}
+Further, each random variable is bounded in magnitude by $3^{\locality+\locality'}$.
+Thus, by Hoeffding's inequality, for $S \gtrsim \frac{3^{2(\locality + \locality')}}{\eps^2}\log\frac{\qubits^{\locality + \locality'}}{\delta}$, the output $\mu$ satisfies $\abs{\mu - \frac{1}{\dims}\tr\parens{P Z X Z^\dagger}} < \eps$ with probability $\geq 1 - \delta/\qubits^{\locality+\locality'}$.
+Since there are at most $\qubits^{\locality+\locality'}$ choices of $X$ and $P$, by a union bound we can conclude that the algorithm will be correct for \emph{all} choices with probability $\geq 1-\delta$.
+\end{proof}
+
+\begin{mdframed}
+\begin{algorithm}[Classical shadows for operators]
+    \label{algo:shadow}\mbox{}
+    \begin{description}
+    \item[Input:] Black-box ability to apply an unknown $\qubits$-qubit unitary $Z$; locality parameters $\locality, \locality'$; error parameters $\eps, \delta > 0$.
+    \item[Output:] A oracle that, with probability $\geq 1-\delta$, can successfully respond to the following queries: given Paulis $X \in \locals_\locality$ and $P \in \locals_{\locality'}$, output an estimate $\mu$ such that
+    \begin{align*}
+        \abs[\Big]{\mu - \tfrac{1}{\dims}\tr(Z^\dagger PZQ)} < \eps.
+    \end{align*}
+    \item[Pre-processing (Generating the dataset):]\mbox{}
+    \begin{algorithmic}[1]
+        \State Let $S \gets \bigTheta{\frac{3^{2(\locality + \locality')}}{\eps^2}\log\frac{\qubits^{\locality + \locality'}}{\delta}}$;
+        \For{$i \in [S]$}
+            \State Sample a uniformly random Pauli eigenvector $A, v \sim (\{\sigma_x, \sigma_y, \sigma_z\} \times \{+, -\})^{\qubits}$;
+            \State Sample a uniformly random Pauli string $B \sim \{\sigma_x, \sigma_y, \sigma_z\}^{\qubits}$;
+            \State Run the circuit $\circuit(A, v, B, Z)$~\eqref{eq:the-circuit};
+            \State Record the output $w \in \{\pm 1\}^n$;
+        \EndFor
+        \State Output the dataset $\dataset = \{(A^{(k)}, v^{(k)}, B^{(k)}, w^{(k)})\}_{k \in [S]}$.
+    \end{algorithmic}
+    \item[Query subroutine:] Given input $X \in \locals_\locality$, $P \in \locals_{\locality'}$, and the dataset $\dataset$, outputs estimate $\mu$. \mbox{}
+    \begin{algorithmic}[1]
+        \State For every $(A, v, B, w) \in \dataset$, compute the associated estimator
+        \[
+            \begin{cases}
+                (3v)^{\supp(X)}(3w)^{\supp(P)}
+                    & \text{if } X \subseteq A \text{ and } P \subseteq B \\
+                0 & \text{otherwise}
+            \end{cases} \vspace{1em}
+        \]
+        \State Output the average of this estimator over all the elements of $\dataset$;
+    \end{algorithmic}
+    \end{description}
+\end{algorithm}
+\end{mdframed}
+
+
+\subsection{Finding unknown terms time-efficiently} \label{sec:structure-fast}
+
+\begin{theorem} \label{thm:structure}
+    Suppose we are given a locality parameter $\locality$, error parameters $\eps, \delta > 0$, and the ability to apply a unitary $Z$ which ``approximates the real-time evolution $e^{\ii \hat{H}}$ up to first-order'', in the sense that there is some $\hat{H} = \sum_{Q \in \locals_{\locality}} \lambda_Q Q$ such that, for every $P \in \locals_1$,
+    \begin{equation} \label{eq:thm-structure}
+        Z^\dagger PZ = P + [\ii\hat{H}, P] + E^{(P)}
+        \qquad \text{with } \frac{1}{\sqrt{\dims}}\fnorm{E^{(P)}} < \frac{\eps}{20^{\locality+2}}
+    \end{equation}
+    Then there is a quantum algorithm (\cref{algo:structure}) which outputs an estimate to the coefficient vector $\tilde{\lambda}$ such that, with probability $\geq 1-\delta$, $\infnorm{\lambda - \tilde{\lambda}} < \eps$.
+
+    This algorithm applies the unknown unitary $\bigO{\frac{e^{8\locality}}{\eps^2}\log\frac{\qubits}{\delta}}$ times (with depth-3 non-adaptive prepare-apply-measure circuits) and $\bigO{\qubits^2 \sparse_{\eps} \frac{e^{15\locality}}{\eps^2}\log\frac{\qubits}{\delta}}$ additional running time on a classical computer, where $\sparse_\eps$ is the effective sparsity of $\hat{H}$ (\cref{def:eff-sparse}).
+    Further, $\tilde{\lambda}$ has sparsity $\bigO{e^{7\locality}\sparse_{\eps} \qubits}$.
+\end{theorem}
+\begin{remark} \label{rmk:sparsity}
+Even though there are $n^{\locality}$ possible terms $Q \in \locals_{\locality}$, the output of our algorithm will be sparse and all of the coefficients that our algorithm does not ``explicitly compute"  will be set to $0$ by default.  Our algorithm will only actually compute non-zero coefficients which allows us to get a fixed $\poly(\qubits)$ runtime (instead of $\qubits^{\locality}$).
+\end{remark}
+
+Our prior mechanism for querying $Z^\dagger P Z$, the shadow oracle, does not suffice, since this only gives an estimate to a single $\frac{1}{\dims} \tr(Z^\dagger PZQ)$, corresponding to a single Pauli coefficient of $\hat{H}$.
+Since there can be are $n^\locality$ coefficients which could be non-zero, structure learning requires $n^\locality$ time just using the shadow oracle.
+To improve on this, we introduce a different kind of query to $Z^\dagger P Z$, where given some Pauli $X$, we detect whether some coefficient ``above'' $X$ is non-zero.
+That is, the goal is to find some $Q \supseteq X$ such that $\abs{\frac{1}{\dims}\tr(Z^\dagger PZ Q)}$ is large.
+To distinguish these from shadow queries, we call these new queries \emph{GL queries}.
+We show that GL queries can be answered efficiently.
+
+\begin{proposition}[Constructing an oracle for GL queries] \label{prop:structure-query}
+Suppose we have black-box access to the unitary gate $Z \in \mathbb{C}^{\dims \times \dims}$, and are given as input the locality parameter $\locality$ and error parameters $\gamma, \delta > 0$. 
+Then there is a quantum algorithm which applies $Z$ at most $\bigO{\frac{e^{8\locality}}{\gamma^2}\log\frac{\qubits}{\delta}}$ times and, after $\bigO{\qubits\frac{e^{8\locality}}{\gamma^2}\log\frac{\qubits}{\delta}}$ classical overhead, outputs an oracle.  With probability $\geq 1-\delta$, this oracle can respond to the following type of query in $\bigO{\frac{e^{8\locality}}{\gamma^2}\log\frac{\qubits}{\delta}}$ time on a classical computer: given $X \in \locals_\locality$ and $P \in \locals_1$, respond ``Pass'' or ``Fail'' with the following guarantees.
+Let $c_Q \deq \frac{1}{\dims} \tr(Z^\dagger PZQ)$.
+\begin{align}
+    &\text{If}& \sum_{\substack{Q \supseteq X \\ \abs{\supp(Q)} \leq \locality}} c_Q^2 \geq \gamma^2
+    \text{ and } \sum_{\substack{Q \supseteq X \\ \abs{\supp(Q)} > \locality}} c_Q^2 &< \frac{\gamma^2}{400^{\locality+2}}, &\text{ output ``Pass'';}\label{eq:structure-success}\\
+    &\text{If}& \sum_{Q \supseteq X} c_Q^2 &< \frac{\gamma^2}{400^{\locality+1}}, &\text{ output ``Fail''.} \label{eq:structure-fail}
+\end{align}
+If neither condition holds, the algorithm may output either ``Pass'' or ``Fail''.
+\end{proposition}
+
+\begin{remark}
+    This algorithm is able to determine, given some $X$, whether there is a $\locality$-local $Q$ where $Q \supseteq X$ and $\frac{1}{\dims}\tr(Z^\dagger PZQ)$ is $\gamma$-far from zero.
+    Though we only prove guarantees under certain conditions, our general strategy can be used to get an estimator to
+    \begin{align*}
+        \sum_{Q \supseteq X} \frac{c_Q^2}{6^{\abs{\supp(Q)}}},
+    \end{align*}
+    which can be seen as a general measure of how much of the mass of $Z^\dagger P Z$ is placed on Pauli terms which contain $X$.
+    See \cref{lem:gl-general} for a version of this statement.
+\end{remark}
+
+First, we will show how to prove \cref{thm:structure} assuming \cref{prop:structure-query}.  The algorithm for this is described in \cref{algo:structure}.  We will then prove \cref{prop:structure-query} afterwards.
+
+\begin{mdframed}
+\begin{algorithm}[Time-efficient structure learning from real-time evolution]
+    \label{algo:structure}\mbox{}
+    \begin{description}
+    \item[Input:] Black-box ability to apply an unknown $\qubits$-qubit unitary $Z$; locality parameter $\locality$; and error parameters $\eps, \delta > 0$.
+    \item[Output:] An estimate $\tilde{\lambda}$ to the Hamiltonian coefficients corresponding to $Z$.
+    \item[Shadow oracle:] Given Paulis $X \in \locals_\locality$ and $P \in \locals_1$, outputs an estimate $\mu$ such that $\abs{\mu - \frac{1}{\dims}\tr(Z^\dagger PZX)} < \eps$.
+    \item[GL oracle:] Given Paulis $X \in \locals_\locality$ and $P \in \locals_1$, outputs ``Pass'' or ``Fail'' with the guarantees described in \eqref{eq:structure-success} and \eqref{eq:structure-fail}, with $\gamma \gets \eps$.
+    \item[Procedure:]\mbox{}
+    \begin{algorithmic}[1]
+        \State Perform \cref{algo:shadow} with parameters $(\locality, \locality', \eps, \delta) \leftarrow (\locality, 1, \eps, \delta/2)$ to generate the shadow oracle with probability $\geq 1-\delta/2$ (see above).
+        \State Perform \cref{algo:structure-query} with parameters $(\locality, \gamma, \delta) \leftarrow (\locality, \eps, \delta/2)$ to generate the GL oracle with probability $\geq 1-\delta/2$ (see above).
+       
+        \State Initialize $\tilde{\lambda} \gets \vec{0}$;
+        \Comment{This is our running coefficient vector estimate}
+        \ForAll{1-local $P \in \locals_1$}
+            \Comment{First, find the non-zero coefficients with GL queries}
+            \State Let $\mathcal{Q}_1^{(P)} \gets \{Q \in \locals_1 \mid \supp(Q) = \supp(P), Q \neq P\}$;
+            \For{$k$ from 2 to $\locality$}
+                \State Initialize $\mathcal{Q}_k^{(P)} \gets \varnothing$;
+                \ForAll{$Q \in \locals_k \setminus \locals_{k-1}$ such that $Q \supseteq Q'$ for some $Q' \in \mathcal{Q}_{k-1}^{(P)}$}
+                    \State Query the GL oracle with $Q$ and $P$;
+                    \State If the oracle returns ``Pass'', add $Q$ to $\mathcal{Q}_k^{(P)}$;
+                \EndFor
+            \EndFor
+            \State Let $\mathcal{Q}^{(P)} \gets \mathcal{Q}_1^{(P)} \cup \dots \cup \mathcal{Q}_\locality^{(P)}$.
+            \ForAll{$Q \in \mathcal{Q}^{(P)}$}
+                \Comment{Then, estimate non-zero coefficients with shadow queries}
+                \State Query $Q, P$ with the shadow oracle to get the estimate $\tilde{\lambda}_Q^{(P)}$, and set
+                \[
+                    \tilde{\lambda}_{R} \leftarrow \frac{(-1)^b}{2}\tilde{\lambda}_{Q}^{(P)},
+                \]
+                where $R \in \locals$ such that $R = (-1)^{b}\ii PQ$; \label{compute-coeff} 
+            \EndFor
+        \EndFor
+        \State Output $\tilde{\lambda}$.
+    \end{algorithmic}
+    \end{description}
+\end{algorithm}
+\end{mdframed}
+
+\begin{remark}
+Note that in \cref{compute-coeff}, some coefficient $\tilde{\lambda}_R$ might be set multiple times as we enumerate over all $1$-local $P \in \locals_1$.  This is fine as it will be clear from the analysis that all of the estimates are consistent up to some $\eps$ error. 
+\end{remark}
+
+
+\begin{proof}[Proof of \cref{thm:structure}]
+We analyze \cref{algo:structure}.
+Let $\hat{\lambda}^{(P)}$ be the coefficient vector for $[\ii\hat{H}, P]$.
+\begin{align} \label{eq:structure-local-lamb}
+    \hat{\lambda}_Q^{(P)} = \begin{cases}
+        2(-1)^b\hat{\lambda}_{R} & \ii PQ = (-1)^b R \\
+        0 & \text{otherwise}
+    \end{cases}
+\end{align}
+Since $\hat{\lambda}_Q^{(P)}$ is zero whenever $\supp(Q)$ does not contain $\supp(P)$, it follows that $\norm{\hat{\lambda}^{(P)}} \leq 2\ltnorm{\hat{H}}$.
+Similarly, let $E^{(P)} = \sum_{Q \in \locals} \eps_Q^{(P)} Q$.
+By assumption, $\norm{\eps^{(P)}} = \frac{1}{\sqrt{\dims}}\fnorm{E^{(P)}} < \eps/20^{\locality + 2}$.
+Let $c_Q^{(P)} \deq \frac{1}{\dims}\tr(Z^\dagger PZQ)$.
+By the assumption \eqref{eq:thm-structure},
+\begin{align*}
+    c_Q^{(P)} = \tfrac{1}{\dims}\tr(Z^\dagger PZQ)
+    = \tfrac{1}{\dims}\tr\parens[\Big]{(P + [\ii\hat{H}, P] + E^{(P)})Q}
+    = \iver{P = Q} + \hat{\lambda}_Q^{(P)} + \eps_Q^{(P)}.
+\end{align*}
+The first two steps of the procedure are to construct the oracles from \cref{algo:shadow} and \cref{algo:structure-query}.
+The oracles give us certain kinds of access to the coefficient vector $\hat{\lambda}^{(P)} + \eps^{(P)}$.
+
+We begin by bounding the number of calls to the oracles.
+In order to do this, we bound the size of $\mathcal{Q}^{(P)}$, since the number of calls to the GL oracle and shadow oracle are $\bigO{\qubits \sum_{P \in \locals_1} \abs{\mathcal{Q}^{(P)}}}$ and $\bigO{\sum_{P \in \locals_1} \abs{\mathcal{Q}^{(P)}}}$, respectively.
+Because of our guarantee of when the GL oracle outputs ``Fail'', \eqref{eq:structure-fail}, we know that the set $\mathcal{Q}^{(P)}$ is contained in the set
+\begin{align*}
+    \braces[\Big]{X \in \locals \setminus \{\id, P\} : \abs{\supp(X)} \leq \locality \text{ and }
+    \sum_{Q \supseteq X} (c_Q^{(P)})^2 \geq \eps^2/400^{\locality+1}}.
+\end{align*}
+Note that we define $\mathcal{Q}^{(P)}$ such that it does not contain $P$.
+Because of our bound on $\norm{\eps^{(P)}}$, $\norm{c^{(Q)}} = \norm{\hat{\lambda}^{(P)} + \eps^{(P)}}$ can only be large when $\hat{\lambda}^{(P)}$ is.
+In other words, the set above, and consequently $\mathcal{Q}^{(P)}$, is contained in the set
+\begin{align*} 
+    \braces[\Big]{X \in \locals \setminus \{\id, P\} : \abs{\supp(X)} \leq \locality \text{ and }
+    \sum_{\substack{Q \supseteq X}} (\hat{\lambda}_Q^{(P)})^2 \geq \eps^2/400^{\locality+2}}.
+\end{align*}
+Finally, we make one more modification to this set, noting that we can ``clip'' large coefficients of $\hat{\lambda}^{(P)}$ without changing the condition.
+\begin{align} \label{eq:structure-QP-set}
+    \mathcal{Q}^{(P)} \subseteq \braces[\Big]{X \in \locals \setminus \{\id, P\} : \abs{\supp(X)} \leq \locality \text{ and }
+    \sum_{\substack{Q \supseteq X}} \min((\hat{\lambda}_Q^{(P)})^2, \eps^2/400^{\locality+2}) \geq \eps^2/400^{\locality+2}}.
+\end{align}
+The sum of all the expressions above is bounded: 
+\begin{align*}
+    & \sum_{X \in \locals_\locality \setminus \{\id, P\}} \sum_{Q \supseteq X} \min((\hat{\lambda}_Q^{(P)})^2, \eps^2/400^{\locality+2}) \\
+    &\leq \sum_{Q \in \locals} 2^\locality \min((\hat{\lambda}_Q^{(P)})^2, \eps^2/400^{\locality+2}) \\
+    &\leq 2^{\locality + 2}\ltnorm{\hat{H}^{\leq \eps/20^{\locality+2}}}^2,
+\end{align*}
+where the first step uses that $\hat{\lambda}_Q^{(P)}$ is only non-zero for $\locality$-local $Q$, and the second step uses \eqref{eq:structure-local-lamb} and \cref{def:eff-sparse}.
+Consequently, by the pigeonhole principle, at most
+\begin{align*}
+    \frac{2^{\locality + 2}\ltnorm{\hat{H}^{\leq \eps/20^{\locality+2}}}^2}{\eps^2/400^{\locality+2}}
+    \lesssim 2^\locality \sparse_{\eps / 20^\locality}
+    \lesssim 800^\locality \sparse_\eps
+\end{align*}
+many $X$'s satisfy the criterion in \eqref{eq:structure-QP-set}, thus bounding $\abs{\mathcal{Q}^{(P)}}$.
+We can conclude that the algorithm calls the GL oracle at most $\bigO{800^\locality \qubits^2 \sparse_{\eps}}$ times; this costs
+\begin{align*}
+    \bigO[\Big]{800^\locality \qubits^2 \sparse_{\eps} \cdot \frac{e^{8\locality}}{\eps^2}\log\frac{\qubits}{\delta}}
+    = \bigO[\Big]{\qubits^2 \sparse_{\eps} \frac{e^{8\locality}}{\eps^2}\log\frac{\qubits}{\delta}}
+\end{align*}
+and dominates the running time.
+The number of calls to the GL oracle also is an upper bound on the number of non-zero coefficients in the output $\tilde{\lambda}$.
+
+As for correctness, for every $X \in \mathcal{Q}^{(P)}$, the corresponding coefficient in $\tilde{\lambda}$ must be correct, since its value was computed using the shadow oracle: it outputs an estimate $\mu$ such that
+\begin{align*}
+    \abs{\mu - (\hat{\lambda}_Q^{(P)} + \eps_Q^{(P)})}
+    = \abs{\mu - \tfrac{1}{\dims}\tr(Z^\dagger PZQ)} < \eps.
+\end{align*}
+This implies that
+\begin{align*}
+    \abs{\mu - \hat{\lambda}_Q^{(P)}}
+    \leq \abs{\mu - \hat{\lambda}_Q^{(P)} - \eps_Q^{(P)}} + \abs{\eps_Q^{(P)}}
+    \leq \eps + \eps = 2\eps.
+\end{align*}
+For the $R \in \locals$ such that $R = (-1)^b \ii PQ$, $\hat{\lambda}_R = \frac{(-1)^b}{2} \hat{\lambda}_Q^{(P)}$, so the algorithm's estimate of $\tilde{\lambda}_R \gets \frac{(-1)^b}{2} \mu$ is $\eps$-correct.
+
+So, the only remaining way the algorithm can fail is that some $Q \in \locals_{\locality}$ satisfies $\abs{\lambda_Q} \geq \eps$ but it was not included in any corresponding $\mathcal{Q}^{(P)}$.
+This cannot happen: consider some $P \in \locals_1$ that anti-commutes with $Q$, so that the term appears in $\hat{\lambda}^{(P)}$, i.e.\ the corresponding $R = (-1)^{b+1}\ii PQ$ satisfies $\hat{\lambda}_R^{(P)} = 2(-1)^b\hat{\lambda}_R$ (following \eqref{eq:structure-local-lamb}).
+Then $\mathcal{Q}$ will contain every $R'$ such that $R' \subseteq R$, since it satisfies the pass condition for the GL oracle in \eqref{eq:structure-success}:
+\begin{align*}
+    \sum_{Q \supseteq R'} (c_Q^{(P)})^2
+    >  (c_R^{(P)})^2
+    >  \eps^2
+\end{align*}
+and
+\begin{equation*}
+    \sum_{\substack{Q \supseteq R' \\ \abs{\supp(Q)} > \locality}} (c_Q^{(P)})^2
+    = \sum_{\substack{Q \supseteq R' \\ \abs{\supp(Q)} > \locality}} (\eps_Q^{(P)})^2
+    \leq \norm{\eps^{(P)}}^2 < \frac{\eps^2}{400^{\locality+2}}. \qedhere
+\end{equation*}
+\end{proof}
+
+
+Now it remains to prove \cref{prop:structure-query}.  The algorithm for doing this is described in \cref{algo:structure-query}.  First we observe the following basic fact.  
+
+
+\begin{fact} \label{fact:pauli-eigv-helper}
+    For $P \in \{\sigma_x, \sigma_y, \sigma_z\}$, $Q \in \{\id, \sigma_x, \sigma_y, \sigma_z\}$, and $v \in \{\pm1\}$, $\bra{P, v} Q \ket{P, v} = v^{\supp(Q)} \iver{Q \in \{\id, P\}}$.
+    Generalizing, for $\qubits$-qubit Paulis, $P \in \{\sigma_x, \sigma_y, \sigma_z\}^{\otimes \qubits}$, $Q \in \locals$, and $v \in \{\pm 1\}^\qubits$,
+    \[
+        \bra{P, v} Q \ket{P, v} = v^{\supp(Q)} \iver{Q \subseteq P}.
+    \]
+\end{fact}
+
+\begin{proof}[Proof of \cref{prop:structure-query}]
+We analyze \cref{algo:structure-query}.
+The basic idea is that, like the Goldreich--Levin algorithm with boolean functions, a GL query can be performed on input $X \in \locals_{\locality}$ by first fixing a random input state on the complement of $\supp(X)$, and then computing an estimator over random input states over $\supp(X)$.
+This sampling procedure depends on $\supp(X)$, so to do this for all $X$ at once, we guess a partition of the input, which we call $T$, and then perform the procedure with respect to this partition.
+See the technical overview for more intuition.
+
+We begin by considering running time.
+The pre-processing algorithm runs in $\bigO{\qubits pq} = \bigO{\frac{\qubits e^{8\locality}}{\gamma^2}\log\frac{\qubits}{\delta}}$ time.
+The query algorithm runs in $\bigO{\locality pq} = \bigO{\frac{e^{8\locality}}{\gamma^2}\log\frac{\qubits}{\delta}}$ time, since every sample only needs to be queried on the support of $X$ and $P$.
+The pre-processing algorithm applies the unknown unitary $pq$ times.
+
+It remains to discuss correctness.
+Fix some $\locality$-local Pauli $X$ and 1-local Pauli $P$; we want to show that our algorithm does not output the incorrect value for this choice of input.
+First, we analyze a specific $\mu_k$: dropping the subscript for convenience, fix some $T \subset [\qubits]$, fix $A_{T}, v_{T}$, and consider only randomness over $[q]$ choices of $A_{\overline{T}}, v_{\overline{T}}$.
+
+\begin{mdframed}
+\begin{algorithm}[Answering GL queries]
+    \label{algo:structure-query}\mbox{}
+    \begin{description}
+    \item[Input:] Black-box ability to apply an unknown $\qubits$-qubit unitary $Z$; locality parameter $\locality$; and error parameters $\gamma, \delta > 0$.
+    \item[Output:] A oracle that, with probability $\geq 1-\delta$, can successfully respond to the following queries: given Paulis $X \in \locals_\locality$ and $P \in \locals_1$, output ``Pass'' or ``Fail'' with the guarantees described in \eqref{eq:structure-success} and \eqref{eq:structure-fail}.
+    \item[Pre-processing (Generating the dataset):]\mbox{}
+    \begin{algorithmic}[1]
+        \State Let $p = \bigTheta{\locality \cdot 54^{\locality}\log(\qubits/\delta)}$ and $q = \bigTheta{\locality \cdot 54^{\locality}/\gamma^2}$;
+        \ForAll{$k \in [p]$}
+            \State Sample a random partition $T_k \subset [\qubits]$;
+            \State Sample a random Pauli eigenvector $A_{T_k}, v_{T_k} \sim (\{\sigma_x, \sigma_y, \sigma_z\} \times \{+, -\})^{\abs{\supp(T_k)}}$;
+            \ForAll{$\ell \in [q]$}
+                \State Sample a random Pauli eigenvector $A_{\overline{T}_k}^{(\ell)}, v_{\overline{T}_k}^{(\ell)} \sim (\{\sigma_x, \sigma_y, \sigma_z\} \times \{+, -\})^{\abs{\supp(\overline{T_k})}}$;
+            \EndFor
+        \EndFor
+        \ForAll{$(k, \ell) \in [p] \times [q]$}
+            \State Sample a random Pauli basis $B \sim \{\sigma_x, \sigma_y, \sigma_z\}^\qubits$;
+            \State Run the circuit $\circuit(A_{T_k}A_{\overline{T}_k}^{(\ell)}, v_{T_k}v_{\overline{T}_k}^{(\ell)}, B_{(k,\ell)},Z)$~\eqref{eq:the-circuit};
+            \State Record the output $w \in \{\pm 1\}^n$;
+        \EndFor
+        \State Output the dataset $\dataset = \{(A_{(k,\ell)}, v_{(k,\ell)}, B_{(k,\ell)}, w_{(k,\ell)})\}_{k, \ell}$.
+    \end{algorithmic}
+    \item[Query subroutine:] Given input $X \in \locals_\locality$, $P \in \locals_1$, and the dataset $\dataset$, outputs estimate $\mu$. \mbox{}
+    \begin{algorithmic}[1]
+        \For{$k \in [p]$}
+            \State Let $\dataset[k] = \{(A_{(k,\ell)}, v_{(k,\ell)}, B_{(k,\ell)}, w_{(k,\ell)})\}_{\ell \in [q]}$ be the part of the dataset associated with the partition $T_k$;
+            \State For every $(A, v, B, w) \in \dataset[k]$, compute the associated estimator
+            \begin{align*}
+                \begin{cases}
+                    (3v)^{\supp(X)}(3w)^{\supp(P)}
+                        & \text{if } X \subseteq A ,\, P \subseteq B,\, T_k \cap \supp(X) = \varnothing \\
+                    0 & \text{otherwise}
+                \end{cases}
+            \end{align*}
+            and let $\mu_k$ be the average of this estimator over all the elements of $\dataset[k]$;
+        \EndFor
+        \State Output ``Pass'' if $\frac{1}{p}\sum_{k \in [p]} \iver{\abs{\mu_k} > 0.1\gamma/\sqrt{6}^\locality} > \frac{1}{3 \cdot 54^{\locality}}$, and ``Fail'' otherwise.
+    \end{algorithmic}
+    \end{description}
+\end{algorithm}
+\end{mdframed}
+
+When $T \cap \supp(X) \neq \varnothing$, then $\mu_k = 0$; otherwise, $\mu_k$ can be written as
+\begin{align*}
+    \mu_k = \frac{1}{q} \sum_{(A,v,B,w) \in \dataset[k]} (3v)^{\supp(X)}(3w)^{\supp(P)} \iver{X \subseteq A ,\, P \subseteq B}.
+\end{align*}
+This is an average of $q$ estimators which are independent in the ``inner randomness'' of $A_{\overline{T}}$, $v_{\overline{T}}$, $B$, and $w$; and bounded in magnitude by $3^{\abs{\supp(X)} + \abs{\supp(P)}} \leq 3^{\locality+1}$.
+For each such estimator, averaging only over the inner randomness,
+\begin{align}
+    & \expec{A_{\overline{T}}, v_{\overline{T}}, B, w}{(3v)^{\supp(X)}(3w)^{\supp(P)} \iver{X \subseteq A ,\, P \subseteq B}} \nonumber\\
+    &= \frac{1}{3^{\abs{\supp(X)}}3^{\abs{\supp(P)}}}\expec{A_{\overline{T}}, v_{\overline{T}}, B, w}{(3v)^{\supp(X)}(3w)^{\supp(P)} \mid X \subseteq A ,\, P \subseteq B} \nonumber\\
+    &= \expec{A_{\overline{T}}, v_{\overline{T}}, B, w}{v^{\supp(X)}w^{\supp(P)} \mid X \subseteq A ,\, P \subseteq B} \nonumber\\
+    &= \expec[\Big]{A_{\overline{T}}, v_{\overline{T}}, B}{v^{\supp(X)} \tr((B_{\supp(P)} \otimes \id_{\overline{\supp(P)}})Z\ket{A,v}\bra{A,v}Z^\dagger) \,\Big|\, X \subseteq A ,\, P \subseteq B } \nonumber\\
+    &= \expec[\Big]{A_{\overline{T}}, v_{\overline{T}}, B}{v^{\supp(X)} \tr(P Z\ket{A,v}\bra{A,v}Z^\dagger) \,\Big|\, X \subseteq A ,\, P \subseteq B } \nonumber\\
+    &= \tr\parens[\Big]{P Z\expec{A_{\overline{T}}, v_{\overline{T}}}{v^{\supp(X)} \ket{A,v}\bra{A,v} \mid X \subseteq A}Z^\dagger} \nonumber\\
+    &= \tr\parens[\Big]{Z^\dagger P Z \parens[\big]{\ket{A_T, v_T}\bra{A_T, v_T} \otimes X_{\overline{T}}}}2^{\abs{T}-\qubits} \nonumber
+\intertext{Throughout the above computation, we use that $\overline{T}$ contains the support of $X$ as well as \cref{fact:circuit-helper}.
+Writing $Z^\dagger PZ = \sum_{Q \in \locals} c_Q Q$ with $c_Q = \frac{1}{\dims}\tr(Z^\dagger PZQ)$, we can further clarify this expression:}
+    &= \sum_{Q \in \locals} c_Q\tr\parens[\Big]{Q\parens[\big]{\ket{A_T, v_T}\bra{A_T, v_T} \otimes X_{\overline{T}}}}2^{\abs{T}-\qubits} \nonumber \\
+    &= \sum_{Q \in \locals} c_Q v^{\supp(Q) \cap T} \iver{Q_T \subseteq A_T,\,Q_{\overline{T}} = X_{\overline{T}}}. \label{eq:structure-inner}
+\end{align}
+Let $\bar{\mu}_k = \E_{A_{\overline{T}}, v_{\overline{T}}, B, w}[\mu_k]$ be the expectation of $\mu_k$ over the inner randomness, which we computed above.
+By Hoeffding's inequality, we know that
+\begin{align}
+    \Pr\bracks[\Big]{\abs{\mu_k - \bar{\mu}_k} \geq \frac{\gamma}{100\cdot \sqrt{6}^{\locality}}} \leq 2\exp\parens[\Big]{-\frac{q\gamma^2}{10000\cdot 6^\locality \cdot 2\cdot 3^{2(\locality+1)}}} \leq \frac{1}{100 \cdot 54^\locality}, \label{eq:mu-k-concentrates}
+\end{align}
+where the last line uses $q \gtrsim \locality \cdot 54^\locality / \gamma^2$.
+This is the only place the value of $q$ is used.
+Now, we consider how the ``outer randomness'' of $T$, $A_T$, and $v_T$ affects $\mu_k$.
+In particular, we will bound moments associated to $\bar{\mu}_k$, which by \eqref{eq:structure-inner} takes the form
+\begin{align*}
+    \bar{\mu}_k = \begin{cases}
+        0 & T \cap \supp(X) \neq \varnothing \\
+        \sum_{Q \in \locals} c_Q v^{\supp(Q) \cap T} \iver{Q_{T} \subseteq A_T,\,Q_{\overline{T}} = X_{\overline{T}}} & \text{otherwise}
+    \end{cases}
+\end{align*}
+We consider fixing $T$ such that $T \cap \supp(X) = \varnothing$, $A_{T}$, and interpreting $\bar{\mu}_k$ as a polynomial in $v_T \in \{\pm 1\}^{\abs{T}}$.
+Then
+\begin{align}
+    \E_{v_T}[\bar{\mu}_k^2] = \sum_{Q \in \locals} c_Q^2 \iver{Q_{T} \subseteq A_T,\,Q_{\overline{T}} = X_{\overline{T}}}
+    \leq \sum_{Q \supseteq X} c_Q^2 \label{eq:barmu}
+\end{align}
+We also consider decomposing $\bar{\mu}_k = \bar{\mu}_k^{\textup{(low)}} + \bar{\mu}_k^{\textup{(high)}} $ into the monomials of degree at most $\locality$ and the monomials of degree greater than $\locality$ (still viewed as a polynomial in $v_T)$.
+Then, along the same lines,
+\begin{align}
+    \E_{v_T}[(\bar{\mu}_k^{\textup{(low)}})^2] &= \sum_{\substack{Q \in \locals \\ \abs{\supp(Q)} \leq \locality}} c_Q^2 \iver{Q_{T} \subseteq A_T,\,Q_{\overline{T}} = X_{\overline{T}}} \label{eq:barmu-low} \\
+    \E_{v_T}[(\bar{\mu}_k^{\textup{(high)}})^2] &= \sum_{\substack{Q \in \locals \\ \abs{\supp(Q)} > \locality}} c_Q^2 \iver{Q_{T} \subseteq A_T,\,Q_{\overline{T}} = X_{\overline{T}}} \leq \sum_{\substack{Q \supseteq X \\ \abs{\supp(Q)} > \locality}} c_Q^2 \label{eq:barmu-high}
+\end{align}
+First, suppose that we are in the fail condition \eqref{eq:structure-fail}, and consider the probability that $\abs{\mu_k} > 0.1\gamma/\sqrt{6}^\locality$.
+By \eqref{eq:barmu}, for every choice of $T$ and $A_T$, $\E_{v_T}[\bar{\mu}_k^2] \leq \gamma^2/400^{\locality+1}$.
+By Chebyshev's inequality, $\Pr[\bar{\mu}_k^2 > \gamma^2/(400 \cdot 6^\locality)] \leq 0.1 \cdot 54^{-\locality}$.
+Finally, taking
+\begin{align*}
+    \abs{\mu_k} \leq \abs{\bar{\mu}_k} + \abs{\mu_k - \bar{\mu}_k}
+\end{align*}
+and using \eqref{eq:mu-k-concentrates}, we can conclude that
+\begin{align} \label{eq:structure-fail-final}
+    \text{under the fail condition, } \Pr\bracks[\Big]{\abs{\mu_k} > \frac{0.1\gamma}{\sqrt{6}^\locality}} \leq 0.2 \cdot 54^{-\locality}.
+\end{align}
+Next, suppose that we are in the pass condition \eqref{eq:structure-success}.
+Then, first, we can show
+\begin{align}
+    \Pr_{T, A_T}\bracks[\Big]{\E_{v_T}[(\bar{\mu}_k^{\textup{(low)}})^2] \geq \frac{\gamma^2}{6^\locality}}
+    \geq \Pr_{T, A_T}\bracks[\Big]{\E_{v_T}[(\bar{\mu}_k^{\textup{(low)}})^2] \geq \frac{1}{6^\locality} \sum_{\substack{Q \supseteq X \\ \abs{\supp(Q)} \leq \locality}} c_Q^2}
+    \geq \frac{1}{6^\locality}.
+    \label{eq:structure-pass-1}
+\end{align}
+This holds since $\E_{v_T}[(\bar{\mu}_k^{\textup{(low)}})^2] \leq \sum_{\substack{Q \supseteq X; \abs{\supp(Q)} \leq \locality}} c_Q^2$ for every choice of $T$ and $A_T$ by \eqref{eq:barmu-low}, but
+\begin{align*}
+    & \expec{T, A_T}{\expec{v_T}{(\bar{\mu}_k^{\textup{(low)}})^2}} \nonumber\\
+    &= \frac{1}{2^{\abs{\supp(X)}}}\expec{T, A_T, v_T}{(\bar{\mu}_k^{\textup{(low)}})^2 \mid T \cap \supp(X) = \varnothing} \\
+    &= \frac{1}{2^{\abs{\supp(X)}}} \sum_{\substack{Q \\ \abs{\supp(Q)} \leq \locality}} c_Q^2 \expec[\Big]{T, A_T, v_T}{ \iver{Q_T \subseteq A_T,\,Q_{\overline{T}} = X_{\overline{T}}}\mid T \cap \supp(X) = \varnothing} \\
+    &= \frac{1}{2^{\abs{\supp(X)}}} \sum_{\substack{Q \\ \abs{\supp(Q)} \leq \locality}} c_Q^2 \frac{1}{2^{\abs{\supp(Q)}}3^{\abs{\supp(Q) \setminus \supp(X)}}} \iver{Q \supseteq X} \\
+    &= \sum_{\substack{Q \supseteq X \\ \abs{\supp(Q)} \leq \locality}} \frac{c_Q^2}{6^{\abs{\supp(Q)}}}
+    \geq \frac{1}{6^\locality}\sum_{\substack{Q \supseteq X \\ \abs{\supp(Q)} \leq \locality}} c_Q^2.
+\end{align*}
+Suppose we have sampled such a $T$ and $A_T$ such that $\E_{v_T}[(\bar{\mu}_k^{\textup{(low)}})^2] \geq \gamma^2/6^\locality$.
+Then we can lower bound the probability that $\bar{\mu}_k^{\textup{(low)}}$ is large.
+\begin{align}
+    \Pr_{v_T}[\abs{\bar{\mu}_k^{\textup{(low)}}} > 0.5\gamma/\sqrt{6}^\locality]
+    = \Pr_{v_T}[(\bar{\mu}_k^{\textup{(low)}})^2 > 0.25\gamma^2/6^\locality]
+    \geq \frac{9}{16}\frac{\expec{v_T}{(\bar{\mu}_k^{\textup{(low)}})^2}^2}{\expec{v_T}{(\bar{\mu}_k^{\textup{(low)}})^4}}
+    \geq \frac{9}{16} 9^{-\locality}
+    \label{eq:structure-pass-2}
+\end{align}
+Above, the first inequality is the Paley--Zygmund inequality, $\Pr[Z > t \E[Z]] \geq (1-t)^2\frac{\E[Z]^2}{\E[Z^2]}$, and the second inequality is the ``Bonami lemma'' consequence of hypercontractivity: $\E_x[f(x)^4] \leq 9^{\deg(f)} \E_x[f(x)^2]^2$, where $f$ is a multivariate polynomial and the expectation is over the uniform distribution on $x \sim \{\pm 1\}^k$ (see Chapter 9 of \cite{odonnell14}).
+
+Altogether, combining \eqref{eq:structure-pass-1} with \eqref{eq:structure-pass-2}, we have shown that $\abs{\bar{\mu}_k^{\textup{(low)}}} > 0.5\gamma/\sqrt{6}^\locality$ with probability at least $\frac{9}{16}54^{-\locality}$ (over all the outer randomness).
+Note that
+\begin{align*}
+    \mu_k &= \bar{\mu}_k^{\textup{(low)}} + \bar{\mu}_k^{\textup{(high)}} + (\mu_k - \bar{\mu}_k); \\
+    \abs{\mu_k} &\geq \abs{\bar{\mu}_k^{\textup{(low)}}} - \abs{\bar{\mu}_k^{\textup{(high)}}} - \abs{\mu_k - \bar{\mu}_k}.
+\end{align*}
+By \eqref{eq:barmu-high}, Chebyshev's inequality, and the pass condition \eqref{eq:structure-success}, $\abs{\bar{\mu}_k^{\textup{(high)}}}$ exceeds $0.2 \gamma / \sqrt{6}^\locality \geq \sqrt{32\cdot 54^\locality(\sum_{Q \colon \abs{\supp(Q)} > \locality} c_Q^2)}$ with probability at most $\frac{1}{32}54^{-\locality}$.
+By \eqref{eq:mu-k-concentrates}, $\abs{\mu - \bar{\mu}}$ exceeds $0.2 \gamma/\sqrt{6}^\locality$ with probability at most $\frac{1}{32}54^{-\locality}$.
+Combining these using triangle inequality and union bound, over all randomness, we conclude that
+\begin{align} \label{eq:structure-pass-final}
+    \text{under the pass condition, }\Pr\bracks[\Big]{\abs{\mu_k} > \frac{0.1\gamma}{\sqrt{6}^\locality}} \geq \frac{1}{2} 54^{-\locality}.
+\end{align}
+Under the fail condition, the probability that $\abs{\mu_k} > \frac{0.1\gamma}{\sqrt{6}^\locality}$ is at most $0.2 \cdot 54^{-\locality}$.
+To distinguish the pass and fail conditions, by a Chernoff bound, $p \gtrsim 54^\locality \log\frac{n^{\locality+1}}{\delta}$ copies of $\mu_k$ suffice to distinguish these two conditions with probability at least $1 - \frac{\delta}{n^{\locality + 1}}$.
+By a union bound, for this choice of $p$, the algorithm will correctly distinguish the pass and fail conditions over all $X \in \locals_\locality$ and $P \in \locals$ with probability $\geq 1-\delta$.
+\end{proof}
+
+Finally, we remark that \cref{prop:structure-query} generalizes beyond expressions of the form $Z^\dagger P Z$.
+We can prove the following.
+This result is not used in later sections.
+\begin{lemma} \label{lem:gl-general}
+    Let $O \in \mathbb{C}^{\dims \times \dims}$ be an unknown observable with $\norm{O} \leq 1$ and a Pauli decomposition of $O = \sum_{Q \in \locals} c_Q Q$.
+    Suppose we can efficiently apply the POVM $\{\frac{\id + O}{2}, \frac{\id - O}{2}\}$, and suppose we are given a natural number parameter $\locality$.
+    Then, with $\bigO{82^\locality \log(\qubits/\delta) / \gamma^3}$ applications of the POVM and $\bigO{82^\locality \qubits \log(\qubits/\delta) / \gamma^3}$ additional pre-processing time, we can output a data structure, which, with probability $\geq 1-\delta$, can correctly respond to the following type of query in $\bigO{82^\locality \log(\qubits/\delta) / \gamma^3}$ time on a classical computer: given $X \in \locals_{\locality}$, output an estimate of 
+    \begin{align*}
+        \sum_{\substack{Q \in \locals \\ Q \supseteq X}} \frac{\abs{c_Q}^2}{6^{\abs{\supp(Q)}}}
+    \end{align*}
+    to $\gamma$ error.
+\end{lemma}
+\begin{proof}
+We first describe the algorithm.
+We assume understanding of \cref{algo:structure-query}.
+First, we generate a dataset $\dataset = \{(A_{(k, \ell)}, v_{(k, \ell)}, b_{(k,\ell)})\}_{k \in [p], \ell \in [q]}$, following Lines 2 through 6 of \cref{algo:structure-query} with
+\begin{align*}
+    p &= \bigTheta{9^{\locality}\log(\qubits^\locality/\delta)/\gamma^2} \\
+    q &= \bigTheta{9^{\locality}/\gamma}.
+\end{align*}
+This generates the Pauli eigenvectors $A_{(k, \ell)}, v_{(k, \ell)}$ and associated partitions $T_k$.
+We can then prepare these eigenvectors and apply the POVM $\{\frac{\id + O}{2}, \frac{\id - O}{2}\}$ to get a random variable $b_{(k, \ell)} \in \{\pm 1\}$ with expectation $\tr(O \ket{A_{(k, \ell)}, v_{(k, \ell)}}\bra{A_{(k, \ell)}, v_{(k, \ell)}})$.
+This dataset $\dataset$ is our data structure.
+It can be generated with $pq = \bigTheta{81^\locality \log(\qubits^\locality/\delta) / \gamma^3}$ measurements of $O$, and $\bigO{\qubits pq}$ quantum gates and classical pre-processing.
+
+Now, suppose we are given an $X \in \locals_{\locality}$.
+Then our estimator is as follows: for every $k \in [p]$, compute the estimator
+\begin{align*}
+    \mu_k = \begin{cases}
+        \frac{1}{q}\sum_{\ell = 1}^{q} (3v_{(k, \ell)})^{\supp(X)}b_{(k, \ell)} \iver{X \subseteq A_{(k, \ell)}} & \text{if } T_k \cap \supp(X) = \varnothing \\
+        0 & \text{otherwise}
+    \end{cases}
+\end{align*}
+and output the average, $\mu = \frac{1}{p}\sum_{k=1}^p \mu_k^2$.
+Computing this estimator costs $\bigO{\abs{\supp(X)}}$ per sample in the dataset, giving a total running time of $\bigO{pq\abs{\supp(X)}}$.
+To analyze this estimator, we consider a $k$ for which $T_k \cap \supp(X) = \varnothing$ and consider a $(A, v, b) \in \dataset[k]$.
+Then, following \eqref{eq:structure-inner},
+\begin{align}
+    & \expec{A_{\overline{T}}, v_{\overline{T}}, b}{(3v)^{\supp(X)} b \iver{X \subseteq A}} \nonumber\\
+    &= \expec{A_{\overline{T}}, v_{\overline{T}}, b}{v^{\supp(X)} b \mid X \subseteq A} \nonumber\\
+    &= \expec{A_{\overline{T}}, v_{\overline{T}}}{v^{\supp(X)} \tr(O \ket{A, v}\bra{A, v}) \mid X \subseteq A} \nonumber\\
+    &= \tr\parens[\Big]{O \expec{A_{\overline{T}}, v_{\overline{T}}}{v^{\supp(X)} \ket{A, v}\bra{A, v}\mid X \subseteq A}} \nonumber\\
+    &= \tr\parens[\Big]{O \ket{A_T, v_T}\bra{A_T, v_T} \otimes X_{\overline{T}}} 2^{-\abs{\overline{T}}}\nonumber
+\intertext{
+    The last equality above uses \eqref{eq:pauli-eigenvector-sum}.
+    We now use the Pauli expansion of $O$.
+}
+    &= \sum_{Q \in \locals} c_Q \tr\parens[\Big]{Q \ket{A_T, v_T}\bra{A_T, v_T} \otimes X_{\overline{T}}} 2^{-\abs{\overline{T}}} \nonumber\\
+    &= \sum_{Q \in \locals} c_Q v^{\supp(Q) \cap T} \iver{Q_T \subseteq A_T,\, Q_{\overline{T}} = X_{\overline{T}}} \label{eq:gen-structure-inner}
+\end{align}
+Let $\bar{\mu}_k$ denote the above expression, the expectation over the inner randomness.
+With $q$ samples over the inner randomness, the average will in fact converge to its expectation, so that $\mu_k \approx \bar{\mu}_k$.
+In this case, the final estimator is approximately $\frac{1}{s}\sum_{k=1}^s \bar{\mu}_k^2$, where the $\bar{\mu}_k$'s are independent and identically distributed.
+So, we consider a single $\bar{\mu}_k$, and compute its second moment.
+Since $\bar{\mu}_k$ already averages over the inner randomness, this expectation is over the outer randomness of $T$, $A_{T}$, and $v_T$.
+\begin{align*}
+    \E[\bar{\mu}_k^2]
+    &= \frac{1}{2^{\abs{\supp(X)}}}\expec{T, A_T, v_T}{\bar{\mu}_k^2 \mid T \cap \supp(X) = \varnothing} \\
+    &= \frac{1}{2^{\abs{\supp(X)}}}\sum_{Q, R \in \locals} c_Q c_R \E_{T, A_T, v_T}\Big[ v^{\supp(Q) \cap T}v^{\supp(R) \cap T} \iver{Q_T \subseteq A_T,\,Q_{\overline{T}} = X_{\overline{T}}}\\
+    & \hspace{16em} \iver{R_T \subseteq A_T,\,R_{\overline{T}} = X_{\overline{T}}} \;\Big|\; T \cap \supp(X) = \varnothing \Big] \\
+    &= \frac{1}{2^{\abs{\supp(X)}}} \sum_{Q} c_Q^2 \expec[\Big]{T, A_T}{ \iver{Q_T \subseteq A_T,\,Q_{\overline{T}} = X_{\overline{T}}}\mid T \cap \supp(X) = \varnothing} \\
+    &= \frac{1}{2^{\abs{\supp(X)}}} \sum_{Q} c_Q^2 \frac{1}{2^{\abs{\supp(Q)}}3^{\abs{\supp(Q) \setminus \supp(X)}}} \iver{Q \supseteq X} \\
+    &= \sum_{Q \supseteq X} \frac{c_Q^2}{6^{\abs{\supp(Q)}}},
+\end{align*}
+using \eqref{eq:gen-structure-inner} and that the distributions over $T$, $A_T$, and $v_T$ are uniform.
+Altogether, we have shown that, at least morally, $\mu$ is an estimator of $\sum_{Q \supseteq X} \frac{c_Q^2}{6^{\abs{\supp(Q)}}}$.
+We now show that, for our choices of $p$ and $q$, $\mu$ is well-concentrated.
+Let us now bound the deviation.
+\begin{align}
+    \mu - \sum_{Q \supseteq X} \frac{c_Q^2}{6^{\abs{\supp(Q)}}}
+    &= \frac{1}{p} \sum_{k=1}^p (\mu_k^2 - \E[\bar{\mu}_k^2 ]) \nonumber\\
+    &= \frac{1}{p} \sum_{k=1}^p \parens[\Big]{(\mu_k^2 - \E[\mu_k^2]) + (\E[\mu_k^2 - \bar{\mu}_k^2])} \nonumber\\
+    &= \frac{1}{p} \sum_{k=1}^p \parens[\Big]{\mu_k^2 - \E[\mu_k^2]} + \E[\mu_1^2 - \bar{\mu}_1^2] \label{eq:structure-conc1}
+\end{align}
+Above, all the expectations are over all the randomness, though $\bar{\mu}_k$ is determined by only the outer randomness.
+Since $q \geq 3^{2\locality + 2}\frac{2}{\gamma}$,
+\begin{align}
+    \E[\mu_1^2 - \bar{\mu}_1^2] = \E[(\mu_1 - \bar{\mu}_1)^2] \leq \frac{1}{q}3^{2\locality + 2} \leq \frac{\gamma}{2}, \label{eq:structure-conc2}
+\end{align}
+so that
+\begin{align*}
+    \Pr\bracks[\Big]{\abs[\Big]{\mu - \sum_{Q \supseteq X} \frac{c_Q^2}{6^{\abs{\supp(Q)}}}} \geq \gamma}
+    &= \Pr\bracks[\Big]{\abs[\Big]{\frac{1}{p} \sum_{k=1}^p \parens[\Big]{\mu_k^2 - \E[\mu_k^2]} + \E[\mu_1^2 - \bar{\mu}_1^2]} \geq \gamma} \tag*{by \eqref{eq:structure-conc1}}\\
+    &\leq \Pr\bracks[\Big]{\abs[\Big]{\frac{1}{p} \sum_{k=1}^p \parens[\Big]{\mu_k^2 - \E[\mu_k^2]}} \geq \frac{\gamma}{2}} \tag*{by \eqref{eq:structure-conc2}} \\
+    &\leq 2\exp\parens[\Big]{-\frac{p\gamma^2}{8\cdot 3^{2\abs{\supp(X)}}}}. \tag*{by Hoeffding's inequality}
+\end{align*}
+Since $p \geq \frac{3^{2\locality+2}}{\gamma^2} \log\frac{2(3\qubits)^{\locality}}{\delta}$, this probability is at most $\frac{\delta}{(3\qubits)^\locality}$, and so with probability at most $\delta$, $\mu$ is correct for all choices of $X \in \locals_{\locality}$.
+\end{proof}

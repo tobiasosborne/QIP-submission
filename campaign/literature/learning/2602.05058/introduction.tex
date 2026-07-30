@@ -1,0 +1,228 @@
+\section{Introduction}
+
+Fermions are fundamental particles of matter, having half-integer spins and obeying the Pauli exclusion principle. In this work, we consider many-body systems of noninteracting, or \emph{free}, fermions. Such systems are computationally efficient to solve and they serve as invaluable models, for example in descriptions of tight-binding physics or BCS superconductivity~\cite{bruus2004many}. Algorithmically, free-fermion techniques are at the backbone of many modern electronic and nuclear structure methods, both on classical and quantum computers~\cite{ring2004nuclear,helgaker2013molecular,motta2022emerging}. The exact solvability of free fermions also has surprising non-fermionic consequences, for example, in connections to the classical Ising model~\cite{schultz1964two}, interacting quantum spin systems~\cite{lieb1961two,fendley2019free,elman2021free}, and matchgate circuits~\cite{knill2001fermionic,jozsa2008matchgates}.
+
+While the efficient computation of free fermions has been utilized for decades, the rigorous study of their \emph{learnability} has been initiated only recently~\cite{aaronson2023efficient,ogorman2022fermionic,bittel2025optimal}. In both cases, efficiency ultimately stems from the existence of a complete, polynomial-sized description of these systems. This theme persists among many other well-known families with efficient descriptions, such as Gaussian bosons~\cite{bittel2025optimalboson,fanizza2024efficient,bittel2025energy,fanizza2025efficient}, stabilizer and near-stabilizer states~\cite{montanaro2017learning,grewal2025efficient,leone2024learning,hangleiter2024bell,chia2024efficient}, and matrix product states~\cite{cramer2010efficient}. Broadly speaking, the investigation of such families is motivated by the fact that learning generic, unstructured quantum many-body systems necessarily requires an exponential amount of resources. On the other hand, the compact description of free-fermion circuits has already enabled, among other results, a scalable benchmarking protocol for noisy quantum devices~\cite{helsen2022matchgate} and a certifiable scheme to demonstrate quantum advantage~\cite{oszmaniec2022fermion}.
+
+The primary contribution of this paper is to give efficient algorithms for learning free-fermion unitaries. Let us establish some terminology first:~such objects go by a number of different names in the literature, for instance, fermionic \{Gaussian unitaries, linear optics, basis rotations, Bogoliubov transformations\}. The nomenclature ``matchgates'' is also common, due to their equivalence with matchgate circuits in one dimension~\cite{knill2001fermionic,jozsa2008matchgates}. To minimize confusion, for the rest of this paper we shall adopt the terminology \emph{fermionic linear optics} (FLO). This will be convenient because our results delineate between unitaries that conserve particle number, called \emph{passive} FLO, and those that generically do not (\emph{active} FLO). We treat active FLO as a superset of passive FLO, so when we refer to FLO without qualifier we typically mean active FLO unless otherwise specified.
+
+While it is already known that FLOs can be efficiently learned, even in the strongest accuracy metric of diamond distance, prior algorithms are suboptimal in both system size and error dependence~\cite{oszmaniec2022fermion,iyer2025mildly,austin2025efficiently}. Moreover, we argue that these approaches are in some sense unnatural. First, they involve learning the compact one-body representation of the FLO in an ``entry-by-entry'' manner. In contrast, optimal unitary tomography algorithms operate by learning ``column-by-column,'' i.e., by running state tomography on $U\ket{1}, U\ket{2}$, etc.~\cite{haah2023query}. This is not only conceptually cleaner, but in fact leads to smaller error bounds (roughly speaking, the errors from learning the full state can be made isotropic, so that they do not compound egregiously as an entrywise estimate would). Second, none of these prior works achieve the gold standard of Heisenberg scaling for estimating unitary processes~\cite{giovannetti2004quantum,zwierz2010general}.  Finally, they feature resource requirements that are not strictly necessary for the task. This is either in the form of state preparation and measurements that violate fermionic superselection rules~\cite{streater2000pct}, which we will refer to as unphysical operations;~or in the use of entanglement with a large auxiliary system. The algorithms we present in this paper will address all three of these deficiencies.
+
+\subsection{Main results}\label{sec:results}
+
+Throughout, $n$ denotes the number of fermion modes in our system of interest. We assume a black-box access model:~one may query the unknown unitary, potentially multiple times and interleaved with controllable operations, before measuring the system. We say that one such prepare--apply--measure process is a single experimental run.
+Because we only deal with pure states and unitary channels in this paper, we make the following convenient but slightly unconventional definitions of trace and diamond distances:
+\begin{align}
+    \trdist(\ket{\psi}, \ket{\phi}) &\coloneqq \sqrt{1 - |\ip{\psi}{\phi}|^2},\\
+    \diamdist(U, V) &\coloneqq \max_{\ket{\psi}} \trdist(U\ket{\psi}, V\ket{\psi}).
+\end{align}
+Indeed, these coincide with their usual definitions over general mixed states and quantum channels~\cite{watrous2018theory}. We always assume that kets $\ket{\psi}$ represent normalized vectors, and $\Ot(\cdot)$ denotes an asymptotic upper bound suppressing polylogarithmic factors.
+
+\paragraph{Learning active FLOs.} Our main contribution is the following result.
+
+\begin{theorem}[Active FLO learner, \cref{thm:active_alg_main}]\label{thm:active_alg_intro}
+    Let $\act$ be an FLO. There exists an algorithm which makes $\Ot(n^4 / \varepsilon)$ queries to $\act$ and uses $\poly(n, 1/\varepsilon)$ classical computational effort to output an efficient classical description of an FLO $\widehat{\bm{\act}}$ such that, with high probability,
+    \begin{equation}
+        \diamdist(\widehat{\bm{\act}}, \act) \leq \varepsilon.
+    \end{equation}
+    Each experiment only requires Fock (standard basis) initial states, implements $\O(n^3 / \varepsilon)$ elementary FLO gates (equivalently, two-qubit matchgates), and uses at most $1$ ancillary mode.
+\end{theorem}
+
+This algorithm improves upon the prior art in a number of ways. First and foremost, the query complexity exhibits a $1/\varepsilon$ dependence, which is the optimal Heisenberg scaling of quantum metrology. Second, we enjoy improved dependence on system size;~the best prior algorithm uses $\Ot(n^5 / \varepsilon^2)$ queries~\cite{oszmaniec2022fermion}. Third, our algorithm only uses Gaussian inputs and operations, which are furthermore physically admissible. We defer a more thorough comparison to prior work in \cref{sec:related_work}.
+
+We remark that the ancillary mode used in this algorithm serves a singular role:~to detect a $\pm 1$ relative phase that $\act$ imparts between the even- and odd-parity sectors of the $n$-mode Fock space, $\Fock = \Fock_0 \oplus \Fock_1$, while obeying superselection rules on the extended $(n+1)$-mode system. This is a rather subtle detail, and in many physically relevant contexts we can drop the ancilla entirely.
+
+\begin{remark}[Ancilla-free prerequisites]\label{rem:ancilla_free_intro}
+    In the algorithm of \cref{thm:active_alg_intro}, if either:
+    \begin{enumerate}
+        \item We can prepare states of the form $\frac{\ket{0} + \ket{1}}{\sqrt{2}}$, or \label{item:anc_1}
+        
+        \item We only demand the output obey (with high probability) \label{item:anc_2}
+    \begin{equation}
+        \max_{\ket{\psi} \in \Fock_0 \cup \Fock_1} \trdist(\widehat{\bm{\act}} \ket{\psi}, \act \ket{\psi}) \leq \varepsilon,
+    \end{equation}
+    \end{enumerate}
+    then no ancilla are required.
+\end{remark}
+
+Broadly speaking, \cref{item:anc_1} is readily available in qubit-based experiments, while \cref{item:anc_2} is an operationally meaningful metric for fermionic channels (superselection forbids preparing superpositions between $\Fock_0$ and $\Fock_1$ in the first place).
+
+Finally, we point out that it is possible to use our techniques to design an efficient algorithm with only $\Ot(n^3 / \varepsilon)$ query complexity. However this approach requires $n$ ancilla modes, as it reduces the problem to the tomography of (fermionic) Choi states. This is essentially an improved version of the FLO steps in the algorithms of \cite{iyer2025mildly,austin2025efficiently};~see \cref{sec:cubic_choi_alg} for formal statements.
+
+\paragraph{Learning passive FLOs.} The algorithm of \cref{thm:active_alg_intro} is structured such that it learns active and passive components of the FLO in two separate stages (we describe this in \cref{para:FLO_descrip}). In the case that $\act$ is promised to be passive we can bypass the first stage entirely, yielding an algorithm in its own right for learning passive FLOs.
+
+\begin{theorem}[Passive FLO learner, \cref{thm:passive_alg_main}]\label{thm:passive_alg_intro}
+    Let $\pas$ be a passive FLO. There exists an algorithm which makes $\O(n^3 / \varepsilon)$ queries to $\pas$ and uses $\poly(n, 1/\varepsilon)$ classical computational effort to output an efficient classical description of a passive FLO $\widehat{\bm{\act}}_{\pastext}$ such that, with high probability,
+    \begin{equation}
+        \diamdist(\widehat{\bm{\act}}_{\pastext}, \pas) \leq \varepsilon.
+    \end{equation}
+    Each experiment only requires Fock initial states, implements $\O(n^3 / \varepsilon)$ elementary FLO gates, and uses at most $1$ ancillary mode.
+\end{theorem}
+
+Just as in \cref{rem:ancilla_free_intro}, if we only care about parity-conserving inputs then we can drop the ancilla. In fact, we can go further if we wish to comport with the number symmetry of passive FLOs. That is, if we restrict to subspaces of fixed particle number, then we only need to apply passive FLO gates throughout the protocol. For fermions this space is $\wedge^\eta \C^n$, the antisymmetric subspace of $\eta$ particles.
+
+\begin{corollary}[Passive FLO learner within number sectors]\label{cor:passive_alg_intro_number_sym}
+    Let $0 \leq \eta \leq n$ be an integer. The algorithm of \cref{thm:passive_alg_intro} can be simplified to produce an output obeying the weaker guarantee,
+    \begin{equation}
+        \max_{\ket{\psi} \in \wedge^\eta \C^n} \trdist(\widehat{\bm{\act}}_{\pastext} \ket{\psi}, \pas \ket{\psi}) \leq \varepsilon.
+    \end{equation}
+    This version of the algorithm makes only $\O(n^2\eta/\varepsilon)$ queries, implements $\O(n^2\eta/\varepsilon)$ passive FLO gates per experiment, and uses no ancilla.
+\end{corollary}
+
+As an aside, this result also applies with almost no modification to learning passive \emph{bosonic} linear optics within fixed number sectors. This is because they carry a $\U(n)$-representation that obeys a stability bound identical to that of passive FLOs~\cite{arkhipov2015bosonsampling}.
+
+\paragraph{Improved tomography of Slater determinants.} Our FLO learning algorithm relies heavily on the efficient tomography of fermionic Gaussian states. For pure Gaussian states without number symmetry, the best-known copy complexity is $\Ot(n^3 / \varepsilon^2)$ to achieve $\varepsilon$ trace-distance error~\cite{bittel2025optimal}. This is essentially sufficient for our active FLO learner, although for technical reasons we describe a variant of the protocol in \cref{sec:gaussian_state_tomo}.
+
+In the case of passive FLOs, we mostly restrict to number-conserving Gaussian states known as Slater determinants. In this case, we desire an improved copy complexity when the particle number $\eta \ll n$. We would also like the state tomography protocol to only use number-conserving operations. The best prior result with these desiderata gave a bound of $\O(n^3 \eta^2 / \varepsilon^4)$ copies~\cite{aaronson2023efficient}, which is insufficient to achieve the query complexity of \cref{thm:passive_alg_intro}. Thus, we need to improve the copy complexity as follows.
+
+\begin{theorem}[Slater determinant tomography, \cref{thm:slater_tomo_geq1,thm:slater_tomo_eq1}]\label{thm:slater_tomo_intro}
+    Let $\ket{\psi}$ be an $n$-mode, $\eta$-particle Slater determinant. There exists an algorithm which consumes $\Ot(n \eta^2 / \varepsilon^2)$ copies of $\ket{\psi}$ and uses $\poly(n, \eta, 1/\varepsilon)$ classical computational effort to output an efficient classical description of a Slater determinant $\ket{\widehat{\bm{\psi}}}$ such that
+    \begin{equation}
+        \trdist(\ket{\widehat{\bm{\psi}}}, \ket{\psi}) \leq \varepsilon
+    \end{equation}
+    with high probability. Each experiment is a single-copy measurement of $\ket{\psi}$ and implements $\O(n^2)$ elementary passive FLO gates.
+    
+    In the case of $\eta = 1$, the copy complexity can be sharpened to $\O(n / \varepsilon^2)$ (i.e., without any $\log(n)$ factors).
+\end{theorem}
+
+From the generic bound $\eta \leq n$, it is clear that our algorithm performs no worse than that of \cite{bittel2025optimal} when applied to Slater determinants. Even in the setting where $\eta = \Theta(n)$, our algorithm still enjoys the advantage of using simpler number-conserving operations. Note that our passive FLO algorithm will not actually need the full strength of \cref{thm:slater_tomo_intro};~we use the special $\eta = 1$ case, simplifying the analysis and avoiding a logarithmic factor. (The active FLO algorithm uses a ``perturbative'' version applied to Gaussian states;~see \cref{sec:Un_shadows_redux} for details.)
+ 
+\subsection{Technical overview}\label{sec:techniques}
+
+\paragraph{\label{para:fermion_primer}Primer on fermions.} Let us first provide a brief review of fermions in second quantization, FLOs, and Gaussian states. The algebra of fermionic operators on an $n$-mode system is generated by \emph{creation and annihilation operators} $a_j^\dagger, a_j$ for $j = 1, \ldots, n$. They obey the canonical anticommutation relations (CAR) $a_j a_k + a_k a_j = 0$ and $a_j a_k^\dagger + a_k^\dagger a_j = \delta_{jk} \I$. Define the number operator $\Num = \sum_{j=1}^n a_j^\dagger a_j$, which has spectrum $\{0, 1, \ldots, n\}$. Its $0$-eigenspace is $1$-dimensional, spanned by the so-called vacuum state $\ket{\vac{n}}$. We label the vacuum by the all-zeros string to indicate that each mode is unoccupied;~the creation operator $a_j^\dagger$ places a fermion into the $j$th mode, for example $a_j^\dagger \ket{\vac{n}} = \ket{0^{j-1} \, 1 \, 0^{n-j}}$. These single-particle Fock states will be rather important in this paper, so we shall use the shorthand $\ket{1_j}$. More generally, arbitrary $k$-products of unique creation operators produce all Fock states $\ket{b}$ with $|b| = k$ particles (where $b \in \{0, 1\}^n$). These constitute the standard basis of $\wedge^k \C^n$. The entire Hilbert space for the fermions is then a direct sum of $k$-particle sectors, called \emph{Fock space}:~$\Fock = \bigoplus_{k=0}^n \wedge^k \C^n \cong (\C^2)^{\otimes n}$.
+
+If we view arbitrary fermionic operators as (non-commutative) polynomials in the creation and annihilation operators, then FLOs are the class of unitary transformations which preserve polynomial degree. In physics language these are known as \emph{Bogoliubov transformations}. A passive FLO is a unitary operator $\pas(U)$ parametrized by a smaller unitary matrix $U \in \U(n)$ such that
+\begin{equation}
+    \pas(U)^\dagger a_j \pas(U) = \sum_{k=1}^n U_{jk} a_k.
+\end{equation}
+The map $\pas : \U(n) \to \U(\Fock)$ is a (projective) representation, which in particular satisfies the group homomorphism property $\pas(U) \pas(V) = \pas(UV)$.\footnote{Technically, projective representations only obey homomorphism up to a potential $(U, V)$-dependent phase;~but this phase is global, hence unphysical, so we abuse notation and drop it from our equations. Note that this paper will not use any particularly sophisticated representation theory.} All passive FLOs commute with the number operator;~however, the group $\U(n)$ is not the broadest possible class of fermionic Bogoliubov transformations.
+
+It is convenient to define the \emph{Majorana operators} $\gamma_1, \ldots, \gamma_{2n}$ as
+\begin{equation}
+    \gamma_j = a_j + a_j^\dagger, \quad \gamma_{j+n} = -i(a_j - a_j^\dagger).
+\end{equation}
+In this picture, the CAR reduces to a single relation, $\gamma_p \gamma_q + \gamma_q \gamma_p = \delta_{pq} \I$. An active FLO is then a unitary $\act(Q)$ parametrized by an orthogonal matrix $Q \in \Orth(2n)$ such that
+\begin{equation}
+    \act(Q)^\dagger \gamma_p \act(Q) = \sum_{q=1}^{2n} Q_{pq} \gamma_q.
+\end{equation}
+As with the passive case, $\act : \Orth(2n) \to \U(\Fock)$ is a (projective) homomorphism:~$\act(Q) \act(R) = \act(QR)$. Note that $\Orth(2n)$ has two connected components, $\SO(2n)$ and $\Ominus(2n) = \{Q \in \Orth(2n) : \det(Q) = -1\}$. We say that an operator respects superselection if and only if it commutes with the parity operator $\parity = (-1)^\Num$. It can be checked that $[\act(Q), \parity] = 0$ if and only if $Q \in \SO(2n)$;~otherwise, they anticommute. We can represent passive FLOs in the Majorana basis as
+\begin{equation}
+    Q = \begin{pmatrix}
+        \Re U & -\Im U\\
+        \Im U & \Re U
+    \end{pmatrix} \in \SO(2n) \implies \act(Q) = \pas(U).
+\end{equation}
+Indeed, the set of all such matrices is precisely the group $\USp{2n}$, which by the two-out-of-three property is isomorphic to $\U(n)$.
+
+A pure \emph{fermionic Gaussian state} is any state of the form $\ket{\psi} = \act(Q) \ket{\vac{n}}$ with $Q \in \Orth(2n)$. Gaussian states are eigenstates of the parity operator:~if $Q \in \SO(2n)$ (resp.~$\Ominus(2n)$), then $\ket{\psi}$ is a superposition solely over even- (resp.~odd-)number Fock states. Gaussian states are fully characterized by a polynomial-sized object called a \emph{covariance matrix} $\covmat \in \R^{2n \times 2n}$. This is a skew-symmetric matrix with the entries
+\begin{equation}
+    \covmat_{pq} = - \frac{i}{2} \ev{[\gamma_p, \gamma_q]}{\psi}.
+\end{equation}
+The covariance matrix is orthogonal ($\covmat \covmat^\T = -\covmat^2 = \I$) if and only if $\ket{\psi}$ is pure Gaussian.
+
+If $\ket{\psi}$ is also an eigenstate of the number operator, say $\Num\ket{\psi} = \eta\ket{\psi}$, then it further lies within a subclass of Gaussian states called $\eta$-particle \emph{Slater determinants}. Any such state can be expressed as $\ket{\psi} = \pas(U) \ket{1^\eta \, 0^{n-\eta}}$ for some $U \in \U(n)$. Slater determinants are one-to-one with a lower-dimensional object,\footnote{Under an appropriate basis change, $\rdm$ is simply a block of $\covmat$;~for Slater determinants, the other blocks are either zero or a copy of $\rdm$, so $\rdm$ is sufficient information.} the $1$-particle \emph{reduced density matrix} ($1$-RDM) $\rdm \in \C^{n \times n}$:
+\begin{equation}
+    \rdm_{jk} = \ev{a_j^\dagger a_k}{\psi}.
+\end{equation}
+$\rdm$ is a rank-$\eta$ orthogonal projector if and only if $\ket{\psi}$ is an $\eta$-particle Slater determinant. We will refer to both $\rdm$ and $\covmat$ as one-body representations of their parent Slater/Gaussian states.
+
+\paragraph{Improved error analysis with fermionic shadows.} The foundation of our FLO unitary learning algorithm is fast state tomography. We deploy fermionic classical shadows, which comes in two variations:~one which measures in random passive FLO bases~\cite{low2022classical}, and one using random parity-conserving active FLO measurements~\cite{zhao2021fermionic,heyraud2025unified}. We refer to these as $\U(n)$-shadows and $\SO(2n)$-shadows, respectively. To learn a Gaussian state, we show in \cref{sec:gaussian_state_tomo} that $\SO(2n)$-shadows can estimate its covariance matrix $\covmat$ up to $\delta$ error in operator norm, using $\Ot(n^2 / \delta^2)$ copies of $\ket{\psi}$. Although this complexity was already known since \cite{bittel2025optimal}, we give a particularly clean proof of the statement via shadows.
+
+To learn a Slater determinant, we make the key observation that Low's estimator for the fermionic RDM~\cite{low2022classical} can be expressed as the random matrix
+\begin{equation}\label{eq:rdm_est_intro}
+    \widehat{\bm{\rdm}} = \bm{V}^\dagger E(\bm{b}) \bm{V}, \quad \text{where } E(b) = (n+1) \diag(b) - |b|\I,
+\end{equation}
+where $\bm{V} \sim \Haar(\U(n))$ is the random FLO applied before measuring outcome $\bm{b} \in \{0, 1\}^n$. We show this in \cref{prop:low_shadow_rdm}. Then if we estimate $\rdm$ by gathering $N$ i.i.d.~copies of $\widehat{\bm{\rdm}}$, their mean tightly concentrates in a $\delta$-ball around $\rdm$ (in operator norm) once $N \gtrsim \frac{\sigma^2 \log n}{\delta^2}$. The variance parameter $\sigma^2$ here is essentially $\|{\E[\widehat{\bm{\rdm}}^2]}\|$, which we show simplifies remarkably:
+\begin{equation}
+    \widehat{\bm{\rdm}}^2 = \bm{V}^\dagger E(\bm{b})^2 \bm{V} = (n + 1 - 2\eta) \widehat{\bm{\rdm}} + \eta(n + 1 - \eta) \I.
+\end{equation}
+Higher-order contributions from $\bm{V}$ do not appear, and so we only need the second moment to evaluate $\E[\widehat{\bm{\rdm}}]$. But by construction this is $\E[\widehat{\bm{\rdm}}] = \rdm$~\cite{low2022classical}, hence with $\|\rdm\| \leq 1$ we have $\sigma^2 = \Theta(n\eta)$. In contrast, \cite{low2022classical} only provided an average-case variance over the individual RDM entries because a useful closed form for the third moment is currently unknown. This is in contrast to the ``traditional wisdom'' of classical shadows, that having control of the third moment is crucial to assess the variance~\cite{huang2020predicting,wan2023matchgate}.
+
+When $\ket{\psi}$ is a Slater determinant, we can convert the RDM error $\delta$ to trace distance $\varepsilon$ using the sharp bound of Bittel, Mele, Eisert, and Leone~\cite{bittel2025optimal}. As we show in \cref{thm:slater_tomo_geq1}, it suffices to choose $\delta = \frac{\varepsilon}{2\sqrt{\eta}}$. For the special $\eta = 1$ case, we further recognize that \cref{eq:rdm_est_intro} coincides with the uniform POVM used by Gu{\c{t}}{\u{a}}, Kahn, Kueng, and Tropp~\cite{guta2020fast} for ordinary state tomography. Their improved concentration bound immediately applies to our setting, implying that $N \gtrsim n/\delta^2 = 4n/\varepsilon^2$ copies suffice.
+
+\paragraph{Reducing passive FLOs to unitary tomography.} We now extend this $\eta = 1$ reduction to FLOs. Haah, Kothari, O'Donnell, and Tang~\cite{haah2023query} showed that, given access to a unitary channel $U$, one can construct an estimate $\widehat{\bm{U}}$ such that $\phdist(\widehat{\bm{U}}, U) \leq \delta$ using $\Theta(n^2/\delta)$ queries. The metric
+\begin{equation}\label{eq:phdist}
+    \phdist(U, V) \coloneqq \min_{\theta \in \R} \|U - e^{i\theta} V\|
+\end{equation}
+is the projective operator-norm distance. Although our setting does not provide direct access to $U$ as a channel, we can emulate it by restricting to single-particle inputs. That is, the state $\pas(U) \ket{1_j} \in \Fock$ is merely a lifted representation of $U \ket{j} \in \C^n$. Its $1$-RDM is $\rdm_j = U \op{j}{j} U^\dagger$, which we can efficiently learn via $\U(n)$-shadows. Because the algorithm of \cite{haah2023query} is based on repeating pure state tomography~\cite{guta2020fast} over the columns of $U$, this connection is sufficient for us to utilize their algorithm with almost no modification. Note that a naive reduction to state tomography would cost $\O(n^2/\delta^2)$ queries;~they boost to Heisenberg scaling $1/\delta$ by using a bootstrapping process, which we will elaborate on later.
+
+\paragraph{\label{para:phase_est}Phase estimation step.} To establish \cref{cor:passive_alg_intro_number_sym}, we only need a conversion from $\phdist$ error;~\cref{claim:passive_FLO_stability} tells us that $\delta = \varepsilon/\eta$ suffices when we restrict attention to $\wedge^\eta \C^n$. However to prove the stronger diamond distance result of \cref{thm:passive_alg_intro}, we need to further estimate the $\U(1)$ phase on $U$ which the \cite{haah2023query} algorithm cannot detect. For FLOs, this is \emph{not} an unphysical global phase, as $\pas : e^{i\theta} \I \mapsto e^{i\theta\,\Num}$ maps $\U(1)$ to a nontrivial operation on $\Fock$. We accomplish this by inverting the projective estimate:~$U \widehat{\bm{U}}^\dagger = e^{i \bm{\theta}} \bm{W}$ where $\bm{W} \approx \I$. We can then estimate $\bm{\theta}$ with standard interferometry:~if we could prepare $\frac{\ket{0} + \ket{1}}{\sqrt{2}}$ in some mode and apply $\pas(e^{i \bm{\theta}} \bm{W}) \approx e^{i\bm{\theta}\,\Num}$, then the quadratures $X = \gamma_1$ and $Y = \gamma_{n+1}$ have expectations $\langle X \rangle = \cos\bm{\theta}$ and $\langle Y \rangle = \sin\bm{\theta}$. Taking $\atantwo(\langle Y \rangle, \langle X \rangle)$ recovers an estimate of $\bm{\theta}$ mod $2\pi$, up to sampling error and the closeness of $\bm{W}$ to the identity (see \cref{sec:phase_learning} for the full error analysis). This implies \cref{item:anc_1} from \cref{rem:ancilla_free_intro}.
+
+If we are constrained by fermionic superselection then states of the form $\frac{\ket{0} + \ket{1}}{\sqrt{2}}$ are forbidden. A partial fix is to instead prepare $\frac{\ket{00} + \ket{11}}{\sqrt{2}}$, say in the first two modes;~the corresponding quadratures become $X = a_1^\dagger a_2^\dagger + a_2 a_1$ and $Y = i(a_1^\dagger a_2^\dagger - a_2 a_1)$. This imprints a phase of $e^{i 2\bm{\theta}}$, allowing us to identify $\bm{\theta}$ mod $\pi$ (not mod $2\pi$). As a consequence, the final estimate carries an ambiguous $\pm 1$ phase relative to the even- and odd-parity sectors, as seen by the fact that $e^{i(\theta + k\pi)\,\Num} = \parity^{k} e^{i\theta\,\Num}$ for integer $k$. This is the basis for \cref{item:anc_2} from \cref{rem:ancilla_free_intro}.
+
+In order to learn $\bm{\theta}$ without ambiguity while still using parity eigenstates, we propose appending an ancillary mode $\anc$ and preparing the state $\frac{\ket{0_1 0_\anc} + \ket{1_1 1_\anc}}{\sqrt{2}}$. The same interferometric principle holds, but because $\pas(U \widehat{\bm{U}}^\dagger) \approx e^{i\bm{\theta}\,\Num}$ only acts on the system register, $e^{i\bm{\theta}\,\Num} \ket{1_1 1_\anc} = e^{i\bm{\theta}} \ket{1_1 1_\anc}$ acquires the appropriate phase. The quadratures we measure in this case are $X = a_1^\dagger a_\anc^\dagger + a_\anc a_1$ and $Y = i(a_1^\dagger a_\anc^\dagger - a_\anc a_1)$. This is the only piece of our algorithm (for both passive and active FLOs) that requires an ancilla.
+
+Once we have a method to estimate the phase, we can incorporate it cleanly into the \cite{haah2023query} algorithm. This outputs some $\bm{U}^\sharp \in \U(n)$ such that $\|\bm{U}^\sharp - U\| \leq \delta$, using $\O(n^2/\delta)$ queries to $\pas(U)$. The stability bound of Oszmaniec, Dangniam, Morales, and Zimbor{\'a}s~\cite{oszmaniec2022fermion} (\cref{prop:FLO_stability}) then guarantees $\varepsilon$ error in diamond distance if $\delta = \varepsilon/n$.
+
+\paragraph{\label{para:FLO_descrip}Extending to active FLOs.} Our strategy for learning active FLOs proceeds in two stages. First, we learn the covariance matrix $\covmat$ of the Gaussian state $\act(Q) \ket{\vac{n}}$ using $\SO(2n)$-shadows. Denoting the estimate by $\widehat{\bm{\covmat}}$, we can extract an orthogonal matrix $\bm{Q}_{\acttext} \in \Orth(2n)$ by computing the normal form for skew-symmetric matrices:~$\widehat{\bm{\covmat}} = \bm{Q}_{\acttext} \bm{\Lambda} \bm{Q}_{\acttext}^\T$, where
+\begin{equation}
+    \bm{\Lambda} = \begin{pmatrix}
+        0 & \diag(\bm{\lambda})\\
+        -\diag(\bm{\lambda}) & 0
+    \end{pmatrix}, \quad \bm{\lambda} \in \R^n_{\geq 0}.
+\end{equation}
+The suggestive notation $\bm{Q}_{\acttext}$ stems from the fact that if $\act(R)$ is passive, then $\act(R) \ket{\vac{n}} \propto \ket{\vac{n}}$. Thus any orthogonal matrix extracted in this manner is ambiguous to right multiplication by $\USp{2n} \cong \U(n)$, so we only learn a ``maximally active'' component of $Q$ this way. As we show in \cref{lem:FLO_error_from_covmat}, if it holds that $\|\widehat{\bm{\covmat}} - \covmat\| \leq \delta$, then there exists some $\bm{Q}_{\pastext} \in \USp{2n}$ such that $\|\bm{Q}_{\acttext} \bm{Q}_{\pastext} - Q\| \leq \delta$.
+
+The second stage of our algorithm then aims to learn $\bm{Q}_{\pastext}$. We query $\act(\bm{Q}_{\acttext}^\T) \act(Q) \approx \act(\bm{Q}_{\pastext})$, which is approximately passive;~thus we can (approximately) learn it using the passive FLO algorithm. Supposing that these approximations are good enough, then combining the estimates from both stages yields a suitable estimate of $Q$.
+
+We require a more sophisticated error analysis to handle the fact that $\act(\bm{Q}_{\acttext}^\T) \act(Q)$ is only approximately passive. Write $\bm{Q}_{\acttext}^\T Q = \bm{Z} \bm{Q}_{\pastext}$ where $\bm{Z} \approx \I$, and let $\bm{U} \in \U(n)$ be the unique unitary associated to $\bm{Q}_{\pastext}$. The states used for the passive learner are now $\act(\bm{Z}) \pas(\bm{U}) \ket{1_j}$, which are no longer Slater determinants---the active FLO $\act(\bm{Z})$ behaves like a perturbation that leaks the ideal state $\pas(\bm{U}) \ket{1_j}$ into other particle-number sectors. Nonetheless, we show that we can still learn their RDMs via $\U(n)$-shadows (\cref{claim:generalized_Un_shadow}), and that they are only off by a systematic error on the order of $\|\bm{Z} - \I\|$ (\cref{cor:E_bound}).
+
+The main challenge we encounter is controlling the variance of $\U(n)$-shadows when the state is no longer a number eigenstate. We facilitate this analysis by expressing the Bogoliubov transformation of $\act(\bm{Z})$ in the quasi-particle basis (\cref{claim:FLO_bogoliubov}), rather than the Majorana basis. This allows us to separate out the part of $\bm{Z}$ which conserves particle number from the part that mixes occupations. The former affects the systematic error but not the variance. For the latter, we show in \cref{thm:rdm_var_arb} that the variance increases to roughly $\sigma^2 = \O(n(1 + \sqrt{n} \|\bm{Z} - \I\|))$. Thus if we take the precision of the first stage (learning $\covmat$) as $\delta = \O\l(\frac{1}{\sqrt{n}}\r)$, the downstream effect is that we can recover $\sigma^2 = \O(n)$, same as in the exactly-passive setting. However this costs us an extra factor of $n$, yielding a ``base tomography'' algorithm for learning $Q$ in operator norm with $\Ot(n^3/\delta^2)$ queries.
+
+\paragraph{Bootstrapping to diamond distance.} Methods to attain Heisenberg scaling using temporal (rather than spatial) coherence have been explored at least as early as \cite{higgins2007entanglement,higgins2009demonstrating,kimmel2015robust}. More recently, these ideas have been adapted to the multi-parameter/many-body regime~\cite{kura2018finite,huang2023learning,haah2023query,dutkiewicz2024advantage}. Naturally, we will follow the methodology of \cite{haah2023query}, which already gave the complexity for our passive FLO algorithm with only minor adjustments.
+
+The basic premise behind their bootstrap process is to repeatedly run a ``base algorithm'' which learns with constant error, wherein each iteration adaptively updates the unitary being queried. For example, suppose we have an algorithm $\alg : (U, \delta) \mapsto \bm{V}$ such that $\dist(\bm{V}, U) \leq \delta$, where the metric $\dist$ is either the projective or non-projective distance of unitary matrices in operator norm. If we could also query $U^p$ for some integer $p \geq 1$, then the estimate $\bm{V} = \alg(U^p, \delta)$ would still obey $\dist(\bm{V}, U^p) \leq \delta$. One can show that calculating the (principal) $p$th root of $\bm{V}$ yields a matrix such that $\dist(\bm{V}^{1/p}, U) \leq \frac{\pi\delta}{p}$, provided that $\bm{V}$ and $U^p$ are within a constant-radius ball (radius $= \frac{1}{3\pi}$ suffices) of the identity.
+
+Although we cannot simply set $\delta = \Theta(1)$ and $p = \Theta(1/\varepsilon)$, as this would violate $U^p$ being close to $\I$, we can do the next best thing:~for each iteration $t = 0, 1, \ldots, T$, run $\alg((U \widehat{\bm{U}}_{t}^\dagger)^{p_{t}}, \frac{1}{50})$ where $\widehat{\bm{U}}_{t}$ is the current best estimate of $U$ (i.e., by recursively updating $\widehat{\bm{U}}_{t} = \bm{V}^{1/p_{t-1}} \widehat{\bm{U}}_{t-1}$). The constant error $\frac{1}{50}$ assures us that the iterates $U \widehat{\bm{U}}_t^\dagger$ are sufficiently close to $\I$, and picking a logarithmically spaced schedule $p_t = 2^t$ guarantees that the final estimate $\widehat{\bm{U}}_{T+1}$ is $\varepsilon$-close to $U$ by an inductive argument, provided that $T = \lceil \log_2(1/\varepsilon) \rceil$. If each base call uses $q$ queries, then the total number over all $T + 1$ rounds is $\O(q/\varepsilon)$. This bootstrapping argument is easily applicable to the orthogonal group by viewing it as a subgroup, $\Orth(2n) \subset \U(2n)$.\footnote{The fact that $\Orth(2n)$ has a component disconnected from the identity is not an issue because if $Q, R \in \Orth(2n)$ are sufficiently close to each other then $QR^\T \in \SO(2n)$.}
+
+To apply this to FLO learning, we simply use the fact that $\act$ and $\pas$ are homomorphisms between their one-body representations and the Fock space. Hence, taking powers on the Fock space (which is what we have physical access to) is equivalent to taking powers on the smaller representations. This is especially nice because (1)~all of our classical computation remains time-efficient, and (2)~we only need to run the base tomography with constant error throughout the entire process. This second point is noteworthy because the conversion to $\varepsilon$ diamond distance requires us to learn the one-body representation with $\varepsilon/n$ error;~however, with the bootstrap process we only need the number of iterations $T$ to depend on $\varepsilon/n$, not each iteration. As a consequence, we only pay linearly in $n$, not quadratically.
+
+\subsection{Related work}\label{sec:related_work}
+
+We are only aware of two prior results specifically on learning FLOs~\cite{oszmaniec2022fermion,cudby2024learning}. However, two recent works considered near-FLO unitaries~\cite{iyer2025mildly,austin2025efficiently}, and a quick re-analysis of their results in the exact-FLO limit yields two more points of comparison. We also review the existing literature on learning Gaussian states and Slater determinants.
+
+\paragraph{Comparison to \cite{oszmaniec2022fermion}.} The algorithm of Oszmaniec, Dangniam, Morales, and Zimbor{\'a}s uses $\Ot(n^5 / \varepsilon^2)$ queries to learn active FLOs. It proceeds by preparing initial states from a family $\{\ket{\psi_q}\}_{q \in [2n]}$, applying $\act(Q)$ to each, and then measuring each Majorana operator $\{\gamma_p\}_{p \in [2n]}$. The states are defined such that $Q_{pq} = \ev{\act(Q)^\dagger\gamma_p \act(Q)}{\psi_q}$, allowing them to build an estimate of $Q$ entry-by-entry. Because all the Majorana operators anticommute, each expectation value per state must be measured one at a time, requiring $(2n)^2$ different experiments. They then prove a stability bound, which converts an $\alpha$ error on $Q$ to an $\alpha n$ error on $\act(Q)$. This eventually implies that $\Ot(n^3 / \varepsilon^2)$ samples per experiment achieves the target error.
+
+This approach also does not obey fermionic superselection, both in the initial states $\ket{\psi_q}$ and the observables $\gamma_p$. It is easy to see that $\gamma_p$ does not commute with $\parity$ because it has odd Majorana degree. Meanwhile the states $\ket{\psi_q}$ are of the form $\frac{\ket{\vac{n}} + e^{i\theta} \ket{1_j}}{\sqrt{2}}$.
+
+\paragraph{Comparison to \cite{cudby2024learning}.} Another FLO learning algorithm is due to Cudby and Strelchuk. Rather than diamond distance, they consider the Frobenius distance
+\begin{equation}\label{eq:fro_dist}
+    \frodist(U, V) \coloneqq \sqrt{1 - \frac{1}{2^n} |{\tr(U^\dagger V)}|}
+\end{equation}
+as their metric. Their algorithm requires $\Ot(n^{13} / \varepsilon_F^4)$ queries\footnote{Their Theorem 1 claims that $\Ot(n / \eta^2 + n^2/\eta^2)$ queries suffice to achieve $n^3 \eta$ Frobenius error, provided that $\eta \leq C/n^6$. However, the first term should actually be $n/\eta^4$ since it corresponds to learning the \emph{squared} entries of $Q$ to $\eta$ error (e.g., see \cite{huang2021information}). This dominates the total complexity since we take $\eta = \varepsilon_F/n^3$.} to get an estimate $\widehat{\bm{Q}}$ such that $\frodist(\act(\widehat{\bm{Q}}), \act(Q)) \leq \varepsilon_F$, provided that $\varepsilon_F \leq C/n^3$ for some constant $C > 0$. Like \cite{oszmaniec2022fermion}, their algorithm also learns $Q$ entrywise;~however, their approach is to perform Bell-like measurements on the Choi state of $\act(Q)$ to estimate all the magnitudes $|Q_{jk}|$ first. A second family of experiments is then performed to deduce the signs.
+
+It is nontrivial to make a faithful comparison between average-case (Frobenius distance) versus worst-case (diamond distance) performance. Indeed, for any $U, V \in \U(2^n)$:
+\begin{equation}
+    \frac{1}{2} \frodist(U, V) \leq \diamdist(U, V) \leq \sqrt{2^{n-1}} \frodist(U, V).
+\end{equation}
+In terms of the resources required, this algorithm uses an ancilla register of $n$ modes and prepares EPR states $\frac{1}{\sqrt{2^n}} \sum_{b \in \{0,1\}^n} \ket{b} \otimes \ket{b}$ to produce the Choi states. The operations it implements also do not respect superselection rules. Finally, it queries the inverse $\act(Q)^\dagger$, which is not guaranteed to be available in black-box scenarios.
+
+\paragraph{Learning near-Gaussian states.} A recent line of study concerns fermionic states and unitaries which are ``doped'' with a few non-Gaussian operations. For states, Mele and Herasymenko~\cite{mele2025efficient} showed that $t$-doped Gaussian states (states prepared by circuits of arbitrary FLO gates but at most $t$ non-FLO gates) are efficiently learnable as long as $t = \O(\log n)$. Central to this result is a compressibility lemma which states that any $t$-doped Gaussian state can be expressed as $\ket{\psi} = \act(Q) (\ket{\phi} \otimes \ket{0^{n-\Theta(t)}})$, for some $Q \in \Orth(2n)$ and some non-Gaussian state $\ket{\phi}$ on $\Theta(t)$ modes. The first step of their algorithm is to learn $\act(Q)$ by measuring copies of $\ket{\psi}$. Recall however that this does not uniquely determine $Q$, even in the $t = 0$ setting. Indeed, this is essentially equivalent to the first stage of our active FLO algorithm, returning only an equivalence class from the quotient space $\Orth(2n)/\U(n)$. This is sufficient for their state tomography protocol, but not for unitaries.
+
+\paragraph{Learning near-Gaussian unitaries.} Iyer~\cite{iyer2025mildly} and Austin, Morales, and Gorshkov~\cite{austin2025efficiently} both showed that any $t$-doped FLO can be efficiently learned with respect to diamond distance, provided that $t = \O(\log n)$. Their ideas build on the compressibility lemma of \cite{mele2025efficient}. Taking $t = 0$, we can recover algorithms for learning active FLOs. In this regime, both algorithms use $\Ot(n^5 / \varepsilon^2)$ queries,\footnote{The advertised bound of \cite{iyer2025mildly} naively implies $\Ot(n^6 / \varepsilon^6)$ queries, but this can be substantially improved by relaxing their error parameter $\alpha$ from $\varepsilon^3 / n^{3/2}$ to merely $\varepsilon/n$, which is sufficient when $t = 0$.} matching that of \cite{oszmaniec2022fermion}. However they rely on the Choi-state approach to learn $Q$, thereby requiring an auxiliary register of $n$ extra modes. It is worth noting that \cite{austin2025efficiently} is the only prior work we are aware of that explicitly considers superselection rules in this learning context.
+
+\paragraph{Prior work on learning Slater determinants.} Aaronson and Grewal first considered the efficiently learnability of Slater determinants in \cite{aaronson2023efficient}. O'Gorman~\cite{ogorman2022fermionic} showed that $\Ot(n^7 \eta^2 / \varepsilon^4)$ copies of an $\eta$-particle Slater determinant suffice (where $\varepsilon$ is the trace distance here). Aaronson and Grewal later improved this in the final version of their paper, proving a copy complexity of $\O(n^3 \eta^2 / \varepsilon^4)$~\cite{aaronson2023efficient}.
+
+To improve the $1/\varepsilon^4$ dependence, Bittel, Mele, Eisert, and Leone~\cite{bittel2025optimal} established a sharp bound on the trace distance between Gaussian states in terms of their covariance matrices. With this, they could demonstrate an algorithm for learning pure fermionic Gaussian states using only $\Ot(n^3 / \varepsilon^2)$ single-copy measurements. As Slater determinants are a special class of Gaussian states, this result applies to them as well.
+
+\paragraph{Information-theoretic bounds.} Zhao \emph{et al.}~\cite{hzhao2024learning} showed that, for the family of states prepared by $G$ gates, there exists an algorithm that learns any such state using $\Ot(G/\varepsilon^2)$ copies. Any Gaussian state (resp.~Slater determinant) can be prepared by a circuit with $G = \O(n^2)$ (resp.~$G = \O(n\eta)$) gates~\cite{kivlichan2018quantum,jiang2018quantum}, implying a quadratic copy complexity. This algorithm is nearly sample-optimal and uses only single-copy measurements, but is computationally inefficient, taking time exponential in $G$.
+
+An alternative scheme was recently introduced by Walter and Witteveen~\cite{walter2025random}. They first introduce a pure Gaussian state learner, analogous to Hayashi's POVM for ordinary state tomography~\cite{hayashi1998asymptotic}. This is an entangling POVM over $\O(n^2/\varepsilon^2)$ joint copies of the Gaussian state. Then modifying the random purification channel trick~\cite{pelecanos2025mixed} for FLOs, they reduce the mixed case to the pure case with the same copy complexity. \cite{walter2025random} also prove a lower bound for this task, showing that $\Omega(n^2/\delta)$ copies are necessary to learn within $\delta$ infidelity.
+
+As for unitary learning, \cite{hzhao2024learning} also prove upper and lower bounds for learning quantum circuits of gate complexity $G$. When taking the diamond distance, they show that the query complexity is exponential in $G$. However, under the average-case Frobenius distance (defined in \cref{eq:fro_dist}), the complexity becomes nearly linear in $G$. Similar to their state-learning algorithm, this unitary learner is also time-inefficient.
+
+\subsection{Discussion}
+
+In this work, we provide a learning algorithm to estimate fermionic linear optics with fewer queries than prior art. We improve in the scaling with both system size and precision;~but equally importantly, our algorithm takes a natural approach that only uses physical (i.e., parity-conserving) operations and minimal ancilla. For passive FLOs, our algorithmic design borrows strongly from the framework of \cite{haah2023query}, made query- and time-efficient via the one-body representation of FLOs. We show how to furthermore estimate the overall $\U(1)$ phase of this representation, which is physically relevant in this context.
+
+For active FLOs, we have to handle two additional details:~(1)~an error analysis on the quotient space $\Orth(2n)/\U(n)$, and (2)~control over the effect of non-particle-conserving perturbations. This requires us to develop an analysis of fermionic classical shadows~\cite{low2022classical,zhao2021fermionic,heyraud2025unified} for estimating RDMs and covariance matrices using random matrix theory tools. In particular, we show how to reformulate the estimator of \cite{low2022classical} such that we can analyze its worst-case variance without needing to compute the third moment of the associated Haar integral. As a corollary, this allows us to establish a copy complexity for learning Slater determinants which improves upon previously known time-efficient algorithms~\cite{aaronson2023efficient,ogorman2022fermionic,bittel2025optimal}.
+
+Some important open questions remain:
+
+\begin{itemize}
+    \item Can the query complexity for the active FLO algorithm be improved to $\O(n^3 / \varepsilon)$, matching the passive case? In \cref{sec:cubic_choi_alg} we show that this is essentially possible if we allow $n$ auxiliary modes to prepare Choi states. Can we still achieve this using at most $1$ ancilla?
+
+    \item What is the optimal query complexity for learning FLOs? By a simple parameter counting argument plus the optimality of Heisenberg scaling, we conjecture that $\Theta(n^2/\varepsilon)$ queries are necessary and sufficient, analogous to the bounds of \cite{haah2023query} for generic unitary tomography.
+
+    \item Can we apply the precision bootstrap to other efficient unitary learning problems to achieve Heisenberg scaling? For example, algorithms have been recently developed for near-Gaussian fermionic unitaries~\cite{iyer2025mildly,austin2025efficiently} and bosonic Gaussian unitaries~\cite{fanizza2025efficient}. Although the bootstrap is broadly applicable in principle, it seems challenging to apply it to the latter because such unitaries are represented by a \emph{noncompact} Lie group, $\Sp(2n, \R)$.
+\end{itemize}

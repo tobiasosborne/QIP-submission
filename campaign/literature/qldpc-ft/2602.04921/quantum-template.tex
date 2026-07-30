@@ -1,0 +1,1749 @@
+\documentclass[a4paper,twocolumn,11pt]{quantumarticle}
+\pdfoutput=1
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{hyperref}
+\usepackage{amssymb}
+\usepackage{graphicx} % ensure this is in your preamble
+\usepackage{tikz}
+\usepackage{amsthm}
+\usepackage{lipsum}
+\usepackage{braket}
+\usepackage{stmaryrd}
+\usepackage{booktabs} 
+\usepackage{yquant/yquant} % Path relative to the main.tex file
+\useyquantlanguage{groups}
+\newtheorem{theorem}{Theorem}
+\newtheorem{definition}{Definition}
+\newtheorem{lemma}{Lemma}
+
+\usepackage{xspace}
+
+
+\usepackage{newfloat}
+\DeclareFloatingEnvironment[
+    fileext=loa,
+    listname={List of Algorithms},
+    name=Algorithm,
+    placement=tbhp,
+]{algorithm}
+\usepackage{algorithmicx}
+\usepackage{algpseudocode} % provides the algorithmic environment + \Require, \Ensure, \Procedure, ...
+
+
+
+\usepackage{booktabs}
+\usepackage{subcaption}
+\usepackage{threeparttable} % optional, for notes under tables
+
+
+\newcommand{\ourtool}{ScaLER\xspace}
+\newcommand{\stim}{Stim\xspace}
+\newcommand{\monte}{Monte\xspace}
+
+\def\ket#1{|#1\rangle}
+\def\bra#1{\langle#1|}
+\def\inner#1#2{\langle{#1}|{#2}\rangle}
+\def\outer#1#2{\ket{#1}\bra{#2}}
+
+\def\LowWeight{{\sf LowWeight}}
+\def\HighWeight{{\sf HighWeight}}
+\def\MaxWeight{{\sf MaxWeight}}
+\def\wsweet{w_{\text{sweet}}}
+\def\werr{w_{\text{err}}}
+\def\wsat{w_{\text{sat}}}
+\def\maxshots{S_{\max}}
+\def\maxerrors{N_w^{LE}}
+
+
+
+
+\begin{document}
+
+\title{Scalable testing of quantum error correction}
+
+\author{John Zhuoyang Ye}
+\author{Jens Palsberg}
+\affiliation{University of California, Los Angeles}
+\orcid{0000-0002-2445-2701}
+\maketitle
+
+\begin{abstract}
+The standard method for benchmarking quantum error-correction is randomized fault-injection testing.  
+The state-of-the-art tool \stim is efficient for error correction implementations with distances of up to 10, but scales poorly to larger distances for low physical error rates.
+In this paper, we present a scalable approach that combines stratified fault injection with extrapolation.
+Our insight is that some of the fault space can be sampled efficiently, after which extrapolation is sufficient to complete the testing task.
+As a result, our tool scales to distance 17 for a physical error rate of 0.0005 with a two-hour time budget on a desktop.  For this case, it estimated a logical error rate of $1.51 \times 10^{-11}$ with high confidence.
+\end{abstract}
+
+\tableofcontents
+
+
+\section{Introduction}
+\label{sec:introduction}
+
+\paragraph{Background.}
+
+% Quantum computing is important.
+% Quantum error correction (QEC) is essential to
+% the success of quantum computing.
+% Many researchers are publishing papers on QEC.
+Quantum computing has made rapid progress this decade, including a breakthrough in 2024 when researchers demonstrated that {\em quantum error correction (QEC)}
+\cite{reichardt2024logical,Bravyi_2024,rodriguez2024experimentaldemonstrationlogicalmagic}
+can partially suppress quantum-hardware errors \cite{GoogleBreakEven}.
+This breakthrough paves the way for fault-tolerant quantum computing, which is expected to become a reality in the next decade and begin to have an impact on science and business \cite{shor1999polynomial,HHL,grover}.
+
+Experimental papers on QEC often express the quality of their approaches by stating the {\em logical error rate}, which is the probability that a program execution gives a wrong result \cite{Quantinuum2024}.
+Typically, such papers estimate the logical error rate through {\em testing} of the quantum circuit that implements the QEC algorithm \cite{geher2024error,anbang,Domokos2024characterizationof}.
+Most of these circuits are too large for current quantum computers, so instead the authors simulate them on classical computers, using a model of quantum-hardware errors \cite{Tomita_2014}.
+Thus, the benchmarking challenge boils down to a testing campaign on a classical computer with the goal of estimating the logical error rate with high confidence.
+% and hopefully, finding it to be as expected.
+
+For high-quality QEC algorithms with low logical error rates, the testing required is massive and has become a major obstacle for researchers
+\cite{gidney2021stim,BenchmarkPlanar,geher2024error,FaultTolerantPreparation,gidney2023yokedsurfacecodes}.
+Furthermore, the lower the logical error rate, the more testing is needed to estimate what it is
+\cite{Gidney2023pairmeasurement,Heu_en_2024, beverland2025failfasttechniquesprobe}.
+The goal of this paper is to greatly reduce the testing effort for high-quality QEC algorithms.
+
+\paragraph{State of the Art.}
+
+Gidney's popular tool \stim \cite{gidney2021stim} uses 
+randomized fault injection testing \cite{FITT} to benchmark an implementation of quantum error correction.
+\stim repeatedly injects random faults into a circuit and checks for logical errors. However, for high-quality QEC algorithms, logical errors are rare events, forcing \stim to run a massive number of tests to achieve statistical confidence. 
+%
+For example, for a surface code with distance 13 and for a physical error rate of $0.0005$, \stim found no logical errors at all after running for two hours on a desktop.
+This motivated us to design a more scalable approach.
+
+
+\paragraph{Our Results.}
+We present \ourtool (Scalable Logical Error Rate Testing), an efficient and scalable approach to benchmarking implementations of quantum error correction.
+Our insight is that some of the fault space can be sampled efficiently, after which extrapolation is sufficient to complete the testing task.
+% and replaces a large part of the testing effort of \stim.
+For example, for a surface code with distance 17 and for a physical error rate of 0.0005, \ourtool estimated the logical error rate with high confidence after running for two hours on a desktop. 
+For this time budget, \ourtool estimated a logical error rate of $1.51 \times 10^{-11}$. In contrast, for the same time budget, the lowest logical error rate that \stim estimated with high confidence was $5.95 \times 10^{-6}$ for a surface code with distance 7. 
+% For the surface code with distance 13, \ourtool produced \textcolor{red}{??} as the estimate of the logical error rate, and with \textcolor{red}{??} as the standard deviation of the estimate.  
+% The lower standard deviation makes each confidence interval \textcolor{red}{??}$\times$ narrower than that of \stim.
+
+\paragraph{The Rest of the Paper.}
+In Section~\ref{sec:examples-of-how-stim-works}, we give examples of how \stim works,
+in Section~\ref{sec:modeling-qec-test-data}, we discuss how to model QEC-test data, and
+in Sections~\ref{sec:separating-low-and-high-weights}--\ref{sec:our-algorithm}, we present our algorithm.
+In Section~\ref{sec:implementation}, we present our implementation, 
+in Section~\ref{sec:evaluation}, we detail the evaluation of our approach, and 
+in Section~\ref{sec:threats-to-validity}, we discuss threats to validity.  
+Finally, 
+in Sections~\ref{sec:related-work}--\ref{sec:future-work} we discuss related and future work, and 
+in Section~\ref{sec:conclusion}, we conclude.
+
+Our software is publicly available under an open-source license at this link:
+
+\href{https://github.com/yezhuoyang/ScaLERQEC}{https://github.com/yezhuoyang/ScaLERQEC}.
+
+
+\section{Examples of How \stim Works}
+\label{sec:examples-of-how-stim-works}
+
+In this section, we recall the relationship between distance and logical error rate, and we discuss how \stim works and why it scales poorly.  Our examples are a repetition code with distance 3 and a surface code with distance 7. 
+
+\subsection{Distance and Logical Error Rate}
+
+% \textcolor{red}{(We need text that makes a connection between distance and logical error rate.  We say that distance is about scale, while logical error rate is about quality.)}
+
+For QEC implementations, a higher distance means a lower logical error rate.
+In other words, larger scale means better quality.
+Medium-scale distances are 5--13, while large-scale distances range from 15 and up, with 27 as a particularly well-studied point 
+\cite{Gidney2021howtofactorbit}.
+A QEC algorithm with distance $d$ can correct $(d-1)/2$ errors, so higher is better, but what if more than $(d-1)/2$ errors occur?  
+In some cases, a QEC algorithm successfully handles such cases, while in others, the results are logical errors.  Researchers summarize a testing campaign by estimating the logical error rate as the number of logical errors divided by the number of tests.
+
+
+
+
+
+\subsection{Repetition Code}
+
+\begin{figure}[t]
+    \centering
+    % First figure
+    \includegraphics[width=0.45\textwidth]{figures/diagramProp.pdf}
+    \caption{Diagram for injecting SID error model to a $[[3,1,3]]$ repetition code circuit which protect logical $\ket{0}$ state. There are $11$ error locations indexed by $n_i$, $i \in [1,11]$. We inject fault $n_7=X$, which will trigger detector $D_1=1$ after propagation. We also inject fault $n_1=Y$, which trigger detector $D_0=1$ and also flip observable result $O_0=1$.}
+    \label{fig:circuitProp}
+\end{figure}
+
+Let us see how \stim estimates the logical error rate for the circuit in Figure~\ref{fig:circuitProp}, which implements a repetition code with distance 3.
+Specifically, it encodes a source-level qubit as three data qubits $\ket{q_0},\ket{q_1},\ket{q_2}$, uses two detectors $D_0,D_1 \in \{0,1\}$ for mid-circuit error detection, and lets $O_0 \in \{0,1\}$ denote the result of measuring the encoded qubit.
+%
+%It protects the data qubit $\ket{q_0}$ by (1) adding redundancy via the data qubits $\ket{q_1}, \ket{q_2}$, (2) measuring mid-circuit error syndromes via the detectors $D_1,D_2$, and (3) reading out $\ket{q_0}$ via the observable $O_0$. 
+%
+\stim models quantum-hardware errors by repeatedly injecting faults into the circuit and then testing whether the circuit still works correctly.   
+Conceptually, \stim does that by:
+%
+\begin{enumerate}
+    \item picking a random list of circuit locations,
+    \item injecting an X-gate, Y-gate, or Z-gate into each of those locations, and
+    \item testing whether the modified circuit works correctly, with the help of a decoder.
+\end{enumerate}
+%
+We will refer to the modified circuit as a {\em sample}.  If the list of locations has length $w$, then we say that the sample has weight $w$.
+Our example circuit in Figure~\ref{fig:circuitProp} has 11 locations in which \stim can inject faults. Here, we restrict the noise model to Pauli-$X$ errors only, ignoring $Y$ and $Z$ errors.
+% \stim injects an X-gate \cite{nielsen2010quantum} or a Z-gate \cite{nielsen2010quantum} at some of those locations.
+% The reason why \stim can focus entirely on X-gates and Z-gates as models of errors lies in the theorem \textcolor{red}{????}.
+Table~\ref{tab:Example1} summarizes a testing campaign with 11 samples, all with weight 1.
+\stim found that 2 of the 11 samples give a logical error, while the rest work correctly.
+From this testing campaign, our estimate of the logical error rate $P_L$ is: 
+%
+\begin{eqnarray}
+\label{eq:estimate-of-logical-error-rate-repetition-code-3}
+P_L 
+\;\approx\;
+\frac{\mbox{number of logical errors}}{\mbox{number of samples}}
+\;=\;
+\frac{2}{11}
+\end{eqnarray}
+
+% The repetition code circuit is small and we can try all $(4^{11}-1)$ = 4,194,303 samples, which gives the much better estimate of the logical error rate \textcolor{red}{??/??}.
+
+\begin{table}[t!]
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{|l|l|l|l|l|l|l|l|}
+   \hline 
+ Index & \textbf{Error} & $D_0$ & $D_1$ & $O_0$ & Decoder output& Predicted $O_0$ & Logical error?  \\
+  \hline
+ 1 & $n_1=X$ & 1 & 0 & $1$ & $n_4=X$ &  $0{(\color{red} \neq 1)}$ &  Yes\\
+  \hline
+2  & $n_2=X$ & 1 & 1 & $0$ & $n_2=X$  & $0$ &  No \\
+  \hline
+3  & $n_3=X$ & 0 & 1 & $0$ & $n_3=X$  & $0$  & No \\
+  \hline
+4  & $n_4=X$ & 1 & 0 & $0$ &  $n_4=X$   & $0$ & No  \\
+  \hline
+5  & $n_5=X$ & 0 & 1 & $0$ &  $n_3=X$    & $0$  & No  \\
+  \hline
+6  & $n_6=X$ & 0 & 0 & $1$ &  No Error   & $0{(\color{red} \neq 1)}$ &  Yes  \\
+  \hline
+7  & $n_7=X$ & 0 & 1 & $0$ &  $n_3=X$     & $0$ &  No  \\
+  \hline
+8  & $n_8=X$ & 1  & 0  &  0 &   $n_4=X$     &  $0$   &  No  \\
+  \hline
+9  & $n_9=X$ & 1  & 0  & 0  &  $n_4=X$    & $0$  &  No  \\
+  \hline
+10  & $n_{10}=X$ & 0  & 1 & 0 & $n_3=X$      & 0 & No   \\
+  \hline
+11  & $n_{11}=X$ & 0  & 1 & 0 & $n_3=X$      & 0  & No   \\
+  \hline
+\end{tabular}
+}
+\caption{All $11$ cases with one Pauli X error when the logical state is $0$. The outcomes of the detector/observable are calculated by tracking the propagation of the injected error.}
+\label{tab:Example1}
+\end{table}
+
+\subsection{Surface Code}
+\label{sec:SurfaceCode}
+
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.45\textwidth]{figures/surface_d7_p0.0005_stim_only.pdf}
+    \caption{We run \stim on Surface code with distance $7$ and physical error rate $5\times 10^{-4}$ and plot the number of samples ({\color{red} red bars}) and the number of logical errors ({\color{blue} blue bars}) for each weight. Below $w=3$, the circuit is fault-tolerant and \stim cannot sample any logical errors. Beverland et al. and Carolyn Mayer et al. report similar observations in their recent papers \cite{mayer2025rareeventsimulationquantum,mayer2025rareeventsimulationquantum}. }
+    \label{fig:bar-diagram-number-of-samples-for-each weight}
+\end{figure}
+
+
+
+
+% \begin{figure}[t]
+%    \centering
+%    \includegraphics[width=0.45\textwidth]{figures/surface_d7_p0.015_stim_only.pdf}
+%    \caption{We run \stim on the same Surface code with distance $7$ and physical error rate $0.015$. In this case, \stim can determine logical error rate($P_L\approx 0.486$) reliably with a few samples because logical errors ({\color{blue} blue bars}) distribution is aligned with test sample distribution ({\color{red} red bars}), and \stim is not wasting effort in low-weight subspaces. }
+%    \label{fig:diff0015}
+% \end{figure}
+
+Let us see why \stim scales poorly. We added lightweight logging hooks to \stim to record the Pauli-weight for every sample. Figure~\ref{fig:bar-diagram-number-of-samples-for-each weight} summarizes the testing campaign of \stim for a surface code with distance 7, showing, for each weight, the number of samples and the number of logical errors. 
+%
+The low-weight samples dominate, which is due to the error model that we use. Our model is a variant of a popular error model called SD6 \cite{Gidney2021faulttolerant,geher2024error}.  We call our model SID, which is short for the \emph{uniform single-qubit circuit-level independent depolarizing noise model}. This model has a single parameter $p$, known as the {\em physical error rate}, which is the probability that a gate, a measurement, or an idling step works incorrectly due to depolarization noise. 
+The model assumes that such errors are independent of each other and that each error can be modeled by injecting an X-gate, Y-gate, or Z-gate. This implies that the model excludes correlated Pauli errors \cite{aharonov2006fault}.
+
+\begin{quotation}
+\noindent
+{\em We use the SID model with $p = 0.0005$, unless noted explicitly.} 
+\end{quotation} 
+%
+This models some of the best quantum-hardware today, taking into account circuit-level behavior such as measurement/reset error and hook errors
+\cite{reichardt2024logical,Quantinuum2024,2023Surface}. In addition, $p=0.0005$ is better than the threshold required for quantum error correction to be successful. In Section~\ref{sec:evaluation}, we experiment with $p$ down to $p=0.0001$ to stress test our method. 
+% and is a practical goal for the near future quantum hardwares \cite{gottesman1998theory,shor1996fault}.
+
+In the SID error model, \stim uses $p$ to determine a weighted binomial distribution (Figure~\ref{fig:bar-diagram-number-of-samples-for-each weight}) centered on $p$ multiplied by the number of locations in the circuit.
+The circuit for the surface code with distance 7 has 9,121 locations, so \stim centers the weight distribution around $0.0005 \times \mbox{9,121} \approx 4$.
+%
+In total, \stim tried 83,000,000 samples and found 503 logical errors, from which we can estimate the logical error rate:
+%
+\begin{eqnarray*}
+P_L 
+&\approx&
+\frac{\mbox{number of logical errors}}{\mbox{number of samples}} \label{eq:estimate-of-logical-error-rate-surface-code-7} \\[2pt]
+&=&
+\frac{503}{\mbox{83,000,000}} % \\[2pt]
+\;\;=\;\;
+6.06 \times 10^{-6}
+\end{eqnarray*}
+
+Figure~\ref{fig:bar-diagram-number-of-samples-for-each weight} shows that the proportion of logical errors sampled is low at low weights, but higher at higher weights.
+%
+%This observation leads us to the following summary of \stim's performance:
+%
+%\begin{quotation}
+%{\em \Low-weight samples are frequent but lead to few logical errors, 
+%while high-weight samples are infrequent but lead to many logical errors.}
+%\end{quotation}
+%
+This crystallizes the reason why \stim scales poorly: it tests mostly low-weight samples, which have few logical errors.
+Indeed, for our example, \stim spent $8.22$ minutes on low-weight samples (weights 0--8) but only $0.37$ minutes on high-weight samples (weights 9--15).
+When the distance increases, the threshold theorem \cite{gottesman1998theory,shor1996fault} says that the logical error rate decreases exponentially.  Our experiments with \stim confirm this: when we increased the distance of the surface code from 7 to 13, the number of logical errors decreased from 503 to 0.
+If we were to use this outcome to estimate the logical error rate, we would get 0, which is wrong.
+
+
+% Figure \ref{fig:bar-diagram-number-of-samples-for-each weight} shows that different Pauli-weight subspaces require different amounts of sampling to estimate their logical error rates. If we treat each weight-$w$ subspaces as a separate test subspace, then allocating the same number of random samples to every subspace is inefficient: at low weights, logical failures are extremely rare, so we may spend many samples and still observe zero failures.  In contrast, at higher weights, failures occur much more often, so we can estimate the rate accurately with far fewer samples. This motivates a stratified strategy that allocates more samples to low-probability subspaces and fewer samples to high-probability subspaces. 
+
+
+
+In this paper, we do the opposite of \stim: we test only high-weight samples and use the results to predict the results for low-weight samples.
+This scales well because high-weight samples readily produce logical errors and because we have an efficient prediction method.
+
+
+\section{Modeling QEC-Test Data}
+\label{sec:modeling-qec-test-data}
+
+In this section, we show how to model the data from any QEC-testing campaign.
+Such a model enables us to use the results for high-weight samples to predict the results for low-weight samples. 
+
+
+
+
+\paragraph{Stratified Logical Error Rates.}
+
+Our first step is to reformulate the definition in Equation~\ref{eq:estimate-of-logical-error-rate-repetition-code-3} of how to estimate the logical error rate from the QEC-test data, as in Figure~\ref{fig:bar-diagram-number-of-samples-for-each weight}.
+For each weight $w$, we can calculate the logical error rate $P^w_L$ for that $w$, as shown in Equation~\ref{eq:probability-of-logical-error-at-weight-w}.
+This enables us to sum up those probabilities $P^w_L$, weighted by the probability that $w$ faults occur, as shown in 
+Equation~\ref{eq:stratified-estimate-of-logical-error-rate}.
+%
+\begin{eqnarray}
+P^w_L &=& 
+P(\mbox{logical error at weight } w) 
+\nonumber \\
+&\approx& 
+\label{eq:probability-of-logical-error-at-weight-w}
+\frac{\mbox{\# logical errors at weight $w$}}{\mbox{\# samples at weight $w$}}
+\\
+P_L &=&
+P(\mbox{logical error}) 
+\nonumber \\
+&\approx&
+\label{eq:stratified-estimate-of-logical-error-rate}
+\sum_{w}
+P^w_L \times P(w \mbox{ faults occur})
+\end{eqnarray}
+
+For a physical error rate $p$ and a circuit with $C$ locations, we have:
+\begin{eqnarray}
+P(w \mbox{ faults occur}) &=&
+\binom{C}{w} p^w(1-p)^{C-w}
+\label{eq:FinalProof}
+\end{eqnarray}
+%
+Equation~\ref{eq:FinalProof} is correct for the error model we use because for a weight $w$, 
+there are $3^w\binom{C}{w}$ different error configurations that each occur with probability $(\frac{p}{3})^w(1-p)^{C-w}$. 
+Notice that $3^w$ and $(\frac{1}{3})^w$ cancel each other out. 
+
+
+\paragraph{The Logical Error Rates Form an S-Curve.}
+
+\begin{figure}[t]%{0.43\textwidth}
+    \centering
+    \includegraphics[width=0.43\textwidth]{figures/surface_d7_p0.0005_scurve.pdf}
+    \caption{S-curve data (Surface code $d{=}7$, $p=5\times 10^{-4}$) combining \stim samples and \ourtool extensions.}
+    \label{fig:ScurveData-separate}
+  \end{figure}
+
+For the data in Figure~\ref{fig:bar-diagram-number-of-samples-for-each weight},
+we can plot $P^w_L$ as a function of $w$, which produces the blue data points in Figure~\ref{fig:ScurveData-separate}.
+%
+In the left part of Figure~\ref{fig:ScurveData-separate}, for low weights, we have the fault-tolerant zone where the logical error rate is 0. This zone goes from weight 0 to $(d-1)/2 = 3$. From weights 4 to 14, we have \textcolor{blue}{blue} $P^w_L$ data points based on Figure~\ref{fig:bar-diagram-number-of-samples-for-each weight} and Equation~\ref{eq:probability-of-logical-error-at-weight-w}, and from weights 15 to 35 we have \textcolor{red}{red} $P^w_L$ data points that we calculated after using our own tool \ourtool to perform random tests for these weights.  
+
+In Figure~\ref{fig:ScurveData-separate},
+the \textcolor{red}{red} data points show a steep rise, which can make us wonder what happens for weights higher than 35.
+We answer this by continuing the random testing for weights greater than 35, see Figure~\ref{fig:allcodes}.  The data forms an S-curve that flattens out at 0.5, which is where the physical errors saturate the circuit and the logical errors happen with probability 0.5, like a coin flip.
+We tried this experiment with also a toric code and a BB code \cite{lee2025color}, and we tried for different distances. The results are shown in Figure~\ref{fig:allcodes}.  
+In every case, we see a curve shaped as the letter S, which leads us to call them S-curves.  
+We tried other cases beyond those shown in Figure~\ref{fig:allcodes} and in every case we saw an S-curve.
+
+% \begin{figure*}[t]
+%     \centering
+%     \begin{minipage}{0.45\textwidth}
+%         \centering
+%         \includegraphics[width=\textwidth]{figures/scurve_comparison_absolute.pdf}
+%     \end{minipage}
+%     \hfill
+%     \begin{minipage}{0.45\textwidth}
+%         \centering
+%         \includegraphics[width=\textwidth]{figures/scurve_comparison_absolute_ibm.pdf}
+%     \end{minipage}
+%     \caption{Comparison of absolute S-curve fits under two different S-curve models.
+%     \textbf{Left:} Uniform subspace sampling for Surface codes with distances $d=3,5,7$, fitted using the model in Equation~\ref{eq:S-curve}.
+%     \textbf{Right:} The same analysis performed under the IBM S-curve model in Equation ~\ref{eq:IBM}. The observed data fits perfectly well with both models.}
+%     \label{fig:scurve_comparison_absolute}
+% \end{figure*}
+
+
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/scurve_all_codes_comparison.pdf}
+    \caption{We fit the data collected by small scale QEC circuit (d=3,5,7) for Surface code, Toric code and Bivariate Bicycle code by both S-curve model under single qubit depolarization noise model and . Both models fits perfectly well with the observed data for all three codes. We calculate the $R^2$ score to evaluate the curve fitting. $R^2>0.99$ for all cases(Table \ref{tab:Rsquare}).}
+    \label{fig:allcodes}
+\end{figure*}
+
+We want to model the S-curves that emerge from the QEC-test data.  For our purposes, the best kind of model is a continuous function.  We will use $\mathbb{R}^+$ to denote the set of nonnegative real numbers.
+
+
+
+
+% \begin{figure}[t]
+%     \centering
+%     \includegraphics[width=0.45\textwidth]{figures/scurve_comparison_normalized.pdf}
+%     \caption{The normalized plot of Figure \ref{fig:scurve_comparison_absolute}. We observe that circuit with larger code distance has lower logical error rate at low weight subspaces, but saturates faster, compared with circuit with smaller code distance. }
+%     \label{fig:scurve_comparison_normalized}
+% \end{figure}
+
+\begin{definition}[Modeling S-Curves]
+\label{def:modeling-s-curves}
+  We have the following requirements for a function $f$ that models the S-curve in QEC-test data: 
+\begin{itemize}
+\item $f: \mathbb{R}^+ \rightarrow \mathbb{R}^+$ and is twice differentiable (except at 0).
+\item $f(0) = 0$.
+\item $f$ is increasing.
+\item $\lim_{w \rightarrow \infty} f(w) = 0.5$.
+\item $f''$ changes sign from $+$ to $-$ at an inflection point.
+\end{itemize}
+\end{definition}
+
+Previous work in many fields has defined functions that satisfy the requirements in Definition~\ref{def:modeling-s-curves}, particularly for purposes such as neural-network training \cite{han1995influence,cybenko1989approximation}, natural-phenomena modeling \cite{yin2003flexible,hassell1977sigmoid,klimstra2008sigmoid}, and prediction of software-failure \cite{khoshgoftaar1996using,iqbal2022modelling}.
+Now we give a couple of specific definitions of $f$ that satisfy those requirements, and then we show that they fit the QEC-test data well. First, we consider one of the recently proposed ansatz S-curve models as an illustrative example.
+
+\begin{definition}[IBM's S-Curve Model]
+\label{def:ibms-s-curve-model}
+The seminal paper by Beverland et al.~\cite{beverland2025failfasttechniquesprobe} from IBM defined the following ansatz function with three parameters to learn, called the Min-Fail Enclosure Model.  
+% For a given integer $t \geq 0$, intended to be $t = \frac{d-1}{2}$, 
+The function takes as input an integer $w \geq 0$:
+\begin{eqnarray}
+    f_t^{\text{IBM}}[\mu,\alpha, \beta](w)
+= && \nonumber \\
+&& \!\!\!\! \!\!\!\! \!\!\!\! \!\!\!\! \!\!\!\!
+\!\!\!\! \!\!\!\! \!\!\!\! \!\!\!\! \!\!\!\!
+\frac{1}{2} \left[ 1 - \exp\!\left(
+-2\, \mu \left(\frac{w}{\beta}\right)^{\!\alpha}
+\right) \right]
+\label{eq:IBM}
+\end{eqnarray}
+\end{definition}
+
+In the paper \cite{beverland2025failfasttechniquesprobe}, $\beta$ denotes the smallest error weight that triggers a logical error, called the {\em onset\/} weight. One can easily check that $f_t^{\text{IBM}}[\mu,\alpha,\beta]$ satisfies the requirements in Definition~\ref{def:modeling-s-curves}. 
+
+
+In IBM's S-curve model, the onset weight ($\beta$ in Equation \ref{eq:IBM}) is a parameter to fit or to be found through a computationally intensive and unscalable search. This led us to treat $\beta$ as a parameter to fit. (We did try hard-coding $\beta=t+1$, but this fits the QEC-data poorly.) 
+
+We assume that we know the distance $d$ of the QEC circuit under test and therefore the fault tolerance threshold is
+\(t=\left\lfloor \tfrac{d-1}{2} \right\rfloor\), and \(t+1\) is the onset weight. This makes sense for our SID error model: since no correlated Pauli errors are introduced, the mapping from injected faults to Pauli weight is faithful, and Equation~\ref{eq:FinalProof} is accurate when stated in terms of Pauli weight. Thus, we are free from the concern of determining the onset weight. 
+
+\begin{quotation}
+\noindent
+{\em The onset weight $t+1$ is known.} 
+\end{quotation} 
+
+In our experiments, IBM’s S-curve model fits the observed data well, but its extrapolation to low-weight subspaces near the fault-tolerant threshold exhibits low precision in our noise model. Moreover, the contribution to the logical error rate is dominated by these low-weight subspaces, so it directly results in low accuracy in the logical error rate estimation, as we show experimentally in Section~\ref{sec:DiffScurve}. This motivated us to design a more accurate model. 
+
+The key idea in our S-curve model is to introduce a special point at $w=t$ in the denominator of the S-curve model, encoding that, in our SID noise model, the logical error rate is exactly zero for all subspaces with $w \le t$. We also carefully model the extrapolation towards the singular point $w=t$ to achieve good agreement with the data. 
+
+
+
+
+
+\begin{definition}[Our S-Curve Model]
+    \label{def:our-s-curve-model}
+    For a given integer $t \geq 0$, intended to be $t = \frac{d-1}{2}$, the function $f_t^{\text{ours}}$ is described by three real parameters $\mu,\alpha,\beta$, and takes as input an integer $w \geq 0$: 
+    % For a minimum-weight perfect matching decoder, the logical error rate $P_L^w$ in subspace $w$ for a QEC circuit with circuit level code distance $d$, index by $t=\frac{d-1}{2}$, can be approximated by
+%
+    \begin{eqnarray*} 
+        f_t^{\text{ours}}[\mu,\alpha,\beta](w) &=& \\
+        && \!\!\!\!\!\!\!\!\!\!\!\!\!\!\!
+        \left\{
+        \begin{array}{ll}
+        \frac{1}{2} \cdot \frac{1}{1 + e^{-\frac{w - \mu}{\alpha} + \frac{\beta}{\sqrt{(w-t)} }} } 
+        &
+        t < w
+        \\ \\
+        0 & 
+        w \leq t
+        \end{array}
+        \right.
+        \nonumber
+        \label{eq:S-curve}
+    \end{eqnarray*}
+    \end{definition}
+%
+Our model approximates each $P^w_L$ by $f_t^{\text{ours}}[\mu,\alpha,\beta](w)$. 
+Notice that we model the fault-tolerant zone by defining $f_t^{\text{ours}}[\mu,\alpha,\beta](w) = 0$ for $w \leq t$. 
+One can easily check that $f_t^{\text{ours}}[\mu,\alpha,\beta]$ satisfies the requirements in Definition~\ref{def:modeling-s-curves}. 
+
+\paragraph{Fitting an S-Curve to QEC-Test Data.}
+
+Given the QEC-test data in Figure~\ref{fig:bar-diagram-number-of-samples-for-each weight}, we use the least-squares method to fit an S-curve to the data and determine the parameters.  We do this for both IBM's and our S-curve models, resulting in the curves shown in Figure~\ref{fig:allcodes} and the $R^2$ values shown in Table~\ref{tab:Rsquare}, which are all close to 1.
+For example, for the surface code with distance 7 (discussed in Sections~\ref{sec:introduction}--\ref{sec:examples-of-how-stim-works}), the curve-fitting produces these parameters for our S-curve model: 
+$\mu = 41.71$ and 
+$\alpha = 19.93$ and 
+$\beta = 16.03$. 
+The resulting $f_t[\mu,\alpha,\beta]$ function fits the data in Figure~\ref{fig:allcodes} almost perfectly: $R^2 = 0.9989$.
+The consistent high quality of the fits across distinct code families supports the generality, robustness, and prediction power of the two S-curve models. 
+We can use this to our advantage, as we consider next.
+
+\begin{table}[t]
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{|c|c|c|}
+\hline
+\textbf{Code [[n,k,d]]} & \textbf{Our Model $R^2$} & \textbf{IBM Model $R^2$} \\
+\hline
+Surface [[9,1,3]]  & 0.9902 & 0.9919 \\
+Surface [[25,1,5]] & 0.9984 & 0.9982 \\
+Surface [[49,1,7]] & 0.9989 & 0.9986 \\
+Toric [[18,2,3]]   & 0.9900 & 0.9909 \\
+Toric [[50,2,5]]   & 0.9965 & 0.9966 \\
+Toric [[98,2,7]]   & 0.9977 & 0.9978 \\
+BB code [[72,12,6]]    & 0.9939 & 0.9935 \\
+BB code [[90,8,10]]    & 0.9956 & 0.9960 \\
+BB code [[108,8,8]]    & 0.9962 & 0.9963 \\
+\hline
+\end{tabular}%
+}
+\caption{$R^2$ comparison between our model and the IBM model across codes calculated from data in Figure~\ref{fig:allcodes}. This result indicates that both S-curve models are well justified to be used to learn and evaluate the quantum error correction circuits.}
+\label{tab:Rsquare}
+\end{table}
+
+
+\section{Separating Low and High Weights}
+\label{sec:separating-low-and-high-weights}
+
+In this section, we define the boundary between the low weights and the high weights, and define an upper bound on the high weights.  We call those weights $\wsweet$ (the sweet spot) and $\wsat$ (the saturation point):
+\begin{eqnarray*}
+1 \leq \mbox{low weights} <\wsweet \leq \mbox{high weights} \leq\wsat
+\end{eqnarray*}
+%
+For a function $f$ that satisfies the requirements of Definition~\ref{def:modeling-s-curves},
+% a QEC algorithm with distance $d$, 
+we define $\wsweet$ and $\wsat$ as follows:
+% using a hyperparameter $\Gamma \in \mathbb{R}$:
+%
+\begin{eqnarray}
+\label{eq:YcurveTrans}
+y(w) &=& 
+    \ln(\frac{1}{2 f(w)} - 1)
+\\
+\label{eq:wsweet}
+\wsweet &=& 
+% \min \left\{ w \in \mathbb{N} \;\middle|\; 
+%      y''(w) \leq  \Gamma y'(w) \right\}
+\max \left\{ w \in \mathbb{N} \middle| y''(w) \geq \Gamma |y'(w)| \right\}
+\\
+\label{eq:wsat}
+\wsat &=& 
+\max \left\{ w \in \mathbb{N} \;\middle|\; 
+f(w) < 0.25 \right\}
+\end{eqnarray}
+%
+We introduce $\Gamma$ as the knob to control accuracy versus cost. $\Gamma$ is a hyperparameter with a default value $\Gamma=1$. The idea behind the definition of $\wsweet$ lies in the transformed curve $y(w)$ that we define in Equation~\ref{eq:YcurveTrans} and illustrate in Figure~\ref{fig:ScurveTransformedData} for our running example of a surface code with distance 7.
+We call this curve a Y-curve.
+
+If we plug our S-curve model in Definition~\ref{def:our-s-curve-model} into Equation~\ref{eq:YcurveTrans}, we get, for $t < w$:
+
+\begin{eqnarray*}
+    y_t[\mu,\alpha,\beta](w) 
+    &=&
+    \ln(\frac{1}{2 f_t[\mu,\alpha,\beta](w)-1}) \\
+    &=&
+    -\frac{1}{\alpha} w  + \frac{\mu}{\alpha} + \frac{\beta}{\sqrt{(w-t)} } 
+    \label{eq:linear}
+\end{eqnarray*}
+
+The function $y_t$ has linear and non-linear components. We provide a physical interpretation for this behavior. The linear term $-\frac{1}{\alpha} w+ \frac{\mu}{\alpha}$, captures the overall degradation of error-correcting performance as the error weight $w$ increases. The non-linear term, $\frac{\beta}{\sqrt{w-t}}$, models the increased ability of the QEC circuit to correct low-weight errors.
+
+The first-order derivative of $y_t$ is
+\begin{eqnarray*}
+y_t'(w) &=& -\frac{1}{\alpha} - \frac{\beta}{2} \frac{1}{(w-t)^{\frac{3}{2}}}, \;\; \lim_{w \rightarrow \infty} y_t(w) = -\frac{1}{\alpha}
+\end{eqnarray*}
+In the formula above for $y_t'(w)$, the first term says that the almost-linear portion of the curve has slope $-\frac{1}{\alpha}$.
+The second term is non-linear but diminishes quickly as $w$ increases. 
+The second-order derivative of $y_t$ is:
+
+\begin{equation}
+    y_t''(w) = \frac{3\beta}{4} \frac{1}{(w-t)^{\frac{5}{2}}}, \quad \lim_{w \rightarrow \infty} y_t''(w) = 0
+\end{equation}
+
+We are looking for a sweet spot where the second order derivative is comparable with the absolute value of the first order derivative, that is, well before the second-order derivative gets close to 0.
+% As we will see in the following sections, this is sufficient for us to learn the non-linear part (towards smaller values of $w$).
+This leads us to Equation~\ref{eq:wsweet}, which defines $\wsweet$ so that we have 
+\begin{equation*}
+      y''(\wsweet) \approx \Gamma |y'(\wsweet)|
+   \label{eq:SweetSpot}
+\end{equation*}
+%
+The idea behind the definition of $\wsat$ is to ensure that we will focus on the weights that are in the left half of the S-curve.  Ideally, we would define $\wsat$ as the inflection point where the steep slope ends and the S-curve starts to flatten out.  Mathematically, this means that we want $\wsat$ to satisfy $f''(\wsat) \approx 0$. Instead, Equation~\ref{eq:wsat} is a more practical and approximate definition of the inflection point.  From Definition~\ref{def:modeling-s-curves}, we know that $f(w)$ increases from 0 to 0.5, and from Figure~\ref{fig:allcodes} we see that the inflection point is roughly when $f(w)$ is half way between 0 and 0.5, which is 0.25.  So, we define $\wsat$ so that it satisfies 
+\begin{equation*}
+f(\wsat) \approx 0.25
+\end{equation*}
+
+
+
+For example, for the surface code with distance 7 (discussed in Sections~\ref{sec:introduction}--\ref{sec:modeling-qec-test-data}),
+if we use our S-curve model in Definition~\ref{def:our-s-curve-model}, fitted to the QEC-test data as described in Section~\ref{sec:modeling-qec-test-data}, we get $\wsweet = 12$ and $\wsat = 65$. 
+We will test only high-weight samples, which for this example are the ones with weights between 12 and 65.
+
+
+\section{Testing Samples with High Weights}
+\label{sec:testing-samples-with-high-weights}
+
+
+\begin{figure}[t]%{0.43\textwidth}
+\centering
+\includegraphics[width=0.43\textwidth]{figures/surface_d7_p0.0005_scurve_transformed.pdf}
+\caption{Y-curve transformation of (c) via $\ln\!\big(\frac{1}{2P_L^w}-1\big)$ (Eq.~\ref{eq:YcurveTrans}); \textcolor{blue}{blue}: \stim; \textcolor{red}{red}: \ourtool.}
+\label{fig:ScurveTransformedData}
+\end{figure}
+
+
+
+Our approach focuses on testing samples with high weights and then extrapolating to low weights.
+The idea is to test samples with weights between $\wsweet$ and $\wsat$, and obtain values for the model parameters in the S-curve model.
+The challenge is that this is circular: we want to use $\wsweet$ and $\wsat$ to determine $f$, but we need $f$ to determine $\wsweet$ and $\wsat$.
+In this section, we explain how we break this cycle and successfully test within a limited time budget.
+
+
+
+% \subsection{Ground truth calculation by Dynamic algorithm}
+
+% We propose a novel dynamic algorithm to calculate the ground truth: The polynomial form of the logical error rate.  {\color{red} John: I think this is important and it is related to our method. }
+
+% A uniform stratified sampling strategy tries to test $10$ subspaces: $\{5, 13, 21, 29, 37, 46, 54, 62, 70, 78\}$.
+
+\subsection{Our Approach}
+
+% \begin{algorithm}[t]
+% \caption{\textsc{AdaptiveSampling} — Stratified subspace selection for S-curve fitting}
+% \label{alg:adaptive-sampling}
+% \begin{algorithmic}[1]
+% \Require Total time budget, Y-curve model $y_t[\vec{v}]$, minimum logical errors per subspace $N_{LE}$, hyperparameter $\Gamma$
+% \Ensure Fitted parameter $\vec{v}$ of Y-curve model
+% %
+% \Procedure{AdaptiveSampling}{$\maxshots, N_{LE}, \Gamma$}
+%     \State $\werr \gets$ smallest $w$ with observed logical errors with 1000 samples (binary search)
+%     \State $w_{\text{sat}} \gets$ smallest $w$ with $\hat{P}_L(w) \geq \frac{1}{4}$ (binary search)
+%     \State $\mathcal{W} \gets$ 5 uniform points in $[\werr, w_{\text{sat}}]$
+%     \ForAll{$w \in \mathcal{W}$}
+%         \State Sample at $w$ until $N_{LE}$ logical errors collected
+%     \EndFor
+%     \State $w_{\text{front}} \gets \min(\mathcal{W})$
+%     \While{$|\mathcal{W}| < 10$ \textbf{and} sample budget $S_{\text{max}}$ not exceeded}
+%         \State Fit Y-curve: $\vec{v} \gets \textsc{FitYCurve}(\text{data})$
+%         \State $\hat{w}_{\text{sweet}} \gets \max  \big\{ w \big| \frac{d^2 y_t}{d w^2} \geq \Gamma  |\frac{d y_t}{d w}| \big\}$ By Equation \ref{eq:SweetSpot}
+%         \If{$w_{\text{front}} \leq \hat{w}_{\text{sweet}}$} \textbf{break}
+%         \EndIf
+%         \State $\Delta w \gets \lfloor (\werr - \hat{w}_{\text{sweet}}) / 5 \rfloor$
+%         \State $w_{\text{new}} \gets \max(w_{\text{front}} - \Delta w, \hat{w}_{\text{sweet}})$
+%         \State Sample at $w_{\text{new}}$ until $N_{LE}$ logical errors collected
+%         \State $\mathcal{W} \gets \mathcal{W} \cup \{w_{\text{new}}\}$; \; $w_{\text{front}} \gets w_{\text{new}}$
+%     \EndWhile
+%     \State Fit final Y-curve to obtain fitted parameters.
+%     \State \Return Fitted parameters $\vec{v}$.
+% \EndProcedure
+% \end{algorithmic}
+% \end{algorithm}
+
+
+\begin{algorithm}[t!]
+\hrule height 1pt
+\caption{\texorpdfstring{\textsc{AdapSam}}{AdapSam} --- Stratified and adaptive subspace sampling algorithm for S-curve fitting}
+\label{alg:adaptive-sampling}
+\hrule height 0.5pt
+\begin{algorithmic}[1]
+\Require Total sampling budget $\maxshots$, Y-curve model template $y_t[\vec{v}]$, minimum logical errors per subspace $N_{LE}$, hyperparameter $\Gamma$.
+\Ensure Fitted parameter $\vec{v}$ of Y-curve model.
+%
+\Procedure{AdapSam}{$\maxshots, N_{LE}, \Gamma$}
+
+    \State \textbf{Stage 1: Binary-search stage}
+    \State $\werr \gets$ smallest $w$ with observed logical errors with \mbox{1,000} samples (binary search)
+    \State $w_{\text{sat}} \gets$ largest $w$ with $\hat{P}_L(w) \leq 0.25$ 
+    \Statex \hspace*{1cm} (binary search)
+
+    \Statex
+    \State \textbf{Stage 2: Initial-sampling stage}
+    \State $\mathcal{W} \gets$ 5 points in $[\werr, w_{\text{sat}}]$, uniformly
+    \ForAll{$w \in \mathcal{W}$}
+        \State Sample at $w$ until 
+        \Statex \hspace*{1.6cm} $N_{LE}$ logical errors are collected
+    \EndFor
+    \State $w_{\text{front}} \gets \min(\mathcal{W})$
+
+    \Statex %one line
+    \State \textbf{Stage 3: Iterative stage.}
+    \While{$|\mathcal{W}| < 10 \wedge \mbox{\#samples}\ \leq \maxshots$}
+        \State Fit Y-curve: $\vec{v} \gets \textsc{FitYCurve}(\text{data})$
+        \State $\hat{w}_{\text{sweet}} \gets \max \big\{ w \;\big|\; y''(w) \geq \Gamma |y'(w)| \big\}$ % By Equation \ref{eq:SweetSpot}
+        \If{$w_{\text{front}} \leq \hat{w}_{\text{sweet}}$} \textbf{break}
+        \EndIf
+        \State $\Delta w \gets \lfloor (\werr - \hat{w}_{\text{sweet}}) / 5 \rfloor$
+        \State $w_{\text{new}} \gets \max(w_{\text{front}} - \Delta w, \hat{w}_{\text{sweet}})$
+        \State Sample at $w_{\text{new}}$ until 
+        \Statex \hspace*{1.5cm} $N_{LE}$ logical errors collected
+        \State $\mathcal{W} \gets \mathcal{W} \cup \{w_{\text{new}}\}$; \; $w_{\text{front}} \gets w_{\text{new}}$
+    \EndWhile
+    \Statex %one line
+    \State Fit final Y-curve.
+    \State \Return Fitted parameters $\vec{v}$.
+\EndProcedure
+\end{algorithmic}
+\hrule height 1pt
+\end{algorithm}
+
+
+
+
+\begin{figure}[ht!]
+    \centering
+    % First figure
+    \includegraphics[width=0.48\textwidth]{figures/Ycurve.pdf}
+    \caption{Diagram for the adaptive Y-curve fitting approach used in \ourtool.}
+    \label{fig:Diagram}
+\end{figure}
+
+
+% The goal of our tool is to find an efficient strategy to sample subspaces and fit the S-curve model well to estimate the logical error rate. From the previous discussion in \S\ref{sec:separating-low-and-high-weights}, we know its much easier to test subspaces on the right side of the S-curve that is closer to saturation area. On the other hand, it is much more expensive to test the left part of the S-curve where the S-curve is close to Fault-tolerance. Between these two areas, we have the freedom to test any subspace. The challenge is to answer the following question when we have zero knowledge beforehand about the model information:
+%
+% \begin{quotation}
+% How to determine a good  stratified sampling strategy for S-curve fitting towards an accurate LER estimation given limited time budget? 
+% \end{quotation}
+
+Our approach is described in Algorithm \ref{alg:adaptive-sampling} and illustrated in Figure \ref{fig:Diagram}. 
+The idea is to test samples with lower and lower weights, proceeding in three stages.
+
+For a weight $w$, we will refer to the set of samples with weight $w$ as a subspace.
+
+\paragraph{The binary-search stage.}
+In the first stage, we use binary search to determine both $\wsat$ and also a weight $\werr$ that satisfies the following:
+\begin{equation*}
+P^{\werr}_L \approx 0.001
+\end{equation*}
+%
+For QEC-implementations with high distances, we have $\wsweet < \werr < \wsat$.  We use \mbox{1,000} samples for each weight, so $\werr$ is a weight for which testing \mbox{1,000} samples gives a single logical error, while $\wsat$ is a weight for which testing \mbox{1,000} samples gives less than 250 errors.
+
+\paragraph{The initial-sampling stage.}
+
+In the second stage, we test in 5 subspaces that are evenly distributed between $\werr$ and $\wsat$, and we fit a Y-curve to the data. From the Y-curve we estimate $\wsweet$.
+
+\paragraph{The iterative stage.}
+
+In the third stage, we test in 5 subspaces that are evenly distributed between $\wsweet$ and $\werr$.
+Each time we finish a subspace, we update the Y-curve and update the estimate of $\wsweet$. 
+% In the third stage, we iteratively shift the testing boundary toward lower weights, evaluating subspaces until reaching the targeted sweet spot $\wsweet$. In each iteration, with an estimated sweet spot $\hat{w}_{\text{sweet}}$, the step size is:
+%
+%\begin{equation}
+%    \lfloor (\werr - \hat{w}_{\text{sweet}})/5 \rfloor 
+%\end{equation}
+Testing concludes either when 5 subspaces have been tested or when the time budget is exhausted. 
+
+
+\paragraph{Stopping criterion per subspace.}
+% Following the standard methodology in \stim, 
+We generate random samples in a given subspace until more than $N_{\text{LE}}$ logical errors are observed. The default is $N_{\text{LE}} = 30$. 
+
+\begin{table}[t]
+\centering
+\small
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{|c|p{6.5cm}|}
+\hline
+\textbf{Symbol} & \textbf{Description} \\
+\hline
+$S_{\max}$ % ($\maxshots$) 
+& Total sampling budget (equivalent to a time budget) \\
+\hline
+$N_{LE}$ 
+& Required logical errors per subspace (set to $30$ in this paper) \\
+\hline
+$\Gamma$ 
+& Sweet-spot curvature threshold (Eq.~\ref{eq:SweetSpot}) (set to $1$ in this paper) \\
+\hline
+\end{tabular}
+}
+\caption{Hyperparameters in \textsc{AdaptiveSampling}.}
+\label{tab:Hyperparameter}
+\end{table}
+
+
+
+% \begin{enumerate}
+%     \item We estimate the sampling rate of the testing instance.
+%     \item In the first step, we use binary search to determine $w_{\text{sat}}$ because S-curves are monotonic. In the binary search process, we generate $1000$ samples in the targeted subspace and decide if the estimated logical error rate is larger than the saturated threshold we set or not. 
+%     \item We also use binary search to estimate the subspace weight $w_{\text{left}}$ where we can get at least one logical error with $1000$ samples. This can also be done by the binary search.
+%     \item We first sample uniformly $5$ subspaces between $w_{\text{left}}$ and $w_{\text{sat}}$. This allows us to fit the curve and estimate $\wsweet$. Normally, we won't fit the curve well in the beginning and learn the non-linear because we are not sampling enough subspaces near $w_{sweet}$
+%     \item We iteratively sample a new subspace towards the left until we reach the sweet spot. 
+% \end{enumerate}
+
+
+
+
+
+\subsection{Example}
+\label{sec:example-of-how-our-approach-works}
+\begin{figure}[h!]
+\centering
+\begin{minipage}{0.47\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/surface7_p0005_final.pdf}
+\end{minipage}
+\caption{Examples of fitted curves for the surface code with distance $7$ when $p=0.0005$.} 
+% Top: The converted $S$ curve in logarithmic space corresponds with  Figure ~\ref{fig:YcurveDiagram}. Bottom: The $S$-curve corresponds with Figure ~\ref{fig:ScurveDiagram}. }
+\label{fig:surface7Example}
+\end{figure}
+
+For the surface code with distance 7 (discussed in Sections~\ref{sec:introduction}--\ref{sec:separating-low-and-high-weights}), Algorithm~\ref{alg:adaptive-sampling} proceeds as follows. 
+
+\paragraph{Compilation.}
+
+
+A distance-$d$ surface code uses $2d^2-1$ qubits. Therefore, our distance-7 surface code involves a $97$-qubit circuit that contains $1008$ detectors. 
+We repeat each stabilizer-measurement round $3d=21$ times to preserve fault tolerance in the circuit-level noise model 
+% while maintaining the same code distance
+\cite{shor1996fault}. 
+% The resulting detector error circuit contains $1008$ detectors.
+
+In the SID noise model, we consider all fault locations in the circuit. This circuit has $n=\mbox{9,121}$ locations, and we compile the corresponding quantum error propagation graph (QEPG), stored as a $\mbox{9,121} \times 1008$ matrix that represents the propagation of Pauli errors to the detectors.
+
+
+
+
+
+
+\paragraph{The binary-search stage.}
+The range of binary search is $1\leq w \leq \mbox{9,121}$. For each subspace with weight $w$ that we encounter in the search, we generate $\mbox{1,000}$ random samples.  The outcome is that we find $\werr=21$ and $\wsat=65$.
+
+
+
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{rrrr}
+\toprule
+\textbf{Weight} 
+& $\boldsymbol{N_w^{\mathrm{LE}}}$ 
+& $\boldsymbol{N_w^{\mathrm{Test}}}$ 
+& \multicolumn{1}{c}{$\boldsymbol{\hat{P}^w_L}$} \\
+\midrule
+$\wsweet$ = 12 &   32 & 207{,}499 & $1.54 \times 10^{-4}$ \\
+13 &   35 & 107{,}499 & $3.26 \times 10^{-4}$ \\
+15 &   36 &  57{,}499 & $6.26 \times 10^{-4}$ \\
+17 &   30 &  40{,}833 & $7.35 \times 10^{-4}$ \\
+19 &   36 &  28{,}333 & $1.27 \times 10^{-3}$ \\
+$\werr$ = 21 &   42 &  18{,}333 & $2.29 \times 10^{-3}$ \\
+32 &  114 &  10{,}000 & $1.14 \times 10^{-2}$ \\
+43 &  377 &  10{,}000 & $3.77 \times 10^{-2}$ \\
+54 &  821 &  10{,}000 & $8.21 \times 10^{-2}$ \\
+$\wsat$ = 65 & 1579 &  10{,}000 & $1.58 \times 10^{-1}$ \\
+\bottomrule
+\end{tabular}
+\caption{Logical error statistics per error weight $w$. Here $N_w^{\mathrm{LE}}$ is the number of observed logical errors, $N_w^{\mathrm{Test}}$ is the total number of trials, and $\hat{P}^w_L = N_w^{\mathrm{LE}} / N_w^{\mathrm{Test}}$ is the estimated logical error rate.}
+\label{tab:le_sample_data}
+\end{table}
+
+
+
+
+\paragraph{The initial-sampling stage.}
+
+We test in the five subspaces with weights 
+\begin{equation*}
+\werr = 21 \leq 32 \leq 43 \leq 54 \leq 65 = \wsat
+\end{equation*}
+Table~\ref{tab:le_sample_data} shows the results.
+For example, for the subspace with weight 21, we test 18,333 samples and observe 42 logical errors. 
+The outcome is that we estimate $\wsweet =13$.
+% and more than $100$ logical errors are observed at a cost of only $10,000$ samples in total. These subspaces have larger logical error rates and are easier to test.
+
+
+\paragraph{The iterative stage.}
+
+We tested a succession of subspaces and kept updating our estimate of $\wsweet$.  Eventually, we estimated $\wsweet = 12$, after testing the five subspaces with weights
+\begin{equation*}
+\wsweet = 12 \leq 13 \leq 15 \leq 17 \leq 19 < \werr
+\end{equation*}
+Table~\ref{tab:le_sample_data} shows the results.
+
+% We sample in $11$ different subspaces $w=9,11,14,16,19,22,31,40,50,59,69$. In each subspace, $\hat{P}_w$ is estimated as: $\hat{P}_w^L=\frac{N_w^{\mathrm{LE}}}{N_w^{\mathrm{Test}}}$. $\hat{y}_w=\ln(\frac{1}{2P_w}-1)$ is calculated for each subspace. 
+
+We fit a Y-curve to the data.  For our S-curve model, we estimate the parameters as 
+$\hat{\alpha}=17.57$, $\hat{\mu}=34.14$, and $\hat{\beta}=19.71$.
+
+
+\paragraph{Comparison with Stim.}
+
+Figure~\ref{fig:bar-diagram-number-of-samples-for-each weight} presents \stim data from testing the distance-7 surface code, where we instrumented \stim with additional logging hooks and ran the simulator for a two-hour time budget and observed $503$ logical errors. 
+
+\stim uses $83{,}000{,}000$ samples to observe $503$ logical errors. In contrast, \ourtool uses approximately $5 \times 10^{5}$ samples in total, that is, only $0.6\%$ of \stim's sample count. Table~\ref{tab:le_sample_data} shows that most of the sampling budget of \ourtool is concentrated on the two smallest weights near the sweet spot, namely 12 and 13.  For these weights, the subspace logical error rate is low and therefore hard to estimate. However, Figure~\ref{fig:bar-diagram-number-of-samples-for-each weight} shows that \stim primarily tests subspaces with weights between 1 and 10, which are significantly more difficult to test than subspaces with the higher weights 12 and 13.
+
+
+\section{Our Algorithm}
+\label{sec:our-algorithm}
+
+In this section, we present our overall algorithm \ourtool (which abbreviates Scalable Logical Error Rate testing). 
+The idea is to first test samples with high weights and derive an S-curve that models the test data, and then use the S-curve to estimate the logical error rate.
+
+\subsection{Pseudo-code for Our Algorithm}
+
+\begin{algorithm}[t]
+\hrule height 1pt
+\caption{\textsc{{\ourtool}} — Stratified fault injection and S-Curve Fitting for Logical-Error-Rate Estimation}
+\label{alg:ScaLER}
+\hrule height 0.5pt
+\begin{algorithmic}[1]
+\Require Circuit $\mathcal{C}$ with circuit-level code distance $d$, physical error rate $p$, total sample budget $\maxshots$, and total error budget $\maxerrors$, sweet-spot curvature threshold $\Gamma$. 
+\Ensure $\hat{P}_L$
+%
+\Procedure{\ourtool}{$\mathcal{C}, d, p, \maxshots, \maxerrors, \Gamma$}
+    \State $t \gets \frac{d-1}{2}$
+    \State $\vec{v} \gets \Call{AdapSam}{\maxshots,\maxerrors,\Gamma}$
+    % \State Test $\mathcal{C}$ (Section~\ref{sec:testing-samples-with-high-weights}, using $\maxshots, \maxerrors, \Gamma$), producing $f_t[\mu,\alpha,\beta]$
+    \State $n \gets$ number of locations in $\mathcal{C}$
+    \State $\sigma\gets\sqrt{n p (1-p)}$
+    \State $w_{\min}\gets\lfloor np-5\sigma\rfloor;\; w_{\max}\gets\lceil np+5\sigma\rceil$
+    \State $\displaystyle\hat{P}_L=\sum_{w=w_{\min}}^{w_{\max}}
+             f_t[\vec{v}](w)\ \cdot$ 
+    % \Statex \hspace*{3cm} 
+    $\binom{n}{w} p^w (1-p)^{n-w}$
+    \State \Return $\hat{P}_L$
+\EndProcedure
+\end{algorithmic}
+\hrule height 1pt
+\end{algorithm}
+
+Algorithm \ref{alg:ScaLER} presents pseudo-code for our algorithm.
+The input consists of a QEC circuit $\mathcal{C}$ with a circuit-level code distance $d$, the physical error rate $p$, the total sample budget $\maxshots$, the maximum number of logical errors $\maxerrors$ to sample in one subspace $N$, and the sweet-spot curvature threshold $\Gamma$.
+
+In line 2, we calculate the maximum number of errors that $C$ is designed to correct.
+
+In line 3, we run our testing procedure from Section~\ref{sec:testing-samples-with-high-weights}, which produces the S-curve parameters. 
+% $[\mu,\alpha,\beta]$ across all weights, both high and low.
+
+In line 4, we calculate the number of locations in the circuit $\mathcal{C}$.
+
+In line 5, we calculate the standard deviation of the probability distribution that models quantum-hardware errors. 
+For a large circuit, the number of errors follows a binomial distribution with standard deviation $\sigma \approx \sqrt{np(1-p)}$.  
+
+In line 6, we calculate the weight interval that we will use to estimate the logical error rate. 
+We know that 99.99994\% of the mass of the distribution lies within $[np-5\sigma,np+5\sigma]$.
+We will use the term \emph{critical region} to refer to the interval $[np-5\sigma,np+5\sigma]$. 
+
+In line 7, we estimate the logical error rate by applying Equation~\ref{eq:stratified-estimate-of-logical-error-rate}, with $P^w_L$ replaced by the model $f_t[\vec{v}]$. 
+
+Finally, in line 8, we return the estimated $\hat{P}_L$. 
+
+
+\subsection{Example}
+
+For our running example of a surface code with distance 7 (discussed in Sections~\ref{sec:introduction}--\ref{sec:testing-samples-with-high-weights}), we have a circuit with $n = \mbox{9,121}$ locations and we have the physical error rate $p = 0.0005$.
+The expected number of injected errors is $\mu = np = \mbox{9,121} \cdot 5 \cdot  10^{-4} \approx 4$, with the standard deviation
+$\sigma = \sqrt{np(1-p)} \approx \sqrt{\mbox{9,121} \cdot 5 \times 10^{-4}(1-5 \cdot 10^{-4})} \approx 2$.
+Using a coverage factor $k=5$, we define the critical error-weight region as
+$[\mu - k\sigma,\; \mu + k\sigma] \approx [4 - 5\cdot 2,\; 4 + 5\cdot 2]$.
+Since the error weight below $3$ is in the fault-tolerant zone, we set the lower bound to $4$. The critical region (\textcolor{blue}{blue} color in Figure \ref{fig:surface7Example}) is therefore $[w_{\text{min}}=4,w_{\text{max}}=14]$.
+Lines 2--3 of Algorithm~\ref{alg:ScaLER} produce the S-curve $f_t[17.57,34.14,19.71](w)$, after which lines 4--7 produce the following estimate of the logical error rate:
+%
+\begin{align}
+\hat{P}_L
+&= \sum_{w=4}^{24} f_t[17.57,34.14,19.71](w)\,\binom{\mbox{9,121}}{w}
+\notag\\
+&\quad\cdot (5\times 10^{-4})^{w}\,(1-5\times 10^{-5})^{n-w}
+\notag\\
+&\approx 4.36\times 10^{-6}.
+\end{align}
+% {\color{red} Just show to plot and briefly explain what does it mean. Highlight some specific number(How many detector, how many rounds of measurement)}
+
+% We get $\sigma \approx 2$.
+
+The estimated logical error rate for \stim is $\frac{503}{83{,}000{,}000}\approx 6.06 \times 10^{-6}$.  \ourtool is off by $28 \%$, compared to \stim in this case. We will further explain the cause of the inaccuracy and how to improve in Section \S \ref{sec:RQ2}.
+
+
+
+
+
+
+\section{Implementation}
+\label{sec:implementation}
+
+\begin{figure}[ht!]
+    \centering
+    % First figure
+    \includegraphics[width=0.45\textwidth]{figures/prop.png}
+    \caption{Construction of a QEPG graph in \ourtool.}
+    \label{fig:prop}
+\end{figure}
+
+We implemented \ourtool in C++ and Python.
+The C++ part encodes the error model and compiles each sample in a manner similar to \stim \cite{gidney2021stim}.
+In particular, it compiles a circuit 
+to a binary graph that we call a quantum error propagation graph (QEPG) in which every vertex is a Pauli gate and each edge denotes a type of propagation, as illustrated in Figure \ref{fig:prop}.
+In addition, it uses binary vector addition to simulate Pauli error propagation, uses
+Boost’s dynamic\_bitset \cite{boost_dynamic_bitset} to represent and update the QEPG graph, and accelerates the computation by parallelizing across threads with OpenMP \cite{dagum1998openmp}. 
+
+The Python part implements Algorithms~\ref{alg:adaptive-sampling}--\ref{alg:ScaLER}, exposing the generated samples to Python as NumPy arrays using pybind11 \cite{pybind11_docs} and using the Python scipy library \cite{2020SciPy-NMeth} to fit the Y-curve model and calculate the logical error rate. 
+
+% For \stim, we keep random sampling error until we get $100$ logical errors.
+
+% To make the comparison fair, we apply the same level of optimization (OpenMP and g++O3) to both methods.
+
+\paragraph{Access.}
+
+We have released \ourtool as an \href{https://github.com/yezhuoyang/ScaLERQEC}{open-source project} on GitHub, including a README file that explains how to install our tool, run it, and reproduce all the results in this paper.
+% We are eager to receive feedback from the program committee.
+
+
+
+% \subsection{Debug large scale QEC circuit by statistical information}
+% \label{sec:illCompiled}
+
+% {\color{blue} Here we can show how to use $S$-curve to decide there is a bug, or the circuit is not fault-tolerant, or compare the different compilation scheme between many different circuit.}
+
+
+
+\section{Evaluation}
+\label{sec:evaluation}
+
+
+\begin{table*}[!t]
+\centering
+\small
+\renewcommand{\arraystretch}{0.92}
+\setlength{\tabcolsep}{3.5pt}
+
+% --- First table (BB, combined p=...) ---
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{|c|c|c|c|c|c|c|c|}
+\hline
+\multicolumn{8}{|c|}{\textbf{$p=0.0005$}} \\
+\hline
+\textbf{Code} 
+& \textbf{d} 
+& \textbf{\stim LER} 
+& \textbf{\stim Sampled LE}
+& \textbf{\stim (s)} 
+& \textbf{\ourtool LER} 
+& \textbf{\ourtool (s)} 
+& \textbf{Rel.~error} \\
+\hline
+BBCode$[[72,12,6]]$   & 6  & $(3.76 \pm 0.12) \times 10^{-4}$ & 102 & 562  & $(4.40 \pm 0.45) \times 10^{-4}$ & 559  & $-17.0\%$ \\
+BBCode$[[90,8,10]]$   & 10 & $(8.68 \pm 0.36) \times 10^{-5}$ & 100 & 6839 & $(1.01 \pm 0.04) \times 10^{-4}$ & 5447 & $-16.4\%$ \\
+BBCode$[[108,8,8]]$   & 8  & $(5.89 \pm 1.29) \times 10^{-6}$ & 8 & 7200 & $(4.20 \pm 0.70) \times 10^{-6}$ & 6044 & $(28.7\%)$ \\
+BBCode$[[144,12,12]]$ & 12 & 0 & 0 & 7200 & $(4.16 \pm 0.86) \times 10^{-6}$ & 7065 & --- \\
+\hline
+\multicolumn{8}{|c|}{\textbf{$p=0.0001$}} \\
+\hline
+\textbf{Code} 
+& \textbf{d} 
+& \textbf{\stim LER} 
+& \textbf{\stim Sampled LE}
+& \textbf{\stim (s)} 
+& \textbf{\ourtool LER} 
+& \textbf{\ourtool (s)} 
+& \textbf{Rel.~error} \\
+\hline
+BBCode$[[72,12,6]]$   & 6  & $(2.47 \pm 0.3) \times 10^{-6}$ & 19 & 7200  & $(1.02 \pm 0.65) \times 10^{-6}$ &  2436   & $(-58.7\%)$ \\
+BBCode$[[90,8,10]]$   & 10 & $(6.59 \pm 2.7) \times 10^{-7}$ & 2 & 7200 & $(2.58 \pm 1.0) \times 10^{-7}$ & 6686 & $(-60.8\%)$\\
+BBCode$[[108,8,8]]$   & 8  & 0 & 0 & 7200 & $(5.43 \pm 0.83) \times 10^{-11}$ & 6795 & --- \\
+BBCode$[[144,12,12]]$ & 12 & 0 & 0 & 7200 & $(4.93 \pm 0.13) \times 10^{-12}$ & 6209 & --- \\
+\hline
+\end{tabular}
+}
+
+\vspace{6pt} % <= tighten/adjust this
+
+% --- Second table (Surface/Toric) ---
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{|c|c|c|c|c|c|c|c|}
+\hline
+\textbf{Code} 
+& \textbf{d} 
+& \textbf{\stim LER} 
+& \textbf{\stim Sampled LE}
+& \textbf{\stim (s)} 
+& \textbf{\ourtool LER} 
+& \textbf{\ourtool (s)} 
+& \textbf{Rel.~error} \\
+\hline
+& 3  & $(5.77 \pm 0.19) \times 10^{-4}$ & $184$ & 0.34 & $(5.81 \pm 0.60) \times 10^{-4}$ & 0.83   & $-0.7\%$ \\
+& 5  & $(6.41 \pm 0.35) \times 10^{-5}$ & $115$ & 8.7  & $(3.98 \pm 0.38) \times 10^{-5}$ & 4.6    & $37.9\%$ \\
+Surface
+& 7  & $(5.95 \pm 0.66) \times 10^{-6}$ & $101$  & 216  & $(3.70 \pm 0.27) \times 10^{-6}$ & 20     & $37.8\%$ \\
+& 9  & $(3.59 \pm 0.59) \times 10^{-7}$ & $36$   & 3116 & $(3.52 \pm 0.44) \times 10^{-7}$ & 95     & $2.0\%$ \\
+& 11 & $(2.22 \pm 1.26) \times 10^{-8}$ & $3$    & 7213 & $(2.92 \pm 0.25) \times 10^{-8}$ & 3337   & $(31.5\%)$ \\
+& 13 & 0 & 0 & 7200 & $(2.44 \pm 0.17) \times 10^{-9}$  & 6287 & --- \\
+& 15 & 0 & 0 & 7200 & $(1.64 \pm 0.23) \times 10^{-10}$ & 7200 & --- \\
+& 17 & 0 & 0 & 7200 & $(1.51 \pm 0.07) \times 10^{-11}$ & 7200 & --- \\
+\hline
+& 3  & $(7.05 \pm 0.35) \times 10^{-4}$ & $159$ & 0.16 & $(7.51 \pm 0.21) \times 10^{-4}$ & 0.85   & $-6.5\%$ \\
+& 5  & $(8.32 \pm 0.47) \times 10^{-5}$ & $125$ & 5.9  & $(4.40 \pm 0.25) \times 10^{-5}$ & 4.7    & $47.1\%$ \\
+Toric
+& 7  & $(6.82 \pm 0.54) \times 10^{-6}$ & $101$  & 162  & $(4.43 \pm 0.20) \times 10^{-6}$ & 20     & $35.0\%$ \\
+& 9  & $(4.56 \pm 0.38) \times 10^{-7}$ & $100$  & 1998 & $(4.23 \pm 0.29) \times 10^{-7}$ & 125    & $7.2\%$ \\
+& 11 & $(3.53 \pm 1.6) \times 10^{-8}$  & $5$    & 7200 & $(3.62 \pm 0.15) \times 10^{-8}$ & 2282   & $(2.55\%)$ \\
+& 13 & 0 & 0 & 7200 & $(2.46 \pm 0.22) \times 10^{-9}$  & 5483 & --- \\
+& 15 & 0 & 0 & 7200 & $(2.27 \pm 0.19) \times 10^{-10}$ & 7200 & --- \\
+\hline
+\end{tabular}
+}
+
+\caption{Comparison of LER estimation: \stim vs.\ \ourtool. (Top) BB codes at $p=0.0005$ and $p=0.0001$.
+(Bottom) Surface and Toric codes at $p=0.0005$. We use a 2-hour time budget; BB is repeated 3 times and Surface/Toric is repeated 5 times. For larger instances, \stim observes no logical errors within budget, while \ourtool still produces an estimate.}
+\label{tab:ler_comparison_all_packed}
+\end{table*}
+
+
+
+
+
+
+
+
+% \begin{table*}[htbp]
+% \centering
+% \small
+% \resizebox{\textwidth}{!}{%
+% \begin{tabular}{|c|c|c|c|c|c|c|c|}
+% \hline
+% \multicolumn{8}{|c|}{\textbf{$p=0.0005$}} \\
+% \hline
+% \textbf{Code} 
+% & \textbf{d} 
+% & \textbf{\stim LER} 
+% & \textbf{\stim Sampled LE}
+% & \textbf{\stim (s)} 
+% & \textbf{\ourtool LER} 
+% & \textbf{\ourtool (s)} 
+% & \textbf{Bias (\%)} \\
+% \hline
+% BBCode$[[72,12,6]]$   & 6  & $(3.76 \pm 0.12) \times 10^{-4}$ & 102 & 562  & $(4.40 \pm 0.45) \times 10^{-4}$ & 559  & $-17.0$ \\
+% BBCode$[[90,8,10]]$   & 10 & $(8.68 \pm 0.36) \times 10^{-5}$ & 100 & 6839 & $(1.01 \pm 0.04) \times 10^{-4}$ & 5447 & $-16.4$ \\
+% BBCode$[[108,8,8]]$   & 8  & $(5.89 \pm 1.29) \times 10^{-6}$ & 8 & 7200 & $(4.20 \pm 0.70) \times 10^{-6}$ & 6044 & $28.7$ \\
+% BBCode$[[144,12,12]]$ & 12 & 0 & 0 & 7200 & $(4.16 \pm 0.86) \times 10^{-6}$ & 7065 & --- \\
+% \hline
+% \multicolumn{8}{|c|}{\textbf{$p=0.0001$}} \\
+% \hline
+% \textbf{Code} 
+% & \textbf{d} 
+% & \textbf{\stim LER} 
+% & \textbf{\stim Sampled LE}
+% & \textbf{\stim (s)} 
+% & \textbf{\ourtool LER} 
+% & \textbf{\ourtool (s)} 
+% & \textbf{Bias (\%)} \\
+% \hline
+% BBCode$[[72,12,6]]$   & 6  & $(2.47 \pm 0.3) \times 10^{-6}$ & 19 & 7200  & $(1.02 \pm 0.65) \times 10^{-6}$ &  2436   & -- \\
+% BBCode$[[90,8,10]]$   & 10 & $(6.59 \pm 2.7) \times 10^{-7}$ & 2 & 7200 & $(2.58 \pm 1.0) \times 10^{-7}$ & 6686 & -- \\
+% BBCode$[[108,8,8]]$   & 8  & 0 & 0 & 7200 & $(5.43 \pm 0.83) \times 10^{-11}$ & 6795 & --- \\
+% BBCode$[[144,12,12]]$ & 12 & 0 & 0 & 7200 & $(4.93 \pm 0.13) \times 10^{-12}$ & 6209 & --- \\
+% \hline
+% \end{tabular}
+% }
+% \caption{Comparison of LER Estimation: \stim vs \ourtool for BB Codes (LER of one logical qubit in the code). Top: $p=0.0005$ (time budget $2$ hours; repeated $3$ times). Bottom: $p=0.0001$. \stim cannot sample any logical error for the largest cases, while \ourtool keeps producing estimation within time budget.}
+% \label{tab:ler_comparison_bb_combined}
+% \end{table*}
+
+
+
+% \begin{table*}[htbp]
+% \centering
+% \small
+% \resizebox{\textwidth}{!}{%
+% \begin{tabular}{|c|c|c|c|c|c|c|c|}
+% \hline
+% \textbf{Code} 
+% & \textbf{d} 
+% & \textbf{\stim LER} 
+% & \textbf{\stim Sampled LE}
+% & \textbf{\stim (s)} 
+% & \textbf{\ourtool LER} 
+% & \textbf{\ourtool (s)} 
+% & \textbf{Bias (\%)} \\
+% \hline
+% & 3  & $(5.77 \pm 0.19) \times 10^{-4}$ & $184$ & 0.34 & $(5.81 \pm 0.60) \times 10^{-4}$ & 0.83   & $-0.7$ \\
+% & 5  & $(6.41 \pm 0.35) \times 10^{-5}$ & $115$ & 8.7  & $(3.98 \pm 0.38) \times 10^{-5}$ & 4.6    & $37.9$ \\
+% Surface
+% & 7  & $(5.95 \pm 0.66) \times 10^{-6}$ & $101$  & 216  & $(3.70 \pm 0.27) \times 10^{-6}$ & 20     & $37.8$ \\
+% & 9  & $(3.59 \pm 0.59) \times 10^{-7}$ & $36$   & 3116 & $(3.52 \pm 0.44) \times 10^{-7}$ & 95     & $2.0$ \\
+% & 11 & $(2.22 \pm 1.26) \times 10^{-8}$ & $3$    & 7213 & $(2.92 \pm 0.25) \times 10^{-8}$ & 3337   & --- \\
+% & 13 & 0 & 0 & 7200 & $(2.44 \pm 0.17) \times 10^{-9}$  & 6287 & --- \\
+% & 15 & 0 & 0 & 7200 & $(1.64 \pm 0.23) \times 10^{-10}$ & 7200 & --- \\
+% & 17 & 0 & 0 & 7200 & $(1.51 \pm 0.07) \times 10^{-11}$ & 7200 & --- \\
+% \hline
+% & 3  & $(7.05 \pm 0.35) \times 10^{-4}$ & $159$ & 0.16 & $(7.51 \pm 0.21) \times 10^{-4}$ & 0.85   & $-6.5$ \\
+% & 5  & $(8.32 \pm 0.47) \times 10^{-5}$ & $125$ & 5.9  & $(4.40 \pm 0.25) \times 10^{-5}$ & 4.7    & $47.1$ \\
+% Toric
+% & 7  & $(6.82 \pm 0.54) \times 10^{-6}$ & $101$  & 162  & $(4.43 \pm 0.20) \times 10^{-6}$ & 20     & $35.0$ \\
+% & 9  & $(4.56 \pm 0.38) \times 10^{-7}$ & $100$  & 1998 & $(4.23 \pm 0.29) \times 10^{-7}$ & 125    & $7.2$ \\
+% & 11 & $(3.53 \pm 1.6) \times 10^{-8}$  & $5$    & 7200 & $(3.62 \pm 0.15) \times 10^{-8}$ & 2282   & -- \\
+% & 13 & 0 & 0 & 7200 & $(2.46 \pm 0.22) \times 10^{-9}$  & 5483 & --- \\
+% & 15 & 0 & 0 & 7200 & $(2.27 \pm 0.19) \times 10^{-10}$ & 7200 & --- \\
+% & 17 & 0 & 0 & 7200 & ----- & ----- & --- \\
+% \hline
+% \end{tabular}
+% }
+% \caption{Comparison of LER Estimation of Surface code and Toric code: \stim vs \ourtool at $p=0.0005$. We set a time budget as $2$ hours and repeat the experiment $5$ times. At distance $11$, \stim no longer sample enough logical errors to produce statistically accurate output.}
+% \label{tab:ler_comparison}
+% \end{table*}
+
+
+
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=\textwidth]{figures/gamma_tradeoff_d5_d7.pdf}
+    \caption{We measure the accuracy-cost tradeoff of different Hyperparameter $\Gamma$ selection of our algorithm at small scale when code distance is $5$ and $7$. Above: We plot the logical error rate estimated by \ourtool at different $\Gamma$ together with output of STIM. Below: We plot the total sampling cost of different Hyperparameters. When $\Gamma$ increases, \ourtool gets logical error rate closer to STIM, with a large sampling cost. At $\Gamma=1$, we save a tremendous amount of sampling cost while has an inaccuracy around $20\%$, which is acceptable.}
+    \label{fig:Tradeoff}
+\end{figure*}
+
+
+
+Our experimental evaluation answers three research questions (RQs) about our approach. The questions and our answers are as follows.
+
+\begin{itemize}
+
+    \item[RQ1] \textbf{Does \ourtool scale better than \stim?} Yes, at the physical error rate 0.0005 with a time budget of 2 hours, \stim cannot sample any logical error with a two hour time budget for distance $13$.  \ourtool scaled to distance 17.
+    
+    \item[RQ2] \textbf{Does \ourtool agree with \stim?} Yes, more than half of the results have an inaccuracy below $20\%$. For the remaining cases, we show that the accuracy can be improved by changing the hyperparameter settings. 
+
+    
+    \item[RQ3] \textbf{What is the best S-curve model?} We tested both IBM's S-curve model and variants of our S-curve model and found that our model with $\Gamma = 1$ achieves the highest accuracy.
+    % across all benchmarks with a two-hour time budget.
+    
+
+    % \item[RQ4] \textbf{What is the impact of hyper parameters?} When we increase $\Gamma$ and the number of subspaces, the get less bias at larger cost. 
+
+\end{itemize}
+
+In the remainder of this section, we show how our evaluation results support our claims.
+
+\paragraph{Benchmarks.}
+
+We experiment with both standard topological codes and QLDPC codes.
+% with one Z logical observable. 
+Our benchmarks are three sets of QEC programs from previous work:
+% with single logical quantum memory, 
+the standard surface code and the Toric code with distances up to 17, from the Gidney artifact \cite{gidney2021stim}, and four different Bivariate Bicycle QLDPC codes
+\cite{bravyi2024high} with distances up to 12, from Perlin et al.~\cite{perlin2023qldpc}.  
+
+
+The Surface code, Toric code, and variants are decoded by Pymatching
+\cite{higgott2023sparse}, the Bivariate Bicycle Qldpc code is decoded by the Belief Propagation with Ordered Statistics Decoding (BP-OSD) algorithm
+\cite{bposd}. 
+
+
+We set the physical error rate at $p = 0.0005$ for most experiments, except where noted explicitly. This rate is a realistic setting because many platforms have a physical error rate for 1-qubit gates that is below $10^{-3}$ \cite{ballance2016high,huang2019fidelity,rol2019fast,jurcevic2021demonstration,foxen2020demonstrating,wu2021strong}.
+
+
+
+\paragraph{Experimental Setup.}
+\label{sec:experimental-setup}
+
+We conducted all experiments on a Windows desktop with an Alienware Aurora R16 platform, equipped with a 13th Gen Intel Core i9-13900F processor (24 cores, 32 threads) and 32\,GB of RAM. We set a time budget of $2$ hours for each experiment.  We repeated each experiment $5$ times, which allowed us to compute the average value and the standard deviation. 
+For each experiment, we record the number of samples, the execution time, and the logical error rate. % produced by \stim. 
+
+\paragraph{Stopping criterion for \stim}
+Following previous work, we run \stim until it observes $100$ logical errors or exhausts the 2-hour time budget \cite{Gidney2021faulttolerant}. The threshold of 100 logical errors ensures that the resulting statistical uncertainty, measured by relative standard deviation (standard deviation divided by mean estimated value) is less than $10\%$ \cite{wasserman2004all}.  \ourtool matches this.  
+
+
+We compute the relative accuracy of the logical error rate estimated by \ourtool versus \stim for all configurations in which \stim observes at least $100$ logical errors, and thus its estimated logical error rate has high statistical confidence and can be considered as ground truth.
+
+\subsection{RQ1: Scalability Comparison}
+\label{sec:RQ1}
+
+Table~\ref{tab:ler_comparison_all_packed} shows the results for all our benchmarks.
+% We collect all results of 4 different Bivariate Bicycle code and all data of Surface code and Toric code in Table \ref{tab:ler_comparison_all_packed}. 
+
+
+
+
+\paragraph{Result for Surface code and Toric code.}
+
+
+
+We evaluated the logical error rates for both the Surface and Toric codes with code distances up to $d=17$. For distance $d\leq 10$, \stim successfully sampled sufficient logical errors within time budget, producing estimates with small standard deviations and high statistical confidence. However, as the code distance increases, \stim struggles to observe rare error events.
+
+In contrast,  \ourtool consistently produces high-confidence logical error rate estimates up to $d=17$ with a 2-hour time budget. 
+
+For example, at the code distance $d=11$ for the Surface code, \stim observed only $3$ logical errors after 2 hours, resulting in a standard deviation exceeding $50\%$ of the estimated value. In contrast, \ourtool provided an estimate of $(2.92 \pm 0.25) \times 10^{-8}$ with high confidence in less than $1$ hour.
+
+
+The results demonstrate that \ourtool is significantly more scalable than \stim. While \stim effectively reached its computational limit at $d=10$, \ourtool remains robust at higher distances. In particular, \ourtool successfully characterized the Surface code at $d=17$, measuring a logical error rate of $1.51 \times 10^{-11}$, in 2 hours on a desktop. This logical error rate approaches the scale required for real-world quantum applications, such as factoring 2,048-bit RSA integers \cite{gidney2025factor2048bitrsa}.    
+
+
+
+\paragraph{Result for Bivariate Bicycle code.}
+
+
+We present the results for the Bivariate Bicycle codes in the top of Table~\ref{tab:ler_comparison_all_packed}. We emphasize that the BP-OSD LDPC decoder is significantly slower than the standard Pymatching decoder, making simulation computationally demanding even at small scales.
+
+
+
+
+The rows in Table~\ref{tab:ler_comparison_all_packed} are ordered by code size. For the first two entries, BBCode [[72,12,6]] and BBCode [[90,8,10]], \stim produces logical error rate estimates (on the order of $10^{-4}$) with low standard deviations, successfully sampling over 100 logical errors. 
+
+
+For the larger BBCode [[108,8,8]], \stim is unable to sample the 100 logical errors that were targeted within the 2-hour time budget. In fact, only $8$ logical errors were observed, resulting in a dramatic increase in the standard deviation of the estimate.
+
+For the largest code, BBCode [[144,12,12]], \stim fails to observe any logical errors and cannot produce a meaningful estimate. In contrast, \ourtool scales effectively, maintaining valid and robust estimates for both cases. 
+
+\paragraph{Lower Physical Error Rate.}
+
+To further stress-test the scalability of the tools in the low-error regime, we also did experiments with the lower physical error rate of $p=0.0001$. 
+%
+The result in Table \ref{tab:ler_comparison_all_packed} indicates that \stim faces significant challenges in this lower error rate regime. Within the time budget of two hours, \stim observes only $19$ logical errors for BBCode[[72,12,6]], and just $2$ for BBCode[[90,8,10]], while failing to observe any logical errors for the remaining larger code instances. 
+
+In contrast, \ourtool successfully produces logical error rate estimates for all four codes. The results demonstrate that \ourtool exhibits superior scalability compared to \stim, particularly as the physical error rate is further reduced. 
+
+
+
+\begin{figure*}[ht!]
+\centering
+\begin{minipage}{0.47\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/error_rate_study_all_ler.pdf}
+\end{minipage}
+\hfill
+\begin{minipage}{0.47\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/error_rate_study_all_bias.pdf}
+\end{minipage}
+\caption{Study of the relative error of \ourtool compared with \stim under different physical error rate ranges from $p=0.01$ to $0.0001$ on Surface code and Toric code. Left figure shows the plot of logical error rate plot of both method, and the right figure shows the relative accuracy of \ourtool compared with \stim. First, we observe that both results match well for higher physical error rate, but the accuracy starts to decrease when for lower physical error rate. Second, the results also suggest that the current hyper parameter setting is acceptable if the goal is to achieve a inaccuracy below $20\%$.}
+\label{fig:errorrate}
+\end{figure*}
+
+
+
+\subsection{RQ2: Agreement Check}
+\label{sec:RQ2}
+
+
+
+To evaluate the accuracy of \ourtool, we compute the relative accuracy of its estimated logical error rates with respect to the baseline results from \stim.
+
+
+
+\paragraph{Relative error compared with \stim.}
+
+
+As shown in Table \ref{tab:ler_comparison_all_packed}, \ourtool demonstrates strong agreement with \stim under our default hyperparameter setting $\Gamma=1$. Indeed, the logical error rate is consistent with \stim in order of magnitude with acceptable accuracy. For BBCode [[72,12,6]] and BBCode [[90,8,10]] at $p=0.0005$, where \stim observes 100 logical errors within time budget, the inaccuracy of \ourtool compared with \stim is below $20\%$.  
+
+For the surface code and the toric code with distance $3$ and $9$, the inaccuracy is below $10\%$. 
+
+\paragraph{Accuracy-cost tradeoff due to sweet spot selection.}
+
+
+We observe a larger inaccuracy of approximately $40\%$ for the Toric and Surface codes at distances $d=5$ and $d=7$. Although this margin of error is generally acceptable for establishing the order of magnitude, it may be insufficient for applications requiring high-precision estimates. In this section, we investigate the source of this discrepancy and propose a systematic method to reduce it within our framework. 
+
+In Section \ref{sec:separating-low-and-high-weights}, we define the sweet spot as:
+\begin{equation*}
+      y''(\wsweet) \approx \Gamma|y'(\wsweet)|
+\end{equation*}
+In our previous evaluation, we used the default setting $\Gamma=1$ for all experiments. If we increase $\Gamma$, we shift the sweet spot toward lower weights.
+Although this requires a significantly higher testing effort, it allows us to extract more information from low-weight subspaces, resulting in logical error rate estimates with higher accuracy. 
+
+
+
+
+As shown in Figure \ref{fig:Tradeoff}, increasing $\Gamma$ consistently increases the accuracy at the expense of higher sampling costs, validating our hypothesis.  We therefore conclude that the low accuracy observed earlier stems from a suboptimal selection of the sweet spot for these two cases. If a more accurate estimate is required and sufficient computational budget is available, one can increase $\Gamma$.
+
+
+
+
+\paragraph{Relative error at different physical error rates.}
+
+
+\begin{figure*}[ht!]
+    \centering
+    \begin{minipage}{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/error_rate_surface_d7_p0.0002_final.pdf}
+        \caption*{(a) Surface code d=7, $p=0.0002$}
+    \end{minipage}\hfill
+    \begin{minipage}{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/error_rate_surface_d7_p0.001_final.pdf}
+        \caption*{(b) Surface code d=7, $p=0.001$}
+    \end{minipage}\hfill
+    \begin{minipage}{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/error_rate_surface_d7_p0.002_final.pdf}
+        \caption*{(c) Surface code d=7, $p=0.002$}
+    \end{minipage}
+    \caption{The result of testing the same Surface code circuit with distance $7$ under three different physical error rate $0.0002,0.001,0.002$. The blue region highlight the critical weights$[np-5\sigma,np+5\sigma]$ that distribute to logical error rate. Although \ourtool tests enough subspaces towards the sweet spot in all three cases, the accuracy for $p=0.0002$ is much lower than for the other two because our definition of sweet spot is far from the actual critical weights. }
+    \label{fig:three-in-a-row}
+\end{figure*}
+
+To validate the robustness of our method under different physical error rates, we extend our evaluation over a physical error rate range of $p=0.0001$ to $p=0.01$.
+
+We evaluated both the surface code and the toric codes at distance $d=5$ and $d=7$ using both tools. As illustrated in Figure \ref{fig:errorrate}, we observe an increase in the discrepancy between \ourtool and \stim as the physical error rate decreases.
+
+
+This phenomenon can be explained by the three scenarios shown in Figure \ref{fig:three-in-a-row}. Specifically, for moderate error rate ($p=0.001$ and $p=0.002$), our sweet spot selection accurately fits the curve and extrapolates to the critical subspaces which contribute to the logical error rate. However, when the physical error is much smaller (such as $p=0.0002$), most errors are concentrated at low weights, where the curve extrapolation is less reliable.
+
+
+
+
+\paragraph{Summary.}
+Our results show that \ourtool produces estimates that are highly consistent with those of \stim. Furthermore, the observed inaccuracy can be explained through a geometric interpretation and can be systematically reduced, given a larger computational budget.  
+
+
+
+\subsection{RQ3: S-curve Comparison}
+\label{sec:DiffScurve}
+
+
+We compare the effectiveness of IBM's S-curve model, our S-curve model, and three variants of our S-curve model to justify the model design in this research. First, we run our algorithm with IBM's model.
+
+
+
+
+
+\begin{figure*}[ht!]
+    \centering
+    \begin{minipage}{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/variant_comp_surface7_p1_4_final.pdf}
+        \caption*{(a) $s=\frac{1}{4}$}
+    \end{minipage}\hfill
+    \begin{minipage}{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/variant_comp_surface7_p1_2_Ours_final.pdf}
+        \caption*{(b)  $s=\frac{1}{2}$}
+    \end{minipage}\hfill
+    \begin{minipage}{0.32\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{figures/variant_comp_surface7_p2_final.pdf}
+        \caption*{(c) $s=2$}
+    \end{minipage}
+    \caption{Illustration of Y-curve fitting on the same Surface code $d=7$ circuit with $p=0.0005$ on different variants of S-curve model. When $s=\frac{1}{2}$, the model extrapolate well for the actual data we observe. }
+    \label{fig:three-in-a-row-variantS}
+\end{figure*}
+
+
+
+
+
+\begin{figure}[ht!]
+    \centering
+    % First figure
+    \includegraphics[width=0.45\textwidth]{figures/compare_2x2_grid.pdf}
+    \caption{Comparison of fitting and extrapolation between \textcolor{blue}{our S-curve model} and \textcolor{red}{IBM's S-curve model}.}
+    \label{fig:compareIBMwithUs}
+\end{figure}
+
+
+
+\begin{table*}[htbp]
+\centering
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{|c|c|cc|cc|cc|cc|cc|}
+\hline
+\textbf{Code}
+& \textbf{d}
+& \multicolumn{2}{c|}{$s=\frac{1}{4}$}
+& \multicolumn{2}{c|}{$s=\frac{1}{3}$}
+& \multicolumn{2}{c|}{$s=\frac{1}{2}$(Our S-curve model)}
+& \multicolumn{2}{c|}{$s=1$}
+& \multicolumn{2}{c|}{$s=2$} \\
+\cline{3-12}
+&
+& \textbf{LER} & \textbf{Rel.~error vs \stim}
+& \textbf{LER} & \textbf{Rel.~error vs \stim}
+& \textbf{LER} & \textbf{Rel.~error vs \stim}
+& \textbf{LER} & \textbf{Rel.~error vs \stim}
+& \textbf{LER} & \textbf{Rel.~error vs \stim} \\
+\hline
+& 3  & $9.96 \times 10^{-4}$ & $72.7\%$ & $9.91 \times 10^{-4}$ & $71.8\%$ & $5.81 \times 10^{-4}$ & $0.7\%$ & $1.00 \times 10^{-3}$ & $74.1\%$ & $1.06 \times 10^{-3}$ & $83.9\%$ \\
+& 5  & $1.28 \times 10^{-4}$ & $99.3\%$ & $1.02 \times 10^{-4}$ & $58.7\%$ & $3.98 \times 10^{-5}$ & $-37.9\%$ & $2.87 \times 10^{-5}$ & $-55.2\%$ & $3.24 \times 10^{-5}$ & $-49.5\%$ \\
+Surface
+& 7  & $2.37 \times 10^{-5}$ & $299.1\%$ & $1.15 \times 10^{-5}$ & $93.6\%$ & $3.70 \times 10^{-6}$ & $-37.8\%$ & $1.37 \times 10^{-6}$ & $-76.9\%$ & $2.23 \times 10^{-5}$ & $274.1\%$ \\
+& 9  & $2.53 \times 10^{-6}$ & $603.9\%$ & $9.32 \times 10^{-7}$ & $159.7\%$ & $3.52 \times 10^{-7}$ & $-1.9\%$ & $6.66 \times 10^{-7}$ & $85.6\%$ & $1.42 \times 10^{-5}$ & $3853.8\%$ \\
+\hline
+& 3  & $6.38 \times 10^{-4}$ & $-9.5\%$ & $7.52 \times 10^{-4}$ & $6.6\%$ & $7.51 \times 10^{-4}$ & $6.5\%$ & $7.40 \times 10^{-4}$ & $5.0\%$ & $7.18 \times 10^{-4}$ & $1.9\%$ \\
+& 5  & $1.86 \times 10^{-4}$ & $123.7\%$ & $1.02 \times 10^{-4}$ & $22.5\%$ & $4.40 \times 10^{-5}$ & $-47.1\%$ & $5.23 \times 10^{-5}$ & $-37.1\%$ & $3.49 \times 10^{-5}$ & $-58.0\%$ \\
+Toric
+& 7  & $2.38 \times 10^{-5}$ & $248.9\%$ & $1.09 \times 10^{-5}$ & $60.2\%$ & $4.43 \times 10^{-6}$ & $-35.0\%$ & $2.29 \times 10^{-6}$ & $-66.4\%$ & $2.51 \times 10^{-5}$ & $267.9\%$ \\
+& 9  & $2.52 \times 10^{-6}$ & $453.1\%$ & $1.39 \times 10^{-6}$ & $205.0\%$ & $4.23 \times 10^{-7}$ & $-7.2\%$ & $8.53 \times 10^{-7}$ & $87.0\%$ & $9.76 \times 10^{-6}$ & $2039.9\%$ \\
+\hline
+\end{tabular}%
+}
+\caption{RQ3 (Different S-curve model selection): For each S-curve variant $f_t^s$ in Eq.~\ref{eq:Variants} with $s\in\{\frac{1}{4},\frac{1}{3},\frac{1}{2},1,2\}$, we report the estimated LER and the accuracy relative to \stim. When $s=\frac{1}{2}$, \stim and \ourtool reach the maximal agreement that we have observed.}
+\label{tab:rq3_scurve_variant_p_ler_bias}
+\end{table*}
+
+\paragraph{Effectiveness of IBM's model.}
+
+The logical error rates predicted by IBM's model are reported in Table~\ref{tab:ler_comparison_scaler_ibm_bias}. Across all configurations, IBM's model is less accurate than our S-curve model. Figure~\ref{fig:compareIBMwithUs} compares the corresponding Y-curve fits, IBM's model is more conservative when extrapolating from low-weight data, which leads to large overestimates of the logical error rate. 
+
+
+The low accuracy comes from how the two models handle fault-tolerance information.
+In IBM's model, the fault-tolerant threshold $t=\frac{d-1}{2}$ is not encoded explicitly,
+so the extrapolation toward the fault-tolerant subspaces is intentionally conservative.
+In contrast, our S-curve model hard-codes $t=\frac{d-1}{2}$ and constrains the fitted Y-curve
+to diverge as $w \to t^{+}$.
+These results suggest that explicitly modeling the fault-tolerant threshold substantially increases the accuracy.
+
+
+\paragraph{Effectiveness of our model.}
+
+Here is a generalization of our S-curve model that takes an additional parameter $s$, which is a positive real number:
+
+\begin{equation}
+\label{eq:Variants}
+f_t^s[\mu,\alpha,\beta](w)=
+\begin{cases}
+\displaystyle
+\frac{1}{2}\cdot\frac{1}{1+\exp\!\left(-\frac{w-\mu}{\alpha}+\frac{\beta}{(w-t)^s}\right)}
+\\[-0.2ex]
+\qquad \text{when } t<w,
+\\[0.6ex]
+0 \qquad \text{when } w\le t.
+\end{cases}
+\end{equation}
+
+When $s=\frac{1}{2}$, this is the same S-curve as defined in Definition~\ref{def:our-s-curve-model}. We will test $s=\frac{1}{4},\frac{1}{3},1,2$.
+
+
+Table~\ref{tab:rq3_scurve_variant_p_ler_bias} reports the logical error rate estimated by \ourtool under different S-curve variants, along with the relative inaccuracy with respect to \stim. Among the tested setting, $s=\frac{1}{2}$ yields the highest accuracy.
+
+Figure~\ref{fig:compareIBMwithUs} helps to explain this trend. When $s$ decreases to $\frac{1}{4}$, the corresponding Y-curve increases slowly as it approaches the fault-tolerant region, causing \ourtool to overestimate the LER. In contrast, when $s=2$, the Y-curve rises too sharply, making \ourtool underestimate the LER. 
+
+
+
+\begin{table*}[htbp]
+\centering
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+\textbf{Code}
+& \textbf{d}
+& \textbf{\ourtool LER (IBM Model)}
+& \textbf{Rel.~error vs \stim}
+& \textbf{Rel.~error factor 
+% $\bigl|\frac{b_{\mathrm{IBM}}}{b_{\mathrm{Our}}}\bigr|$ 
+($\times$)} \\
+\hline
+& 3  & $1.06 \times 10^{-3}$ & $83.7\%$  & $119.6\times$ \\
+& 5  & $9.28 \times 10^{-5}$ & $44.8\%$  & $1.18\times$  \\
+Surface
+& 7  & $9.56 \times 10^{-6}$ & $60.7\%$  & $1.61\times$  \\
+& 9  & $7.50 \times 10^{-7}$ & $109.0\%$ & $54.5\times$  \\
+\hline
+& 3  & $5.33 \times 10^{-4}$ & $-24.4\%$ & $3.75\times$  \\
+& 5  & $9.51 \times 10^{-5}$ & $14.3\%$  & $0.30\times$  \\
+Toric
+& 7  & $1.16 \times 10^{-5}$ & $70.0\%$  & $2.00\times$  \\
+& 9  & $6.76 \times 10^{-7}$ & $48.1\%$  & $6.68\times$  \\
+\hline
+\end{tabular}
+}
+\caption{Comparison of LER estimation of Surface and Toric codes using \ourtool with the IBM S-curve model at $p=0.0005$.
+The inaccuracy factor is computed as $\bigl|\text{Rel.~error}_{\mathrm{IBM}\ \mathrm{vs}\ \stim}\bigr| / \bigl|\text{Rel.~error}_{\mathrm{Our\ model}\ \mathrm{vs}\ \stim}\bigr|$, where $\text{Rel.~error}_{\mathrm{Our\ model}\ \mathrm{vs}\ \stim}$ is taken from Table~\ref{tab:ler_comparison_all_packed}.}
+\label{tab:ler_comparison_scaler_ibm_bias}
+\end{table*}
+
+
+In conclusion, our Y-curve fitting framework is compatible with a broad family of S-curve models. Among the variants we evaluated, our chosen S-curve achieves the highest accuracy.
+% Despite the observation, we don't argue that our S-curve model is the best for arbitrary quantum error correction circuit, model and decoding algorithm. That said, the best S-curve choice and depend on the code family, decoding algorithm, and noise model; Therefore, our S-curve may not be optimal in all settings.
+
+
+\section{Threats to Validity}
+\label{sec:threats-to-validity}
+
+\paragraph{Do All QEC-Test data Have S-Curves?}
+Beverland et al.~\cite{beverland2025failfasttechniquesprobe} proved the S-curve behavior based on a specific set of assumptions. However, there is currently still no rigorous mathematical proof from first principles that all QEC-test data have S-curves. For future QEC circuits, new and better models may be needed in different noise models, decoder algorithms, and compilation schemes.
+
+% \paragraph{Do We Know the Code Distance in Advance?}
+
+% \textcolor{red}{(Jens: this text can be removed because we show experiments with the IBM S-curve model.)}
+% Our method is only valid when we know the code distance in advance.  This is a sensible assumption because QEC circuits are designed to have a specific distance.  However, if we must test a circuit without knowledge of the distance, we can treat the distance as a parameter to be learned. 
+
+
+\paragraph{Elusive Ground Truth.}
+
+We use \stim output as ground truth, which works up to distance 10, above which \stim doesn't scale with a two-hour time budget.
+For larger distances, the ground truth is elusive, and we gain confidence in the \ourtool output by repeating each experiment and calculating the confidence interval.  % Future work can study how to gain additional confidence in the results of \ourtool for large distances and low physical error rates. 
+
+% \paragraph{The Sweet Spot.}
+% \textcolor{red}{(If we go with $\Gamma$ in Section 4, then this point can be removed.)}
+% In our experiments, we observe that the bias of our method increase when we keep decrease the physical error rate $p$. We have a good explanation of why a sub-optimal sweet spot can cause bias. However, it remains open question to determine the best sweet spot under the stratified sampling framework. 
+
+
+
+
+\section{Related Work}
+\label{sec:related-work}
+
+\paragraph{Stim: the State-of-the-Art Tool.}
+
+\stim~\cite{gidney2021stim} is a state-of-the-art and widely used tool to simulate QEC based on randomized fault injection. It is highly optimized at the software and system levels, enabling fast circuit simulation. However, \stim scales poorly to large distances. In this paper, we complement \stim by introducing a different approach that scales to large code distances, with a modest time budget.
+
+\paragraph{Rare-Event Testing of QEC.}
+
+Beverland et al.~\cite{beverland2025failfasttechniquesprobe} proposed three methods to test error correction, namely 1) fitting to a failure-spectrum ansatz, 2) a splitting method with metropolis sampling, and 3) multi-seeded splitting. 
+%
+One of their failure-spectrum ansatzes is an S-curve model that appeared earlier in our Definition~\ref{def:ibms-s-curve-model}. 
+%here we use three parameters to match the number of parameters used by our model. 
+% In their paper, the probability approach is $\frac{1}{2^k}$, where $k$ is the number of logical qubits. In our paper, we only consider $k=1$, without loss of generality.
+
+Our work goes further by providing an end-to-end algorithm for subspace selection and curve fitting under a fixed time budget.
+We also give a better S-curve model, an open-source tool, and an experimental comparison with both their failure-spectrum ansatz and with \stim.
+
+Carolyn et al.~\cite{mayer2025rareeventsimulationquantum} identify the same challenge and propose addressing the limitations of standard Monte Carlo methods using subset sampling and splitting techniques, similar to the splitting method of Beverland et al.~\cite{beverland2025failfasttechniquesprobe}.
+
+
+
+\paragraph{Testing heterogeneous QEC architectures.}
+A growing line of work explores \emph{heterogeneous} fault-tolerant architectures that combine multiple code families.
+For example, Stein et al.~\cite{Heteral} evaluate a heterogeneous architecture that couples surface-code patches with a QLDPC (``gross'') code.
+Rather than performing an end-to-end fault-injection simulation of the full compiled workload, they use an \emph{instruction-level} error model:
+they estimate circuit fidelity by \emph{summing} per-operation logical error contributions. % obtained via a two-step protocol that assigns a logical error rate to each logical operator and then substitutes the circuit with these local rates. 
+%
+This compositional estimator necessarily relies on strong assumptions (e.g., independence/locality of logical faults and simplified models for high-weight non-Clifford operators), and it does not capture correlated failure mechanisms arising from code switching, data movement, and scheduling in heterogeneous systems.
+At the same time, fully detailed end-to-end simulations are often computationally prohibitive for such architectures due to the complexity of compilation/transpilation and cross-code dynamics.  We leave to future work to apply our approach to heterogeneous QEC architectures.
+
+\paragraph{Formal Methods.}
+Wang et al.~\cite{SymbolicQEC} developed a symbolic execution approach to testing QEC circuits, followed by a formal verification method using Coq to test circuit fault tolerance~\cite{huang2025efficient}. However, in contrast to our paper, these approaches have so far been unable to estimate the logical error rate.
+
+
+
+\paragraph{Fault Injection in Classical Software Testing.}
+Fault injection is widely used in classical software testing.  For example, Feng et al.~\cite{FuzzFault} proposed a coverage-guided fault injection method to evaluate fault recovery in distributed systems. Gao et al.~\cite{CloudInject} developed an efficient fault injection approach for cloud systems, prioritizing mutation combinations based on runtime feedback. Leveugle et al.~\cite{leveugle2009statistical} provided a method to quantify error and statistical confidence in randomized fault injection. Khanfir~\cite{BugReportsGLM} explored generative models and bug reports for fault injection.  In the spirit of those papers and many more for classical computing, \stim is the best-known tool for fault-injection in quantum computing.
+
+\section{Future Work}
+\label{sec:future-work}
+
+% \paragraph{The Error Model as a Parameter.}
+% \label{sec:future-work-other-error-models}
+Our approach uses the error model SID, which is a variant of SD6 \cite{Gidney2021faulttolerant,geher2024error} 
+% (Standard Depolarizing 6-Step Cycle) 
+but different from SI1000 \cite{Gidney2021faulttolerant}. 
+% (Superconducting-Inspired 1000 ns Cycle).  
+We leave to future work to enable our approach to take an error model as a parameter.
+
+% \paragraph{Autotuning of $\Gamma$.}  
+% \label{sec:autotuning-of-gamma}
+Our approach uses a hyperparameter $\Gamma$, which we use in the definition of the sweet spot.  We leave to future work to autotune the value of $\Gamma$, which may require a larger time budget than the two hours we use in this paper.
+
+% \begin{figure*}[ht!]
+%        \includegraphics[width=\linewidth]{figures/noise_model_comparison_all.pdf}
+%    \caption{For Surface/Toric code distance $3,5,7$, we test the logical error rate of three different uniform error model SID (used in this paper), SD6 and SI1000 with Stim under different physical error rate $p$. The results consistently show that SID>SI1000>SD6(Comparing logical error rate under same $p$). Our error model SID gives a rather conservative estimation of logical error rate compared with SD6 and SI1000 error models.}
+%    \label{fig:NoiseModel}
+% \end{figure*}
+
+
+% \begin{figure}[h!]
+%    \centering
+%    % First figure
+%    \includegraphics[width=0.48\textwidth]{figures/normalized_comparison_all.pdf}
+%    \caption{Illustration of data in \ref{fig:NoiseModel} normalized by the logical error rate estimated under SID error model. }
+%    \label{fig:Normalized}
+% \end{figure}
+
+
+
+
+% We discuss the power and limitation of our method and framework to other widely used uniform error model such as SD6 \cite{Gidney2021faulttolerant} and SI1000 \cite{Gidney2021faulttolerant}. We refer to our model as SID (Single qubit independent depolarization noise) model.
+
+% \paragraph{SID Model.}
+% The SID (Single Qubit Independent Depolarization) model applies X, Y, or Z Pauli errors to single qubits at any circuit location with equal probability \(\frac{p}{3}\).
+
+% \paragraph{SD6 Model.}
+% The SD6 (Standard Depolarizing 6-Step Cycle) model includes single-qubit depolarization for single-qubit gates, X flips for reset and measurement, and uniform two-qubit depolarization for two-qubit gates (15 non-identity Pauli terms at \(\frac{p}{15}\) each). It assumes a 6-step syndrome extraction cycle using ancilla qubits.
+
+
+% \paragraph{SI1000 Model.}
+% The SI1000 (Superconducting-Inspired 1000 ns Cycle) model mimics superconducting qubits with scaled error rates: two-qubit gates at \(p\), measurements at \(5p\), single-qubit gates and idles at \(\frac{p}{10}\), initialization at \(2p\), and resonator idling at \(2p\). It uses a ~7-step cycle totaling ~\mbox{1,000} ns.
+
+
+
+% SID Model is close to SD6 Model. The difference is that in SID Model, there is no correlated two qubit channel, and we inject Depolarization noise channel to Reset and Measurement. We choose SID model for three reasons:
+% \begin{enumerate}
+%     \item The SID error model still reflect circuit level-behavior such as Hook-error, reset error and measurement error.
+%    \item In SID error model, all error configuration with equal Pauli weight appears with same probability. So Equation~\ref{eq:FinalProof} is correct and accurate. Under SI1000 model with different error probability $5p,\frac{p}{10}$, equation \ref{eq:FinalProof} is not correct anymore and other mathematical formulation is required. 
+%    \item In SID error model, we are confident that when the number of injected error is below the code distance, there is no logical error. Thus, we don't need to exhaustively determine the circuit-level code distance. 
+%\end{enumerate}
+
+
+
+% To see whether the logical error rate under SID model is related with the logical error rate under SD6 and SI1000 model, we use STIM to test the logical error rate for three code distance $d=3,5,7$ under three different model. As shown in Figure \ref{fig:NoiseModel}, we observe that the SID model produces larger logical error rate compared with SD6 model and SI1000 model under the same physical error rate $p$. Moreover, we normalize the data of SD6 and SI1000 error model by the data of SID model. As shown in Figure \ref{fig:Normalized}, we conclude that:
+
+% \begin{enumerate}
+%    \item All three error model produce the same logical error rate at high physical error rate.
+%    \item For SD6 model, SD6/SID tends to be a constant for a fixed circuit at small physical error rate($\frac{1}{2}$ when $d=3$,$\frac{1}{3}$ when $d=5$,$\frac{1}{5}$ when $d=7$).  
+%    \item For SI1000 model, SI1000/SID tends to be bounded by a constant ($\frac{1}{1.3}$ when $d=3$,$\frac{1}{2}$ when $d=5$,$\frac{1}{3}$ when $d=7$).  
+%\end{enumerate}
+
+
+%The result suggest that it is possible to connect the logical error rate estimated under different error model. We remain it an open problem on how to test logical error rate of SI1000 model and SD6 given the result of a eaiser to test SID error model. 
+
+%we should further explore the relationship between different error models at scale, and try to test the circuit with the simplest error model in the future work.
+
+
+% \subsection{Automatic bias reduction and verification pipeline}
+% \label{sec:future-work-bias-reduction}
+
+% In \S \ref{sec:RQ2}, we explained that the bias is caused by suboptimal selection of hyper parameter $\Gamma$.  Here we propose a practical approach to verify the quality of the Y-curve fitting is as follows.
+
+%\begin{enumerate}
+%    \item Initialize the algorithm with the default hyperparameter setting ($\Gamma=1$) and execute \ourtool algorithm within the allocated time budget.
+%    \item Plot the Y-curve, similar to the visualization in Figure \ref{fig:three-in-a-row}.
+%    \item Compare the identified sweet spot weight $\wsweet$ with the boundary of the critical subspaces ($[np-5\sigma,np+5\sigma]$).
+%    \item If $\wsweet$ falls within this interval or is close to the upper boundary $np + 5 \sigma$, ad \ourtool successfully test subspaces near $\wsweet$, the estimate produced by \ourtool is considered reliable.
+%   \item If $\wsweet$ is significantly distant from the upper boundary $np + 5 \sigma$, which might happen if the physical error rate is extremely small, the logical error rate estimated by the fitted parameters might exhibit significant bias. 
+%    \item Increase $\Gamma$ and re-run the same test again with more budget if the fitted Y-curve is not reliable enough to estimate the logical error rate.
+%\end{enumerate}
+
+% We leave the development of an automated quantitative metric for this verification to future work. 
+
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+We have introduced \ourtool, a novel approach and tool to efficiently estimate the logical error rate of QEC circuits. 
+% To our knowledge, this is the first work to apply software testing methodologies to efficiently evaluate QEC circuits.
+Our experiments reveal a consistent S-curve behavior across all benchmark circuits, which we model with a simple, understandable framework. Our S-curve model captures both the circuit's fault tolerance and its performance degradation as the number of errors increase. Crucially, the model's continuity reduces the testing effort required to fit and learn its parameters. \ourtool takes advantage of this insight by integrating model fitting with stratified fault injection, achieving better scalability than \stim.
+
+\paragraph{Acknowledgments.}
+
+We thank Quan Do and Keli Huang for helpful comments on a draft of the article. We are supported by the NSF QLCI program through grant number OMA-2016245 and also by NSF grant number 2422170.
+
+
+\bibliographystyle{quantum}
+\bibliography{refs}   % assumes refs.bib
+
+
+
+\onecolumn
+\appendix
+
+
+\end{document}

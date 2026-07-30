@@ -1,0 +1,379 @@
+%!TEX root = main.tex
+
+\section{Bounds on constant-resolution Trotter formulas}
+
+In this section, we obtain the following bound on constant resolution Trotter formulas:
+
+\begin{restatable}[Constant-time Trotterization bound]{lemma}{bch} \label{lem:main}
+Let $H = \sum_{a = 1}^\terms \lambda_a E_a$ and $H_0 = \sum_{a = 1}^\terms \lambda_a^{(0)} E_a$ be $\locality$-local Hamiltonians.  Assume that $\lonorm{H}, \lonorm{H_0} \leq \degree$ and $\ltnorm{H - H_0} \leq \eta$.  Let $P \in \locals_K$.  Let $t$ be a parameter such that $t < 1/(\degree(K + \locality)^{C})$ for some sufficiently large constant $C$.  Then for any $s \in \N$ with $s\abs{t} \leq 1/\eta$, we have
+\begin{align*}
+    (e^{-\ii H_0t} e^{\ii Ht})^s P (e^{-\ii Ht}e^{\ii H_0t})^s &= P + \ii st[H - H_0, P] + E,
+    \\
+    &\qquad \text{with }\fnorm{E} \leq (\eta s t^2 \degree  + \eta^2 s^2 t^2) (K + \locality)^{C\locality}\norm{P}_F
+\end{align*}
+\end{restatable}
+
+\begin{remark}[Dependence on locality] \label{rem:locality}
+We did not optimize the dependence on $\locality$ and instead tried to prove a statement that holds with the weakest possible assumptions on $H,H_0$.  In particular, \cref{lem:main} only assumes that $\ltnorm{H - H_0} \leq \eta $ but if we instead assume that $\lonorm{H - H_0} \leq \eta $ then we can improve the dependence to $\exp(\locality)$.
+This is because we can just apply \cref{lem:local-norm-bound1} instead of \cref{lem:local-norm-bound} (which is the only source of the $\locality^\locality$ term).
+\end{remark}
+
+\subsection{Bounds on nested commutators}
+
+To prove this bound, we expand the expression for real-time evolution into nested commutators.
+We use the following consequence of the Baker--Campbell--Hausdorff formula.
+\begin{fact}[Hadamard formula] \label{fact:hadamard}
+    For $\dims \times \dims$ matrices $X$ and $Y$,
+    \begin{align*}
+        e^{\ii X} Y e^{-\ii X} = \sum_{k = 0}^\infty \frac{1}{k!}[\ii X, Y]_k
+    \end{align*}
+\end{fact}
+
+To bound the error in truncating Hadamard formula, one only needs to control the second-order nested commutator.
+\begin{lemma}\label{lem:first-order-approx}
+For any $H,X$,
+\[
+    \fnorm{e^{\ii Ht} X e^{-\ii Ht} - (X + [\ii Ht,X]) } \leq \frac{t^2}{2} \fnorm{[H,X]_2} \,. 
+\]
+\end{lemma}
+\begin{proof}
+By the Hadamard formula, $\partial_t e^{\ii Ht}Xe^{-\ii Ht} = e^{\ii Ht}[\ii H, X]e^{-\ii Ht}$.
+Using this and the fundamental theorem of calculus,
+\begin{align*}
+    e^{\ii Ht}Xe^{-\ii Ht} - X
+    &= \int_0^1 \partial_s(e^{\ii Hst}X e^{-\ii Hst}) \diff s \\
+    &= \int_0^1 e^{\ii Hst}[\ii Ht, X]e^{-\ii Hst} \diff s \\
+    e^{\ii Ht}Xe^{-\ii Ht} - X - [\ii Ht, X]
+    &= \int_0^1 \int_0^1 \partial_r (e^{\ii Hrst}[\ii Ht, X]e^{-\ii Hrst}) \diff r \diff s \\
+    &= \int_0^1 \int_0^1 e^{\ii Hrst}[\ii Hst, [\ii Ht, X]]e^{-\ii Hrst} \diff r \diff s
+\end{align*}
+So, taking the norm,
+\begin{align*}
+    \fnorm{e^{\ii Ht}Xe^{-\ii Ht} - X - [\ii Ht, X]}
+    &\leq \int_0^1 \int_0^1 \fnorm{e^{\ii Hrst}[\ii Hst, [\ii Ht, X]]e^{-\ii Hrst}} \diff r \diff s \\
+    &= \int_0^1 \int_0^1 s\fnorm{[Ht, [Ht, X]]} \diff r \diff s \\
+    &= \tfrac{t^2}{2}\fnorm{[H, [H, X]]}. \qedhere
+\end{align*}
+\end{proof}
+
+The previous lemma shows that for evolution with respect to a single Hamiltonian, we need no control over higher-order commutators, but this does not suffice for our analysis of \emph{alternating} time evolutions.
+The commutators appearing in our error term are of the form
+\[
+    [H_\ell, [H_{\ell-1} , [ \dots [H_1, P] \dots ]]],
+\]
+where $H_1, \dots , H_\ell$ are local operators and $P$ has small support.
+We give two lemmas showing that we can bound the local norm of $[H, G]$ in terms of the local norms of $H$ and $G$; chaining these lemmas, we get a bound on the nested commutator.
+
+In \cref{lem:local-norm-bound}, we give a bound in terms of $\ltnorm{H}$, and in \cref{lem:local-norm-bound1}, we give one in terms of $\lonorm{H}$.
+Though the former bound is too weak to prove an ``local 2-norm'' cluster expansion bound, we only use it once per nested commutator, so we only incur its associated large overhead once.
+
+To prove these bounds, we consider writing the commutator of $H = \sum_a \lambda_a E_a$ and $G = \sum_b \kappa_b F_b$ in the Pauli basis, $[H, G] = \sum_c \xi_c X_c$, in which case bounding the norms amounts to controlling $\abs{\xi_c}^2$.
+We introduce some notation for this.
+
+\begin{definition} \label{def:cinv}
+    For an $X \in \locals$, denote the set of pairs of local Paulis whose commutator is $X$ (up to a phase) as
+    \begin{align*}
+        \cinv(X) = \braces[\Big]{(P, Q) \in \locals^2 \,\Big|\, [P, Q] \in \{\pm 2\ii X\}}.
+    \end{align*}
+\end{definition}
+
+With this, we can write
+\begin{align} 
+    \xi_c &= \sum_{(E_a, F_b) \in \cinv(X_c)} 2\ii \sigma_{a,b} \lambda_a \kappa_b \qquad \text{for some } \sigma_{a,b} \in \{\pm 1\}, \nonumber \\
+    \abs{\xi_c} &\leq \sum_{(E_a, F_b) \in \cinv(X_c)} 2 \abs{\lambda_a \kappa_b}. \label{eq:xi-def}
+\end{align}
+We could give a uniform bound for every $\abs{\xi_c}^2$ in terms of the local norms of $H$ and $G$, but when summing up over $X_c$'s this approach picks up undesirable factors in the system size $\qubits$.
+Instead, we will bound the full sum
+\begin{align} \label{eq:xi-bound}
+    \sum_c \abs{\xi_c}^2 \leq \sum_c \sum_{\substack{(E_a, F_b) \in \cinv(X_c) \\ (E_{a'}, F_{b'}) \in \cinv(X_c)}} 4\abs{\lambda_a \kappa_b \lambda_{a'} \kappa_{b'}},
+\end{align}
+and directly treat the quadratic terms in the sum.
+
+\begin{lemma} \label{lem:pauli-patterns}
+    Let $\mathcal{S}_X = \cinv(X) \cap (\locals_\locality \times \locals_{\locality'})$ be the set of ways to get $X$ from a commutator of a $\locality$- and $\locality'$-local Pauli.
+    For some $(P, Q) \in \mathcal{S}_X$, we say its \emph{pattern} is given by the pair of sets $(\supp(P) \cap \supp(X), \supp(Q) \cap \supp(X))$.
+    We can partition $\mathcal{S}_X$ into subsets based on pattern:
+    \begin{align*}
+        \mathcal{S}_X[S,T] = \braces[\Big]{(P, Q) \in \mathcal{S}_X \,\Big|\, \text{the pattern of } (P, Q) \text{ is } (S, T)}.
+    \end{align*}
+    Then, we can conclude the following:
+    \begin{enumerate}[label=(\alph*)]
+        \item For every $X \in \locals$, there are at most $(2(\locality+\locality'))^\locality$ distinct patterns;
+        \item For every $(P, Q) \in \locals_\locality \times \locals_{\locality'}$, there are at most $(4(\locality+\locality'))^\locality$ distinct patterns $\mathcal{S}_Y[S,T]$ (across all $Y \in \locals$) that contain both a pair with $P$, $(P, R)$, and a pair with $Q$, $(R', Q)$.
+        If $\supp(P)$ and $\supp(Q)$ do not intersect, there are zero such patterns.
+    \end{enumerate}
+\end{lemma}
+\begin{proof}
+First, notice that for $\mathcal{S}_X$ to be non-empty, $\abs{\supp(X)} \leq \locality + \locality'$.
+So, a pattern $(S, T)$ is two subsets of $\supp(X)$, which has size at most $\locality + \locality'$.
+Further, patterns satisfy that $\supp(X) \subseteq S \cup T$, since $\supp([P, Q]) \subseteq \supp(P) \cup \supp(Q)$.
+Therefore, $\supp(X) = S \cup T$.
+
+It follows that the number of distinct patterns is at most $(2(\locality + \locality'))^{\locality}$: counting the number of patterns $(S, T)$ amounts to counting $(S, S \cap T)$, using that $T = (\supp(X) \setminus S) \cup (S \cap T)$; since $\abs{\supp(S)} \leq \locality$, there are at most $(\locality + \locality')^\locality$ possibilities for $S$ and at most $2^{\abs{S}} \leq 2^\locality$ possibilities for $S \cap T$.
+
+For part (b), fix a $(P, Q) \in \locals_\locality \times \locals_{\locality'}$ and consider a $\mathcal{S}_Y[S,T]$ which contains both some $(P, R)$ and some $(R', Q)$.
+Then $\supp(Y) = S \cup T \subset \supp(P) \cup \supp(Q)$.
+Further, since $[R', Q]$ is $Y$ up to scaling for some $R' \in \locals_{\locality}$, $Q$ and $Y$ only differ in at most $\locality$ qubits.
+Together, this shows that all such $\mathcal{S}_Y[S,T]$ can be attained by starting from $Q$ and changing at most $\locality$ qubits in $\supp(P) \cup \supp(Q)$.
+This gives a choice of $Y$, which then specifies the pattern $(S, T)$ as well.
+So, there are at most $(\locality + \locality')^\locality 4^\locality$ possibilities.
+\end{proof}
+
+\begin{lemma}\label{lem:local-norm-bound}
+Let $H= \sum_{a = 1}^\terms \lambda_a E_a$ and $G = \sum_{b = 1}^{\terms'} \kappa_b F_b $ be $\locality$- and $\locality'$-local Hamiltonians, respectively.
+Then
+\[
+\begin{split}
+\fnorm{[H,G]} &\lesssim (4(\locality' + \locality))^{3\locality} \ltnorm{H}\fnorm{G}  \\
+\ltnorm{[H,G]} &\lesssim (4(\locality' + \locality))^{3\locality} \ltnorm{H}\ltnorm{G}
+\end{split}
+\]    
+\end{lemma}
+\begin{proof}
+We first write $[H, G]$ in the Pauli basis, $[H, G] = \sum_c \xi_c X_c$, where every $X_c$ has support size at most $\locality + \locality'$.
+Then, as in \eqref{eq:xi-def},
+\begin{align*}
+    \abs{\xi_c} &\leq \sum_{(E_a, F_b) \in \cinv(X_c)} 2 \abs{\lambda_a \kappa_b},
+\end{align*}
+where $\cinv(X_c)$ is the set of Paulis whose commutator evaluate to $X_c$, up to a non-zero scalar (\cref{def:cinv}).
+Since $E_a$ and $F_b$ are local, we can restrict our sum to only $\mathcal{S}_{X_c} = \cinv(X_c) \cap (\locals_\locality \times \locals_{\locality'})$, and then split up the sum in terms of its associated pattern $(S, T)$, as described in \cref{lem:pauli-patterns}.
+\begin{align}
+    \abs{\xi_c} &\leq \sum_{\text{patterns }(S,T)}\sum_{(E_a, F_b) \in \mathcal{S}_{X_c}[S,T]} 2 \abs{\lambda_a \kappa_b} \nonumber
+    \intertext{Now, we use part (a) of \cref{lem:pauli-patterns} to bound this.}
+    \abs{\xi_c}^2 &\leq (\# \text{ of patterns})\sum_{\text{patterns }(S,T)}\parens[\Bigg]{\sum_{(E_a, F_b) \in \mathcal{S}_{X_c}[S,T]} 2 \abs{\lambda_a \kappa_b}}^2 \nonumber\\
+    &\leq (2(\locality + \locality'))^\locality \sum_{\text{patterns }(S,T)}\parens[\Bigg]{\sum_{(E_a, F_b) \in \mathcal{S}_{X_c}[S,T]} 2 \abs{\lambda_a \kappa_b}}^2 \nonumber\\
+    &\leq (2(\locality + \locality'))^\locality \sum_{\text{patterns }(S,T)}\sum_{\substack{(E_a, F_b) \in \mathcal{S}_{X_c}[S,T] \\ (E_{a'}, F_{b'}) \in \mathcal{S}_{X_c}[S,T]}} 2(\abs{\lambda_a \kappa_{b'}}^2 + \abs{\lambda_{a'}\kappa_b}^2) \label{eq:xi-f-reuse}
+\end{align}
+Then, we sum over $X_c$'s and use part (b) of \cref{lem:pauli-patterns} to conclude that, over all $X_c$'s, a $\abs{\lambda_a \kappa_{b'}}^2$ term appears at most $(4(\locality + \locality'))^\locality$ times.
+\begin{align*}
+    \fnorm{[H, G]}^2
+    &= \sum_c \abs{\xi_c}^2 \\
+    &\leq (2(\locality + \locality'))^\locality \sum_c\sum_{\text{patterns }(S,T)}\sum_{\substack{(E_a, F_b) \in \mathcal{S}_{X_c}[S,T] \\ (E_{a'}, F_{b'}) \in \mathcal{S}_{X_c}[S,T]}} 2(\abs{\lambda_a \kappa_{b'}}^2 + \abs{\lambda_{a'}\kappa_b}^2) \\
+    &\lesssim (4(\locality + \locality'))^{2\locality} \sum_{\substack{a,b \\ \supp(E_a) \cap \supp(F_b) \neq \varnothing}} \abs{\lambda_a \kappa_{b'}}^2.
+\end{align*}
+Finally, using the definition of the local norm,
+\[
+    \sum_{\substack{a,b \\ \supp(E_a) \cap \supp(F_b) \neq \emptyset} } \abs{\lambda_a c_b}^2 \leq  \locality' \ltnorm{H}^2 \norm{G}_F^2,
+\]
+and combining this with the above completes the proof of the first statement.
+
+We can deduce the second statement from the first statement.  For a fixed site $i$, note that all terms of $[H,G]$ that intersect $i$ must be of the form $[E_a, F_b]$ where $i \in \supp(E_a)$ or $i \in \supp(F_b)$.  Now we can consider these two types of terms separately and apply the first statement in the lemma, which we already we proved, to bound each of them.
+\end{proof}
+
+For the $\lonorm{\cdot}$ bound, we split up the sum in a different way.
+\begin{lemma} \label{lem:pauli-types}
+    Let $\mathcal{S}_X = \cinv(X) \cap (\locals_\locality \times \locals_{\locality'})$ be the set of ways to get $X$ from a commutator of a $\locality$- and $\locality'$-local Pauli.
+    For some $(P, Q) \in \mathcal{S}_X$, we say its \emph{type} is given by the pair $(\abs{\supp(P)}, \abs{\supp(P) \cap \supp(Q)})$.
+    We can partition $\mathcal{S}_X$ into subsets based on type:
+    \begin{align*}
+        \mathcal{S}_X[j,k] = \braces[\Big]{(P, Q) \in \mathcal{S}_X \,\Big|\, \text{the type of } (P, Q) \text{ is } (j, k)}.
+    \end{align*}
+    Then, we can conclude the following:
+    \begin{enumerate}[label=(\alph*)]
+        \item For every $X \in \locals$, there are at most $\locality^2$ distinct types;
+        \item If $(P, Q), (P', Q') \in \mathcal{S}_X[j,k]$, then $\supp(P) \cap \supp(Q') \neq \varnothing$.
+    \end{enumerate}
+\end{lemma}
+\begin{proof}
+Part (a) follows because $\abs{\supp(P)} \leq \locality$ and $\supp(P) \cap \supp(Q)$ must be non-empty.
+
+For part (b), consider $(P, Q), (P', Q') \in \mathcal{S}_X[j,k]$.
+Because $[P, Q]$ is a non-zero scalar multiple of $X$, both $\supp(P) \setminus \supp(Q)$ and some element of $\supp(P) \cap \supp(Q)$ are in $\supp(X)$.
+Further, $\supp(X) \subseteq \supp(P') \cup \supp(Q')$, so at least $\abs{\supp(P) \setminus \supp(Q)} + 1$ elements from $\supp(P)$ are in $\supp(P') \cup \supp(Q')$.
+Because $(P', Q')$ has the same type as $(P, Q)$, $\abs{\supp(P') \setminus \supp(Q')} = \abs{\supp(P) \setminus \supp(Q)}$, so at least one of the $\supp(P)$ elements is not in $\supp(P') \setminus \supp(Q')$; therefore, it must be in $\supp(Q')$.
+\end{proof}
+
+\begin{lemma}\label{lem:local-norm-bound1}
+Let $H= \sum_{a = 1}^\terms \lambda_a E_a$ and $G = \sum_{b = 1}^{\terms'} \kappa_b F_b $ be $\locality$- and $\locality'$-local Hamiltonians, respectively.
+Then
+\[
+\begin{split}
+\ltnorm{[H,G]} &\lesssim \locality' \locality \lonorm{H} \ltnorm{G} \\
+\fnorm{[H,G]} & \lesssim \locality' \locality \lonorm{H} \fnorm{G}
+\end{split}
+\]
+\end{lemma}
+\begin{proof}
+We will prove the first inequality.  The proof of the second is essentially the same. 
+We first write $[H, G]$ in the Pauli basis, $[H, G] = \sum_c \xi_c X_c$, where every $X_c$ has support size at most $\locality + \locality'$.
+Then, as in \eqref{eq:xi-def},
+\begin{align*}
+    \abs{\xi_c} &\leq \sum_{(E_a, F_b) \in \cinv(X_c)} 2 \abs{\lambda_a \kappa_b},
+\end{align*}
+where $\cinv(X_c)$ is the set of Paulis whose commutator evaluate to $X_c$, up to a non-zero scalar (\cref{def:cinv}).
+
+To bound the local norm, fix a site $i \in [\qubits]$, and consider those $X_c$ which intersect $i$.
+If $i \in \supp(X_c)$, then when $[E_a, F_b]$ is $X_c$ up to a non-zero scalar, either $i \in \supp(E_a)$ or $i \in \supp(F_b)$.
+So, we can split up
+\begin{align*}
+    \sum_{\substack{c \\ i \in \supp(X_c)}} \abs{\xi_c}^2
+    \lesssim \sum_{\substack{c \\ i \in \supp(X_c)}} \parens[\Big]{\sum_{\substack{(E_a, F_b) \in \cinv(X_c) \\ i \in \supp(E_a)}} \abs{\lambda_a \kappa_b}}^2 + \sum_{\substack{c \\ i \in \supp(X_c)}}\parens[\Big]{\sum_{\substack{(E_a, F_b) \in \cinv(X_c) \\ i \in \supp(F_b)}} \abs{\lambda_a \kappa_b}}^2.
+\end{align*}
+We can bound the first term in a straightforward manner:
+\begin{align}\label{eq:type1-terms}
+    \sum_{\substack{c \\ i \in \supp(X_c)}} \parens[\Big]{\sum_{\substack{(E_a, F_b) \in \cinv(X_c) \\ i \in \supp(E_a)}} \abs{\lambda_a\kappa_b}}^2
+    &\leq \parens[\Bigg]{ \sum_{\substack{a \\ i \in \supp(E_a)}} \abs{\lambda_a} \parens[\Bigg]{\sum_{\substack{b \\ \supp(F_b) \cap \supp(E_a) \neq \emptyset}} \abs{\kappa_b}^2}^{1/2} }^2 \nonumber\\
+    &\leq \locality^2 \cdot \lonorm{H}^2 \ltnorm{G}^2,
+\end{align}
+where the first inequality follows from the triangle inequality, thinking of the expression as $\norm{\sum_a \abs{\lambda_a} v^{(a)}}^2$ for $v^{(a)}$ the appropriate vector of $\abs{\kappa_b}$'s; and the second follows from the definition of local norm.
+
+For the second term, where we take $i \in F_b$, we split the sum up into their associated types $(j,k)$, as described in \cref{lem:pauli-types}, and apply the results of that lemma.
+\begin{align*}
+    \sum_{\substack{c \\ i \in \supp(X_c)}}\parens[\Big]{\sum_{\substack{(E_a, F_b) \in \cinv(X_c) \\ i \in \supp(F_b)}} \abs{\lambda_a \kappa_b}}^2
+    &\leq \sum_{\substack{c \\ i \in \supp(X_c)}}(\# \text{ of types}) \sum_{\text{types }(j,k)}\parens[\Big]{\sum_{\substack{(E_a, F_b) \in \mathcal{S}_{X_c}[j,k] \\ i \in \supp(F_b)}} \abs{\lambda_a \kappa_b}}^2 \\
+    &\leq \locality^2 \sum_{\substack{c \\ i \in \supp(X_c)}} \sum_{\text{types }(j,k)}\sum_{\substack{(E_a, F_b) \in \mathcal{S}_{X_c}[j,k] \\ (E_{a'}, F_{b'}) \in \mathcal{S}_{X_c}[j,k] \\ i \in \supp(F_b), \supp(F_{b'})}} \abs{\lambda_a \kappa_b \lambda_{a'} \kappa_{b'}} \\
+    &\leq \locality^2 \sum_{\substack{c \\ i \in \supp(X_c)}} \sum_{\text{types }(j,k)}\sum_{\substack{(E_a, F_b) \in \mathcal{S}_{X_c}[j,k] \\ (E_{a'}, F_{b'}) \in \mathcal{S}_{X_c}[j,k] \\ i \in \supp(F_b), \supp(F_{b'})}} \abs{\lambda_a \lambda_{a'}} \abs{\kappa_b}^2
+\intertext{Note that the above sum has no double-counting, in that every collection of indices $(a, b, a', b') \mapsto \abs{\lambda_a \lambda_a' \kappa_b^2}$ appears at most once: the choice of $a$ and $b$ determines the corresponding $X_c$ as well as the type, and this $X_c$ along with the $a'$ determines the $F_{b'}$.
+So, to bound this, we note that all terms appearing in the sum satisfy that $i \in \supp(F_b)$, $\supp(E_a)$ intersects $\supp(F_b)$, and by part (b) of \cref{lem:pauli-types}, $\supp(E_{a'})$ also intersects $\supp(F_b)$.}
+    \sum_{\substack{c \\ i \in \supp(X_c)}}\parens[\Big]{\sum_{\substack{(E_a, F_b) \in \cinv(X_c) \\ i \in \supp(F_b)}} \abs{\lambda_a \kappa_b}}^2
+    &\leq \locality^2 \sum_{\substack{b \\ i \in \supp(F_b)}} \abs{\kappa_b}^2 \parens[\Bigg]{ \sum_{\substack{a,a' \\ \supp(E_a) \cap \supp(F_b) \neq \varnothing \\ \supp(E_{a'}) \cap \supp(F_b) \neq \emptyset}} \abs{\lambda_a} \cdot \abs{\lambda_{a'}} } \\
+    &= \locality^2 \sum_{\substack{b \\ i \in \supp(F_b)}} \abs{\kappa_b}^2 \parens[\Big]{ \sum_{\substack{a \\ \supp(E_a) \cap \supp(F_b) \neq \varnothing}} \abs{\lambda_a}}^2 \\
+    &\lesssim \locality^2  \locality'^2 \cdot \lonorm{H}^2 \ltnorm{G}^2 \,.
+\end{align*}
+Since this holds for all $i \in [\qubits]$, $\ltnorm{[H, G]}^2 \lesssim \locality^2  \locality'^2 \cdot \lonorm{H}^2 \ltnorm{G}^2$ as desired.  
+
+
+To prove the second inequality, we can just use the same argument as for bounding the second term above except the sum over $c$ is over all $X_c$ instead of just those containing some site $i$.  
+\end{proof}
+
+
+
+
+\subsection{Bivariate nested commutators}
+
+We will also need to ``reorder'' nested commutators, which can be done with tools developed in prior work~\cite{blmt24}.
+
+\begin{definition}[Bivariate nested commutators, {\cite[Definition 3.3]{blmt24}}]
+\label{def:bi-variate-nested-commutators}
+Let $S \in \{0,1 \}^\ell$ and $X,Y,A \in \C^{\dims \times \dims}$ be matrices.  Consider a sequence $Z_1,Z_2,\dots, Z_\ell$ of length $\ell$  where each $Z_i \in \{ X,Y \}$ and $Z_i = X$ if and only if the $i$th entry of $S$ is $0$.  We define 
+\[
+[ (X,Y)_S ,A] = [Z_1, [Z_2, [ \dots [Z_\ell, A ] \dots ]]] \,.
+\]
+\end{definition}
+
+For our bounds, we will need to analyze the difference between two bivariate nested commutators which involve the same matrices with the same multiplicities, but with a different order.
+When the matrices $X$ and $Y$ are close to commuting, which in particular holds when their difference is small, reordering does not change the value of the nested commutator by too much.  When $\abs{S} = 2$, this follows from the identity below.
+
+\begin{fact}[Jacobi identity]\label{fact:switch:HH'}
+We have the identity $[X,[Y,A]] - [Y, [X, A]] = [[X,Y],A]$.
+\end{fact}
+
+We extend this to higher-order commutators by induction.
+\begin{lemma}[Reordering bivariate nested commutators, {\cite[Lemma 3.5]{blmt24}}]\label{lem:polynomial-equivalence}
+For any two sequences $S,S' \in \{0,1 \}^\ell$ with the same number of $0$'s and $1$'s, let $t \leq \ell^2$ be the number of adjacent swaps needed to transform $S$ to $S'$.
+Then there are some coefficients $c_1, \dots , c_t \in \{-1,1 \}$, and sequences $S_1,T_1, \dots , S_t, T_t$ where $\len(S_i) + \len(T_i) = \ell - 2$ such that
+\[
+[(X,Y)_S,A] - [(X,Y)_{S'},A] = \sum_{i = 1}^t c_i \left[ (X,Y)_{S_i}, \left[[X,Y], \left[(X,Y)_{T_i},A \right]\right] \right]. 
+\]
+\end{lemma}
+\begin{proof}
+Consider when $S,S'$ differ exactly by a single swap of two adjacent elements.  In this case, by Fact~\ref{fact:switch:HH'}, the difference on the LHS is equal to exactly one term of the form
+\[
+\left[ (X,Y)_{S_i}, \left[[X,Y], \left[(X,Y)_{T_i},A \right]\right] \right] 
+\]
+where $S_i$ is the prefix up to the point where $S,S'$ differ and $T_i$ is the suffix.  Now we can repeatedly apply this to swap adjacent elements of $S$ until it matches $S'$.  Each of the residual terms is of the form given on the RHS so we are done.
+\end{proof}
+
+\subsection{\texorpdfstring{Proof of \cref{lem:main}}{Proof of Lemma 3.1}}
+
+Now we prove our main result of this section.
+The error we need to bound for this takes the form of nested commutators, as shown in the lemma below.
+
+\begin{lemma}[Observable-based Trotter error] \label{one-peel}
+    Let $X$, $H$, and $H_0$ be arbitrary Hermitian matrices. For any $t \in \mathbb{R}$, 
+    \begin{align*}
+        e^{-\ii H_0 t} e^{\ii H t} X e^{-\ii H t} e^{\ii H_0}
+        - e^{\ii (H-H_0) t} X e^{-\ii (H-H_0) t}
+        = \sum_{\ell \geq 2} \frac{(\ii t)^\ell}{\ell!} C_\ell,
+    \end{align*}
+    where $C_\ell$ is a sum of at most $2^\ell \ell^2$ order-$(\ell-1)$ nested commutators of $-H_0$, $H$, one copy of $[H, -H_0]$, and $X$ in the center.
+\end{lemma}
+\begin{proof}
+We expand the expression as follows.
+\begin{align*}
+    & e^{-\ii H_0 t} e^{\ii H t} X e^{-\ii H t} e^{\ii H_0} - e^{\ii (H-H_0) t} X e^{-\ii (H-H_0) t} \\
+    &= \sum_{k, k_0 \geq 0} \frac{(\ii t)^{k+k_0}}{k!k_0!}[-H_0, [H, X]_k]_{k_0} - \sum_{\ell \geq 0} \frac{t^\ell}{\ell!} [H-H_0, X]_\ell \\
+    &= \sum_{\ell \geq 0} \frac{(\ii t)^\ell}{\ell!} \parens*{\parens[\Big]{\sum_{k = 0}^\ell \binom{\ell}{k}[-H_0, [H, X]_k]_{\ell-k}} - [H-H_0, X]_\ell} \\
+    &= \sum_{\ell \geq 0} \frac{(\ii t)^\ell}{\ell!} \parens[\Big]{\sum_{S \in \{0,1\}^\ell} [-H_0, [H, X]_{\abs{S}}]_{\ell - \abs{S}} - [(-H_0, H)_S, X]}
+\end{align*}
+The first equality follows from two applications of the Hadamard formula (\cref{fact:hadamard}), the second follows from counting the number of ways $k+k_0 =\ell$, and the third expands the nested commutator using linearity, $[H-H_0, X]_\ell = \sum_{S \in \{0,1\}^\ell}[(-H_0, H)_S, X]$.
+Note that this sum is zero for $\ell \in \{0, 1\}$.
+We know from \cref{lem:polynomial-equivalence} that, for some $S_i, T_i$, and $c_i \in \{-1, 0, 1\}$,
+\begin{align*}
+    [-H_0, [H, X]_{\abs{S}}]_{\ell - \abs{S}} - [(-H_0, H)_S, X]
+    = \sum_{i=1}^{\ell^2} c_i [(-H_0, H)_{S_i}, [[-H_0, H], [(-H_0, H)_{T_i}, X]]].
+\end{align*}
+This is the desired form.
+\end{proof}
+
+Now we move to the proof of \cref{lem:main}.
+We restate it here.
+
+\bch*
+
+\begin{proof}[Proof of \cref{lem:main}]
+We prove the claim by induction on $s$.
+When $s = 0$ the statement is trivial.
+Now, fix some $s$, and denote $X = P + \ii st[H - H_0, P]$.  Now by \cref{one-peel}, we can write 
+\[
+    e^{-\ii H_0t} e^{\ii Ht} X e^{-\ii Ht}e^{-\ii H_0t} -  e^{\ii(H - H_0)t}X e^{-\ii(H - H_0)t} = \sum_{\ell \geq 2} \frac{(\ii t)^{\ell}}{\ell!} C_{\ell}\,.
+\]
+Since the terms in $X$ all intersect with $\supp(P)$, we have that $\norm{X}_F \leq (1 + \eta stK) \norm{P}_F \leq 2K\norm{P}_F$ and that $X$ is $(K+\locality)$-local.  Also, we have
+\[
+    \ltnorm{[H_0, H]} = \ltnorm{[H_0, H - H_0]} \lesssim \locality^2 \degree \eta 
+\]
+by \cref{lem:local-norm-bound1}.
+Our goal is to bound the nested commutators in $C_\ell$, which contain one copy of $[H, H_0]$ and $\ell-1$ copies of either $H$ or $-H_0$.
+For illustration, representative commutator in $C_4$ is shown below.
+\begin{align*}
+    [-H_0, [[H, -H_0], [H, X]]]
+\end{align*}
+We can apply \cref{lem:local-norm-bound1} and \cref{lem:local-norm-bound} repeatedly to bound each of these terms in $C_{\ell}$.  In particular, we apply \cref{lem:local-norm-bound} for the one commutator involving $[H, -H_0]$ and \cref{lem:local-norm-bound1} for all other layers of the nested commutator.  For our example, we get
+\begin{align*}
+    \fnorm{[-H_0, [[H, -H_0], [H, X]]]}
+    &\lesssim \locality(K + 4\locality) \lonorm{H_0} \fnorm{[[H, -H_0], [H, X]]} \tag*{by \cref{lem:local-norm-bound1}}\\
+    \fnorm{[[H, -H_0], [H, X]]}
+    &\lesssim (10(K + \locality))^{6\locality} \ltnorm{[H, -H_0]} \fnorm{[H, X]} \tag*{by \cref{lem:local-norm-bound}}\\
+    \fnorm{[H, X]}
+    &\lesssim \locality(K + \locality)\lonorm{H}\fnorm{X} \tag*{by \cref{lem:local-norm-bound1}}.
+\end{align*}
+Combining the above gives us a bound on the nested commutator.
+In general, a commutator in $C_\ell$ can be bounded, paying the $\lonorm{\cdot}$ bound $\ell-2$ times and the $\ltnorm{\cdot}$ bound once, giving a final bound of
+\begin{align*}
+    &\ell! (c\locality(K + \locality))^{2\ell} \degree^{\ell - 2} \cdot (10(K + \ell\locality))^{6\locality} \ltnorm{[H, -H_0]} \fnorm{X} \\
+    &\leq \ell! (K + \locality)^{c'(\ell + \locality)} \degree^{\ell - 1} \ell^{c' \locality} \eta \fnorm{P},
+\end{align*}
+where $c$ and $c'$ are sufficiently large constants.
+Since $C_\ell$ is the sum of $2^\ell \ell^2$ of such commutators, we have
+\begin{align}
+    &\fnorm{e^{-\ii H_0t} e^{\ii Ht} X e^{-\ii Ht}e^{\ii H_0t} -  e^{\ii(H-H_0)t}X e^{-\ii(H - H_0)t}} \nonumber\\
+    &\leq \sum_{\ell \geq 2} \frac{\abs{t}^\ell}{\ell!}\fnorm{C_\ell} \nonumber \\
+    &\leq \sum_{\ell \geq 2} (2^\ell \ell^2) \abs{t}^\ell (K + \locality)^{c'(\ell + \locality)} \degree^{\ell - 1} \ell^{c' \locality} \eta \fnorm{P} \nonumber \\
+    &\leq t^2 \degree (K + \locality)^{\bigO{\locality}} \eta \norm{P}_F, \label{eq:error1}
+\end{align}
+where the last inequality follows by the assumption on $t$: for $t < 1/(100\degree(K + \locality)^{c'})$, the sum over $\ell$ is dominated by the $\ell = 2$ term, up to a factor of $\locality^{\bigO{\locality}}$.
+Next, we bound the difference between evolution by $H-H_0$ with its first-order approximation.
+Using triangle inequality, \cref{lem:first-order-approx}, and then \cref{lem:local-norm-bound} twice,
+\begin{align}
+&\fnorm{e^{\ii(H - H_0)t}X e^{-\ii(H - H_0)t} - (X + \ii t[H - H_0, P])} \nonumber\\
+&\leq \fnorm{e^{\ii(H - H_0)t}X e^{-\ii(H - H_0)t} - (X + \ii t[H - H_0, X])} + \fnorm{st^2[H - H_0, P]_2} \nonumber\\
+&\leq \tfrac{t^2}{2} \fnorm{[H - H_0,X]_2} + \fnorm{st^2[H - H_0, P]_2} \nonumber\\
+&\leq (K + \locality)^{\bigO{\locality}} t^2 \ltnorm{H_0 - H} (\fnorm{[H - H_0,X]} + s\fnorm{[H-H_0, P]}) \nonumber\\
+&\leq (K + \locality)^{\bigO{\locality}}  s t^2 \eta^2 \fnorm{P}. \label{eq:error2}
+\end{align}
+Now we can do the inductive step.  Let
+\[
+\Delta(s) = \fnorm{ (e^{-\ii H_0t} e^{\ii Ht})^{s+1} P (e^{\ii Ht}e^{-\ii H_0t})^{s+1} - (P + \ii (s + 1)t[H - H_0, P] )}
+\]
+By triangle inequality,
+\begin{align*}
+    \Delta(s+1) &\leq \fnorm{ (e^{-\ii H_0t} e^{\ii Ht})^{s+1} P (e^{\ii Ht}e^{-\ii H_0t})^{s+1} - e^{-\ii H_0t} e^{\ii Ht} (P + \ii st[H - H_0, P] ) e^{\ii Ht}e^{-\ii H_0t}} \\
+        & \qquad + \fnorm{e^{-\ii H_0t} e^{\ii Ht} (P + \ii st[H - H_0, P] ) e^{\ii Ht}e^{-\ii H_0t}- (P + \ii (s + 1)t[H - H_0, P] )}
+\intertext{Since $e^{\ii Ht}$ and $e^{-\ii H_0 t}$ are unitary, the first term is $\Delta(s)$.
+Substituting in the definition of $X$ and combining \eqref{eq:error1} and \eqref{eq:error2}, we bound the rest:}
+    \Delta(s+1) &\leq \Delta(s) + \fnorm{e^{-\ii H_0t} e^{\ii Ht} X e^{\ii Ht}e^{-\ii H_0t}- (X + \ii t[H - H_0, P] )} \\
+    & \leq \Delta(s) + t^2\degree (K + \locality)^{\bigO{\locality}} \eta \norm{P}_F+ st^2 \eta^2 (K + \locality)^{\bigO{\locality}} \norm{P}_F 
+\end{align*}
+Combining the above over all $s$ completes the proof.
+\end{proof}
+

@@ -1,0 +1,185 @@
+\section{Technical Overview}
+\label{sec:techniques}
+Throughout, we will assume that $\sigma = \diag(\lambda_1, \dots, \lambda_d)$ is a diagonal density matrix. This is without loss of generality, as the tester is given the explicit description of $\sigma$ and can always change basis without using any additional copies. 
+
+Recall that we stated \Cref{thm:main-result} in terms of $F(\underline{\sigma}, \mathbbm{1}/d)$ and $F(\overline{\sigma}, \mathbbm{1}/d)$. This interpretation in terms of fidelity arises from bounds that are directly comparable to the classical bounds of \cite{valiant2017automatic}. In the classical case, when one wishes to test identity to a distribution $q$, the sample complexity is characterized essentially by $\|q\|_{2/3}/\eps^2$. (More precisely, it is determined by the $2/3$-norm of 
+$\overline{q}$ and $\underline{q}$, which are variants of $q$ formed by removing the largest and $\Theta(\epsilon)$ smallest probability masses from~$q$.) When $q$ is the uniform distribution, this recovers the worst-case $\Theta(\sqrt{d}/\epsilon^2)$ bounds for identity testing~\cite{paninski2008coincidence}.  
+
+Similarly, our instance-optimal bounds are characterized by the Schatten-$\tfrac12$ quasinorm. To see this, note that
+\begin{equation}
+    F(\sigma, \mathbbm{1}/d) = \left\|\sqrt{\sigma} \sqrt{\mmstate}\right\|_1^2 
+    = \frac{1}{d} \cdot \tr(\sqrt{\sigma})^2 = \frac{\|\sigma\|_{1/2}}{d}.
+\end{equation}
+Thus, the bounds in \Cref{thm:main-result} can be reformulated as
+\begin{equation}
+\label{eq:overview-quasinorm-result}
+    \Tilde{\Omega} \left(\frac{\|\underline{\sigma}\|_{1/2}}{\epsilon^2}\right) \leq n \leq \Tilde{\bigo} \left(\frac{\|\overline{\sigma}\|_{1/2}}{\epsilon^2}\right),
+\end{equation}
+and this is the formulation we will consider throughout.
+
+
+Ignoring both the $\eps$ dependency and other technical details, a natural overarching plan for analyzing instance-optimal certification would be the following:
+\begin{enumerate}
+    \item Show that certification for  $\mmstate$ requires $\Theta(d)$ copies (or $\Theta(\sqrt{d})$ samples, in the classical case). \label{step:1}
+    \item Extend the lower bound to the more ``robust'' case when $\sigma$'s eigenvalues are within a constant factor of $\frac1d$; say, each is in $[\frac{.5}{d}, \frac{2}{d}]$.\label{step:2}
+    \item Infer that when $\sigma$ has $r$ nonzero eigenvalues, all near $\frac{1}{r}$ (the ``rank-$r$ model case''), the copy complexity is $\Theta(r) = \Theta(\|\sigma\|_{1/2})$ (or in the classical case, $\Theta(\sqrt{r})$).\footnote{This explains the $\|\sigma\|_{1/2}$ appearing in \Cref{eq:overview-quasinorm-result}, as $p = 1/2$ is the $p$-norm such that $\|(\frac1r, \dots, \frac1r)\|_{p} = r$.  Similarly, in the classical case, $p = 2/3$ is the $p$-norm such that $\|(\frac1r, \dots, \frac1r)\|_{p} = \sqrt{r}$, explaining the $2/3$-norm arising in~\cite{valiant2017automatic}.} Generally, the lower bound won't require more than Step~2, but the upper bound may require more work.\label{step:3}
+    \item \label{step:4}Group $\sigma$'s eigenvalues $\lambda_1, \dots, \lambda_d$ into  $\bigo(\log d)$ ``buckets'', each covering a constant multiplicative range.  The bucket with largest  contribution to $\|\sigma\|_{1/2}$ causes the lower bound (this contribution equals $\|\sigma\|_{1/2}$ up to log factors). For the upper bound, one hopes to test the $\bigo(\log d)$ buckets separately.
+\end{enumerate}
+
+The most important technical contribution of this work comes in achieving Step~\eqref{step:2} (note that \Cref{thm:intro-almost-mixedness}'s $\|\sigma^{-1}\|_2$ equals $\Theta(d^{3/2})$ in Step~\eqref{step:2}'s setting).  Having this improvement to Step~\eqref{step:1} is essential, as the subsequent bucketing step can only guarantee eigenvalues that are multiplicatively close to each other, not identical.
+
+In the first part of this overview, \Cref{sec:techniques-prior}, we describe the only previously known proof of Step~\eqref{step:1}, and why it seems very difficult to make robust.  We also discuss the standard classical lower bound, which forms the basis for our quantum approach. Then, we provide an overview of our new techniques and how we use them to prove all our lower bounds in \Cref{sec:tech-lower-us}.  Finally, in \Cref{sec:tech-upper} we discuss Steps~\eqref{step:3} and~\eqref{step:4}, finding that the upper bound in \Cref{thm:main-result} follows from a straightforward modification of the unentangled-measurements algorithm of \cite{chen2022toward}.
+
+
+\subsection{Prior Testing Lower Bounds}
+\label{sec:techniques-prior}
+Let us first recall the (tight) quantum lower bound of $\Omega(d/\eps^2)$ for mixedness testing with entangled measurements; i.e., certification for $\sigma = \mmstate = \diag(\frac1d, \dots, \frac1d)$. This lower bound, from~\cite{o2015quantum}, uses the representation-theory approach initiated by~\cite{childs2007weak}. A key first insight for this lower bound is that for any quantum state $\rho$, its distance $\|\rho -\mmstate\|_1$ from the maximally mixed state depends only on the spectrum of $\rho$. In other words, mixedness testing is a so-called \emph{spectrum testing} task. For such tasks, algorithms using \emph{weak Schur sampling} and purely classical post-processing are known to be optimal~\cite[Lemma~20]{montanaro2016survey}. This meant it sufficed for \cite{o2015quantum} to analyze a purely classical testing problem, namely distinguishing the ``Schur--Weyl distribution'' on $n$-box Young diagrams in the two parameter cases of $(\frac1d, \dots, \frac1d)$ and $(\frac{1+\eps}{d}, \frac{1-\eps}{d}, \dots, \frac{1+\eps}{d}, \frac{1-\eps}{d})$. This required some fairly sophisticated results, including the ``Binomial Formula for shifted Schur polynomials'' and expressions for the Schur polynomial and symmetric group characters at $(+1, -1, \dots, +1, -1)$.
+
+Unfortunately, generalizing this result to the Step~\eqref{step:2} ``robust'' case is a complete non-starter, because when $\sigma \neq \mmstate$, state certification is no longer a spectrum testing task. 
+Thus even to handle ``nearly maximally mixed'' states~$\sigma$, we need to develop a completely new methodology for proving lower bounds against testers that use entangled measurements.
+
+\paragraph{Uniformity Testing via $\chi^2$.} 
+Our new technique will be a quantum analogue of the widely successful Ingster(--Suslina) \cite{ingster2012nonparametric} method in classical distribution testing. In preparation for describing our methods, we first review how this technique can be used to get a tight lower bound for uniformity testing in the classical setting. 
+
+Paninski~\cite{paninski2008coincidence} first showed that $n = \Omega(\sqrt{d}/\epsilon^2)$ samples are necessary to test identity to the uniform distribution $u$ over $\{1, \dots, d\}$. 
+Paninski's proof starts by constructing a parameterized family of distributions $p_{\theta}$ such that $\dtv(p_{\theta}, u) \geq \epsilon$.  (Specifically, each $p_{\theta}$ is of the form $(\frac{1 \pm \eps}{d}, \frac{1 \mp \eps}{d}, \frac{1 \pm \eps}{d}, \frac{1 \mp \eps}{d}, \dots)$, where $\theta \in \{\pm 1\}^{d/2}$ specifies how the signs are chosen in each consecutive pair.)
+In the proof, $\theta$ will be chosen uniformly at random.
+Using a standard argument (``Le Cam's two-point method''), one can see that a successful tester must have $n$ large enough so that
+\begin{equation}
+    \dtv\left(
+    \mbb{E}_{\bftheta} p_{\bftheta}^{\otimes n}, u^{\otimes n}
+    \right) = \Omega(1).
+\end{equation}
+Thus it suffices to upper-bound the above total variation distance as a function of $n$. A crucial idea for achieving this is to pass to $\chi^2$-divergence, using the standard inequality $\dtv \leq \tfrac12 \sqrt{\divchi} $. Thus it suffices to lower-bound the $n$ required to achieve
+\begin{equation}
+    \divchi\left(
+    \mbb{E}_{\bftheta} p_{\bftheta}^{\otimes n} \bigm\| u^{\otimes n}
+    \right) = \Omega(1).
+\end{equation}
+ Although upper-bounding $\chi^2$-divergence is only harder than upper-bounding $\dtv$, it has the advantage that one can write exact formulas for $\divchi(\mbb{E}_{\bftheta} p_{\bftheta}^{\otimes n}\mathrel{\|}u^{\otimes n})$. This is the Ingster--Suslina method, which states
+ \begin{equation}
+     \divchi(\mbb{E}_{\bftheta} p_{\bftheta}^{\otimes n} \mathrel{\|}  u^{\otimes n}) = \mbb{E}_{\bftheta, \bftheta^\prime}\left[ (1 + H(\bftheta, \bftheta^\prime))^n\right] - 1,
+ \end{equation}
+where $\bftheta,\bftheta^\prime$ are i.i.d, and
+ \begin{equation}
+        H(\theta, \theta^\prime) \triangleq \mbb{E}_{\bx \sim u} \left[
+            \frac{(p_{\theta}(\bx) - u(\bx))(p_{\theta^\prime}(\bx) - u(\bx))}{u(\bx)^2}
+        \right].
+ \end{equation} 
+ It is not hard to rewrite the right-hand side above in terms of moment generating functions, and then bound it using large deviation results (e.g., Hoeffding's bound).  Precisely, one can show
+ \begin{equation}
+     \divchi(\mbb{E}_{\bftheta} p_{\bftheta}^{\otimes n} \mathrel{\|} u^{\otimes n}) = \bigo(n^2\epsilon^4/d),
+ \end{equation}
+ which results in the $\Omega(\sqrt{d}/\epsilon^2)$ bound. For detailed proofs along these lines, we refer the reader to Theorem~3.2 of \cite{canonne2022topics} and Section~24.3 of \cite{wu2017lecture}.
+ 
+ We close by remarking that (although we haven't seen it in print) this proof \emph{is} reasonably easy to ``robustify''.  That is, one can make it work for distributions $u$ with all probabilities in, say, $[\frac{.5}{d}, \frac{2}{d}]$, by using suitable perturbations $p_\theta$ and relying again on Hoeffding's inequality.
+ 
+\subsection{Our Lower Bounds}
+\label{sec:tech-lower-us}
+Our main lower bound technique is a direct quantum analogue of the classical arguments discussed above for uniformity testing. To prove lower bounds for certifying a state $\sigma$, we construct suitable parameterized states $\rho_{\bftheta}$ for a random parameter $\bftheta$, such that the $\rho_{\bftheta}$'s are all $\eps$-far from $\sigma$. Then we employ the crucial step of relating trace distance to $\qdivchi$, the \emph{quantum} $\chi^2$-divergence.  (In fact, to one of the many natural quantum analogues of $\chi^2$-divergence; see \Cref{def:quantum-chi2}.) As before, it follows that the copy complexity $n$ must be large enough to satisfy
+\begin{equation}
+    \qdivchi\left(\mathbb{E}_{\bftheta} \rho_{\bftheta}^{\otimes n} \bigm \| \sigma^{\otimes n}\right) \geq \Omega(1).
+\end{equation}
+ Analogously to the classical Ingster--Suslina method, we are able to explicitly compute (and then bound) this divergence as:
+ \begin{equation}
+     \qdivchi\left(\mathbb{E}_{\bftheta} \rho_{\bftheta}^{\otimes n} \bigm \| \sigma^{\otimes n}\right) = \mbb{E}_{\bftheta, \bftheta^\prime} \left[
+        (1 + Z(\bftheta,\bftheta^\prime)^n)
+    \right] -1 \leq \mbb{E}_{\bftheta, \bftheta^\prime} \left[\exp(n \cdot Z(\bftheta,\bftheta^\prime))\right] -1,
+ \end{equation}
+ where 
+ \begin{equation}
+     Z(\bftheta,\bftheta^\prime) = \tr(\sigma^{-1} (\rho_{\bftheta} - \sigma)(\rho_{\bftheta^\prime} - \sigma)).
+ \end{equation}
+It remains to bound the moment generating function-type expression above, which we do using concentration of measure techniques for random unitary matrices.  These work well as long as our alternative states $\sigma_{\bftheta}$ have bounded eigenvalues. In particular, we do not particularly need to have $\sigma = \mmstate$ precisely (though this does slightly simplify the argument); i.e., we are able to complete ``Step~\eqref{step:2}'', getting a lower bound for certifying nearly maximally mixed states.
+
+Overall, our ``quantum Ingster--Suslina'' method proves to be straightforward to execute, yet surprisingly powerful, allowing us to prove many of our lower bounds with a few easy steps.
+
+\paragraph{Mixedness Testing via Quantum $\chi^2$.} 
+Here we give a few more details on how to execute the above proof when $\sigma = \mmstate$.  (As mentioned, this special case is mildly simpler than the case of nearly-maximally mixed states.)
+We use the ``quantum Paninski construction'', which has previously been used in various forms for this task \cite{o2015quantum,bubeck2020entanglement,chen2021hierarchy}. Let $\Sigma = \diag(+1, -1, \dots, + 1, -1)$ be a diagonal $d \times d$ matrix with trace 0, with the last entry zeroed out if $d$ is odd. Then we consider the  parameterized family of states
+\begin{equation}
+    \rho_{\bfu} \triangleq \mmstate + \frac{\epsilon}{d}\bfu \Sigma \bfu^\dag,
+\end{equation}
+with $\bfu$ drawn from the Haar measure over the group of unitary $d \times d$ matrices. 
+Then our quantum Ingster--Suslina method requires us to bound
+\begin{equation}    \label{eqn:Z}
+    \mathbb{E}_{\bfu,\bfv} [\exp(n \cdot Z(\bfu,\bfv))] -1, \quad \text{where} \quad 
+    Z(\bfu,\bfv) = \tr( \left(\frac{\mathbbm{1}}{d}\right)^{-1} \left(\frac{\eps}{d} \bfu \Sigma \bfu^\dag\right) \left(\frac{\eps}{d} \bfv \Sigma \bfv^\dag \right)).
+\end{equation}
+Some simple manipulations show that this is equivalent to bounding the moment generating function of a mean-zero, degree-$2$ polynomial in the entries of a Haar-random unitary.  
+Then standard concentration inequalities imply
+\begin{equation}
+   \qdivchi\left(
+        \mathbb{E}_{\bfu}\rho_{\bfu}^{\otimes n} \bigm \| \left(\mmstate\right)^{\otimes n}
+    \right) = \bigo\left(\frac{n^2\epsilon^4}{d^2}\right),
+\end{equation}
+which immediately recovers the $\Omega(d/\epsilon^2)$ lower bound for mixedness testing and proves \Cref{thm:intro-mixedness}. 
+
+
+
+\paragraph{Extending to Nearly Mixed States of Rank~$r$.} As discussed earlier, we now wish to extend the above ideas to states that are nearly maximally mixed. As mentioned, this is hardly much more difficult.  We can use the same perturbation family $\rho_{\bfu} \triangleq \sigma + \frac{\epsilon}{d}\bfu \Sigma \bfu^\dag$, and the method leads us to a mildly more complicated version of $Z(\bfu,\bfv)$ from \Cref{eqn:Z}, in which $({\mmstate})^{-1}$ is replaced by~$\sigma^{-1}$.  This does not make bounding the moment generating function much more difficult, and in this way we obtain \Cref{thm:intro-almost-mixedness}. The same  methodology also works well for states $\sigma$ that are nearly mixed of rank $r < d$ (the ``rank~$r$ model case'' discussed in Step~\eqref{step:3}). One constructs the mixture of alternatives $\rho_{\bfu}$ by perturbing only $\sigma$'s dimension-$r$ support subspace by $\frac{\eps}{r} \bfu \Sigma \bfu^\dagger$.
+
+\paragraph{Handling General $\sigma$.} While the above methods work well for nearly mixed states of any rank, we cannot use them to get instance-optimal bounds in general. First, if $\sigma$ has some small nonzero eigenvalue $\lambda_{\min}$, this limits the range of $\epsilon$ for which our bound can be applied, as $\lambda_{\min}$ must be at least $\epsilon/r$ to ensure that $\rho_{\bfu}$ is positive semidefinite. Suppose we were to settle for a limited range of $\eps$ and disregard this first concern. Even then, the bound would not be optimal, as this construction places too much emphasis on the small eigenvalues of~$\sigma$. For instance, let $\sigma$ have $d-1$ eigenvalues that are $\Omega(1/d)$, and let the last eigenvalue be~$1/d^2$. For certifying such a state, one would still expect an $\Omega(d/\eps^2)$ lower bound. However, $\|\sigma^{-1}\|_2^2 = $ \mbox{$\bigo((d-1) \cdot d^2 + d^4) = \bigo(d^4)$}, where we see that the contribution of the smallest eigenvalue drowns out the rest. Then, substituting into \Cref{thm:intro-almost-mixedness} only yields a lower bound of $\Omega(\sqrt{d}/\eps^2)$ instead of the desired $\Omega(d/\eps^2)$ bound. 
+
+While one strategy to overcome this issue would be to entirely neglect the small eigenvalues and only perturb the subspace corresponding to large ones, this runs the risk of neglecting too many eigenvalues, which would also yield sub-optimal bounds. 
+Instead, the strategy that works is to \emph{bucket} the eigenvalues of~$\sigma$ into logarithmically many ranges with similar magnitude, and separately perturb the eigenspaces corresponding to each bucket.
+
+
+\paragraph{Bucketing and Block-Diagonal Perturbations.} 
+We now give an overview (omitting some minor details) of how bucketing is used to obtain the instance-optimal lower bound for general~$\sigma$. 
+We first neglect suitably chosen eigenvalues of~$\sigma$ adding up to $\bigo(\epsilon)$, and then group the remaining eigenvalues into buckets, with bucket $S_j$ containing all eigenvalues between $2^{-j-1}$ and $2^{-j}$. Let the set of buckets be $\mc{J}$ and the number of buckets be $m = |\mc{J}|$. Let $\sigma_j$ be the principal submatrix of $\sigma$ associated with $S_j$, and let $d_j = |S_j|$. Further, let $\sigma_{\mrm{tail}}$ be the principal submatrix associated with the neglected eigenvalues. Then, we individually perturb each such submatrix to define
+\begin{equation}
+    \sigma_{(\bfu_1, \dots, \bfu_m)} \triangleq \sigma_{\mrm{tail}} \oplus \bigoplus_{j \in \mc{J}} (\sigma_j + \epsilon_j \bfu \Sigma_j \bfu^{\dagger}),
+\end{equation}
+where $\bfu_j$ are independently drawn from the Haar measure over the group of $d_j \times d_j$ unitary matrices, $\Sigma_j$ is a $d_j \times d_j$ matrix defined similarly to $\Sigma$, and the choice of $\epsilon_j$'s will be explained later. Using our quantum Ingster--Suslina method, we are led to analyze
+\begin{equation}
+    Z(
+    \bfu_1, \dots, \bfu_m, \bfv_1, \dots, \bfv_m
+    ) = \tr(\sigma^{-1} (\sigma_{(\bfu_1, \dots, \bfu_m)} - \sigma)(\sigma_{(\bfv_1, \dots, \bfv_m)} - \sigma)).
+\end{equation}
+  The block diagonal structure of our constructed states $\sigma_{(\bfu_1, \dots, \bfu_m)}$ allows us to conveniently rewrite the above quantity as a sum of independent random variables $Z_j (\bfu_j, \bfv_j)$ associated with each bucket, with
+\begin{equation}
+     Z_j (\bfu_j, \bfv_j) \triangleq \epsilon_j^2 \tr(\sigma_j^{-1} \bfu_j \Sigma_j \bfu_j^\dagger \bfv_j \Sigma_j \bfv_j^\dag).
+\end{equation}
+Then, by the independence of these random variables, we get
+\begin{equation}
+    \mathbb{E} \exp\Bigl( n \sum_j Z_j (\bfu_j, \bfv_j)\Bigr) = \prod_j \mathbb{E}_{\bfu_j, \bfv_j} \exp(n Z_j (\bfu_j, \bfv_j)).
+\end{equation}
+Having decoupled the analysis across buckets, we are able to bound each of these individual expectations above using Haar measure concentration arguments, similarly to the near-mixedness testing case. This yields the following lower bound:
+\begin{equation}
+    n = \Omega\left(\sum_j \eps_j^4 2^{2j}\right)^{-1/2}.
+\end{equation}
+Similar-looking perturbation-dependent lower bounds appear in prior work on instance-optimal identity testing \cite[Theorem 4]{valiant2017automatic} and state certification from unentangled measurements \cite[Lemma 5.7]{chen2022toward}. By carefully tuning the perturbations $\eps_j$ using arguments similar to \cite{valiant2017automatic,chen2022toward}, we obtain the lower bound of \Cref{thm:main-result} except in one corner case, which we discuss below.
+
+\paragraph{Corner Case: Large Principal Eigenvalue.}
+When the above lower bound does not yield that in \Cref{eq:overview-quasinorm-result}, \cite{chen2022toward} showed that two important conditions hold. First, the largest eigenvalue of $\sigma$ is at least $\tfrac12$. Second, $\|\underline{\sigma}\|_{1/2} = \Tilde{\bigo}(1)$. Then, to obtain our desired lower bound, it suffices to show an $\Omega(1/\epsilon^2)$ lower bound for certifying states with large principal eigenvalues. We split this proof across two cases, depending on whether or not the second-largest eigenvalue is below~$\tfrac14$. 
+
+In the former case, when the second eigenvalue is at most $\tfrac14$, we take inspiration from the instance used to prove the lower bound for testing \emph{equality} of two pure states by \cite{montanaro2016survey}. Given $\sigma$, we construct an alternative state $\sigma^\prime$ by rotating the eigenvectors of $\sigma$ associated with the two largest eigenvalues. We then obtain the desired $\Omega(1/\epsilon^2)$ bound by upper bounding the fidelity $F(\sigma^{\otimes n},\sigma^{\prime\otimes n})$, and relating fidelity to the trace distance.
+
+On the other hand, when the second eigenvalue is at least $\tfrac14$, we consider an instance from \cite{chen2022toward}. Here, the alternative states are obtained by randomly perturbing the $2 \times 2$ principal submatrix of $\sigma$ associated with these two largest eigenvalues. We then obtain the desired lower bound by applying the quantum Ingster--Suslina method to this instance. 
+
+\subsection{Upper Bound}
+\label{sec:tech-upper}
+We obtain our upper bound in \Cref{eq:overview-quasinorm-result} by simply replacing a key subroutine of the unentangled instance-optimal tester from \cite{chen2022toward} with an entangled one. The main idea behind their algorithm is to use bucketing to break down the task into simpler testing tasks, and then use an unentangled Hilbert--Schmidt tester to solve each of them. 
+
+We now sketch the method in some more detail. Once again, we group the eigenvalues of~$\sigma$ into buckets. First, we collect the bottom $\bigo(\epsilon^2)$ mass into a tail bucket $\stail$. Then, we bucket the remaining eigenvalues such that the bucket $S_j$ contains all eigenvalues between $2^{-j-1}$ and $2^{-j}$. Let the number of such buckets be $m$, which is at most $\bigo(\mathrm{log}(d/\eps))$ (see \Cref{def:bucketing-upper}). Instead of \cite{chen2022toward}'s unentangled Hilbert--Schmidt certification algorithm, we will use the algorithm from \cite[Theorem 1.4]{buadescu2019quantum}, which we refer to as \textsf{HSCertify}. Specifically, \textsf{HSCertify} can distinguish between $\rho = \sigma$ and $\|\rho - \sigma\|_{\HS} \geq \epsilon$ with high probability using $\bigo(1/\epsilon^2)$ copies. Now \cite{chen2022toward} essentially showed that if $\dtr(\rho,\sigma) > \epsilon$, then one of three cases must occur. We describe the cases and how we handle them as follows: 
+
+\begin{enumerate}
+    \item \textbf{Heavy Tail}: The easiest case to test for is when the principal submatrix of $\rho$ corresponding to the indices in $\stail$ has $\Omega(\epsilon^2)$ more mass than that of $\sigma$. In this case, we perform projective measurements on individual copies of $\rho$, allowing us to handle the case with $\bigo(1/\epsilon^2)$ measurements.
+    \item \textbf{Block-Diagonal Perturbations:} In this case, there exists some bucket $S_j$ for which the corresponding principal submatrices of $\rho$ and $\sigma$ are $\Omega(\epsilon/m^2)$-far. Then, we test for such an error across each bucket by performing some simple preprocessing, projecting into the bucket, and then passing to \textsf{HSCertify}. This allows us to test for this case with $\Tilde{\bigo}(\|\overline{\sigma}\|_{1/2}/\epsilon^2)$ copies of $\rho$.
+    \item \textbf{Off-Diagonal Perturbations:} In this case, there exists a pair of buckets for which the corresponding \emph{off-diagonal} submatrices of $\rho$ and $\sigma$ are $\Omega(\epsilon/m^2)$-far. We test for such errors across each pair of buckets, again by performing some preprocessing, then projecting, and finally passing to \textsf{HSCertify}. Once again, this allows us to test for this case with $\Tilde{\bigo}(\|\overline{\sigma}\|_{1/2}/\epsilon^2)$ copies of~$\rho$. 
+\end{enumerate}
+
+By testing for the above cases, we can $\eps$-certify~$\sigma$ with the nearly-optimal copy complexity~$\Tilde{\bigo}(\|\overline{\sigma}\|_{1/2}/\epsilon^2)$.
+
+\paragraph{Why We Don't Need an Off-Diagonal Instance.}
+We highlight that our tests for Cases 2 and 3 above have the same copy complexity. In the setting of unentangled measurements, the certification algorithm of \cite{chen2022toward} also tests for the same three cases. However, in their setting, the overall copy complexity is solely dominated by the tester for Case~3. In other words, with unentangled measurements, testing for \emph{off-diagonal} perturbations is harder than testing for \emph{diagonal} ones. Our results demonstrate a contrast in the entangled setting, where our tests for diagonal and off-diagonal perturbations have the same copy complexity.
+
+This comparison is also reflected in the lower bounds. \cite{chen2022toward,chen2022tightStateCertification} mainly obtained their optimal lower bounds using an instance constructed from \emph{off-diagonal} perturbations, except for certain parameter regimes. However with entangled measurements, we show that an instance constructed from block-diagonal perturbations yields optimal lower bounds throughout. This reaffirms that with entangled measurements, the copy complexity of testing for block-diagonal perturbations turns out to be as much as that for full state certification. As analyzing the diagonal instance suffices, we do not consider lower bounds for testing for off-diagonal perturbations. This makes our lower-bound casework simpler than that of \cite{chen2022toward,chen2022tightStateCertification}, and also allows our mass removal to be somewhat lighter. 
+
+\subsection*{Organization}
+In \Cref{sec:prelim}, we introduce basic notation and necessary technical background. In \Cref{sec:quantum-ingster}, we present our quantum Ingster--Suslina method and use it to prove some preliminary lower bounds, including \Cref{thm:intro-mixedness,thm:intro-almost-mixedness}. We prove our main lower bound from \Cref{thm:main-result} in \Cref{sec:lower} and the upper bound in \Cref{sec:upper}.
+
+\subsection*{Acknowledgments} 
+The authors thank Francesco Anna Mele, Jinge Bao, Sitan Chen, Mina Doosti, Weiyuan Gong, and Laura Lewis for valuable discussions at various stages of this project. RO was supported    in part by a grant from Google Quantum AI.
+CW was supported by the UK EPSRC through the Quantum Advantage Pathfinder project with grant reference EP/X026167/1. 

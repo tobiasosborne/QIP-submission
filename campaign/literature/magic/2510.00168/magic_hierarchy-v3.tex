@@ -1,0 +1,487 @@
+\section{A Framework for Learning Structured Quantum Circuits}
+\label{sec:qnc-plus-clifford}
+
+\subsection{The Framework}
+\label{subsec:framework}
+
+We present our framework that yields efficient learning algorithms for structured unitaries. In particular, we identify a sufficient condition that implies efficient learning algorithms. 
+To state this condition precisely, we must define the notion of a generating set. 
+
+
+\begin{definition}[Pauli Generating Set]\label{def:pauli-generating-set}
+    A subset $G \subset \mathcal{P}_n$ of the $n$-qubit Pauli group is called a \emph{generating set} if every Pauli operator $P \in \{I, X, Y, Z\}^{\otimes n}$ can be expressed as a product of elements from $G$, up to a global phase. 
+    Formally, for each such $P$, there exist a phase $c_P \in \{\pm 1, \pm i\}$ and a sequence of $\ell_P \le L$ generators $g_1, \dots, g_{\ell_P} \in G$ such that $P = c_P \prod_{j=1}^{\ell_P} g_j$. The minimum such upper bound $L$ is called the \emph{length} of $G$.
+\end{definition}
+
+
+
+
+
+
+
+We will prove the following. Let $U$ be an unknown unitary channel, and suppose we have a known generating set $G$ of Pauli operators for which $U^\dagger P U$ is $k$-Pauli-dimensional (resp. $s$-sparse) for all $P \in G$. Then there is an efficient learning algorithm that learns $U$ to diamond distance $\eps$ using $\poly(2^k, n)\cdot \frac{\log1/\delta}{\eps}$ (resp. $\poly(s, n) \cdot \frac{\log 1/\delta}{\eps^2}$) queries and time.
+In the most general terms, if the Heisenberg evolution of a generating set is efficiently learnable, then the unitary itself is efficiently learnable.
+
+After we establish the above theorem, we will show how this framework lifts to learning an infinite hierarchy of unitary channels that contains several natural classes of quantum circuits as special cases. 
+
+
+
+First, we establish that learning the Heisenberg-evolution of the generating set is information-theoretically sufficient to determine the global unitary. 
+
+
+\begin{theorem}[Learning generating sets suffices]\label{thm:generating-set-suffices}
+    Let $G$ be a Pauli generating set with length $L$. Let $U$ and $V$ be $n$-qubit unitary channels. 
+    If $V$ matches the Heisenberg evolution of $U$ on every generator $P \in G$ to operator norm accuracy $\eps'$:
+    \[
+        \opnorm{V^\dagger P V - U^\dagger P U} \le \eps',
+    \]
+    then the diamond distance between the unitary channels is strictly bounded by
+    \[
+        \distdiamond(U, V) \le 4 L \eps'.
+    \]
+\end{theorem}
+\begin{proof}
+    Let $W = V U^\dagger$. By assumption, for all $P \in G$,
+    \[
+        \opnorm{ W^\dagger P W - P}
+        = \opnorm{ U V^\dagger P V U^\dagger - U U^\dagger P U U^\dagger} 
+        = \opnorm{V^\dagger P V - U^\dagger P U} \le \eps'.
+    \]
+    By the unitary invariance of the operator norm, multiplying by $W$ on the left bounds the commutator: $\| W g - g W \|_\infty \le \eps'$.
+    
+    By \cref{def:pauli-generating-set}, any $n$-qubit Pauli operator $P \in \{I, X, Y, Z\}^{\otimes n}$ can be written as a product of at most $\ell \le L$ generators, $P = c_P \prod_{j=1}^{\ell} g_j$.
+    We use a telescoping sum to bound the commutator of $W$ with any Pauli $P$. Since $\opnorm{g_j}=1$, we have
+    \[
+        \opnorm{W P - P W} \le \sum_{j=1}^{\ell} \opnorm{ W g_j - g_j W} \le \ell \eps' \le L \eps'.
+    \]
+    
+    To bound the global distance between the channels, we apply a standard Pauli twirling identity: 
+    \[
+    \frac{1}{4^n} \sum_{P \in \{I,X,Y,Z\}^{\otimes n}} P W P = \frac{\Tr(W)}{2^n} I \eqqcolon \alpha I.\]
+    Specifically, we rewrite the difference between $W$ and its identity component strictly in terms of the commutators. 
+    \[
+        \alpha I - W = \frac{1}{4^n} \sum_{P \in \{I, X, Y, Z\}^{\otimes n}} \left(P W P - W\right) = \frac{1}{4^n} \sum_{P \in \{I,X,Y,Z\}^{\otimes n}} (P W - W P) P.
+    \]
+    Taking the operator norm and applying the triangle inequality, we have 
+    \[
+        \opnorm{W - \alpha I} \le \frac{1}{4^n} \sum_{P \in \{I,X,Y,Z\}^{\otimes n}} \opnorm{(P W - W P) P} = \frac{1}{4^n} \sum_{P \in \{I,X,Y,Z\}^{\otimes n}} \opnorm{W P - P W} \le L \eps'.
+    \]
+    
+    Because $W$ is unitary, $\opnorm{W} = 1$. By the reverse triangle inequality, $1 = \opnorm{W} \le \opnorm{\alpha I} + \opnorm{W - \alpha I} = |\alpha| + \opnorm{W - \alpha I}$, forcing $|\alpha| \ge 1 - L \eps'$.
+    Setting $\alpha \coloneqq |\alpha| e^{i\theta}$, we factor out the global phase:
+    \[
+        \opnorm{e^{-i\theta} W - |\alpha| I} = \opnorm{ W - \alpha I } \le L \eps'.
+    \]
+    Thus, we can bound the distance from $W$ to the identity matrix:
+    \[
+        \opnorm{ e^{-i\theta} W - I} \le \opnorm{ e^{-i\theta} W - |\alpha| I }+ \big| |\alpha| - 1 \big| \le L \eps' + L \eps' = 2 L \eps'.
+    \]
+    
+    The diamond distance between $U$ and $V$ is equal to the diamond distance between $W$ and the identity. Thus, we conclude the proof by applying \cref{fact:op-to-diamond}. 
+\end{proof}
+
+It is easy to see that $L \leq 2n$ for any generating set $G$. This is because Pauli operators (up to phase) can be identified with elements of $\F_2^{2n}$, so any such operator can always be expressed with $2n$ generating elements.
+
+\cref{thm:generating-set-suffices} establishes that learning the Heisenberg-evolved operators of a generating set information-theoretically suffices to determine an unknown unitary operator.
+However, to obtain an algorithm, we must also specify how to construct a description of the unknown unitary operator from the learned Heisenberg-evolved operators. 
+We present such a construction now, which generalizes the approach of Huang, Liu, Broughton, Kim, Anshu, Landau, and McClean~\cite{huang2024shallow}.
+The runtime of the resulting algorithm will depend on the number of generators needed to express the weight-$1$ Pauli operators, which we call the \emph{local length} of a generating set.
+
+\begin{definition}[Local length of a generating set]
+\label{def:local-length}
+Let \(G\subseteq \mathcal{P}_n\) be a generating set. Define the \emph{local length} of $G$ as
+\[
+\ell_G \coloneqq \max_{i\in[n],\,Q\in\{X_i,Y_i,Z_i\}}
+\min\Bigl\{
+t : \exists\, P_1,\dots,P_t\in G,\ \omega\in\{\pm1,\pm i\}
+\text{ such that }
+Q=\omega \prod_{j=1}^t P_j
+\Bigr\}.
+\]
+\end{definition}
+
+\begin{theorem}[Efficient unitary learning via local length generating sets]\label{thm:efficient-learning-thm}
+    Let $G$ be a known generating set.
+    Let $U$ be any $n$-qubit unitary channel such that for every generator $g \in G$, the conjugated operator $ U_g \coloneqq U^\dagger g U$ is learnable to operator distance $\eps$ with probability at least $1-\delta$ using $q(\eps, \delta)$ queries to $U_g$ and $t(\eps, \delta)$ time. 
+    Then, given queries to $U$ and $U^\dagger$, there is an algorithm that outputs a $2n$-qubit unitary channel $V$ satisfying $\distdiamond(U^\dagger \otimes U, V) \leq \eps$ with probability at least $1-\delta$.
+    The algorithm uses $O\left(m \cdot q(\eps/L, \delta/m)\right)$ queries and $O\left(m \cdot t(\eps/L, \delta/m)\right)$ queries time, where $L$ is the local length of $G$ (\cref{def:local-length}) and $m \coloneqq \abs{G}$.
+\end{theorem}
+\begin{proof}
+    We begin by querying the unknown channel to learn the Heisenberg evolution of each generator $g \in G$. 
+    Each generator's conjugation is learnable by assumption.
+    We set the target accuracy to $\eps' = \tfrac{\eps}{6L}$ and the failure probability to $\delta' = \tfrac{\delta}{m}$.
+    By the union bound, all $m$ generators are successfully learned with probability at least $1-\delta$. 
+    
+    We round each output to the nearest unitary via singular value decomposition (see e.g. the proof of \cref{lem:round-to-unitary}), incurring at most a factor-$2$ loss. This yields a unitary approximation $\widehat{V}_g$ for each generator satisfying $\opnorm{\widehat{V}_g - U^\dagger g U} \le \tfrac{\eps}{3nL}$.
+
+    Next, for each single-qubit Pauli $P \in \{X_i, Y_i, Z_i\}_{i=1}^n$, we classically compute its unitary approximation $\widehat{V}_P = c_P \prod_{j=1}^{\ell_P} \widehat{V}_{g_j}$.
+    Because the exact evolution distributes perfectly as $U^\dagger P U = c_P \prod_{j=1}^{\ell_P} \left(U^\dagger g_j U\right)$, and both $\widehat{V}_{g_j}$ and $U^\dagger g_j U$ are strictly unitary, a standard telescoping sum bounds the operator norm error of the product by the sum of individual errors:
+    \[
+        \opnorm{\widehat{V}_P - U^\dagger P U} \le \sum_{j=1}^{\ell_P} \opnorm{ \widehat{V}_{g_j} - U^\dagger g_j U} \le L \left(\frac{\eps}{3nL}\right) = \frac{\eps}{3n}.
+    \]
+
+    Recall the simple identity used in~\cite{huang2024shallow}:
+    \begin{equation}\label{eq:swap}
+        U^\dagger \otimes U = \left(U^\dagger \otimes I^{\otimes n}\right) \cdot \mathrm{SWAP} \cdot \left( U \otimes I^{\otimes n} \right)\cdot \mathrm{SWAP},
+    \end{equation}
+    where $U^\dagger \otimes U$ is a $2n$-qubit unitary, and $\SWAP = \prod_i \SWAP_i$, with $\SWAP_i$ denoting the two-qubit swap gate between qubit $i$ and qubit $i+n$. 
+    Note that the order of the $\SWAP_i$ gates does not matter since they act on disjoint pairs of qubits. 
+    Expanding this product, we can rewrite \cref{eq:swap} as 
+    \begin{equation}\label{eq:double-system-identity}
+        U^\dagger \otimes U = \left[\prod_{i=1}^n\left(U^\dagger \otimes I^{\otimes n}\right) \cdot  \mathrm{SWAP}_i \cdot \left( U \otimes I^{\otimes n} \right) \right]\cdot \mathrm{SWAP}.
+    \end{equation}
+    By \cref{fact:op-to-diamond,fact:dist-composition}, it therefore suffices to learn each term $O_i \coloneqq (U^\dagger \otimes I^{\otimes n}) \cdot  \mathrm{SWAP}_i \cdot \left( U \otimes I^{\otimes n} \right)$ to accuracy $\frac{\eps}{n}$ in operator norm to learn $U^\dagger \otimes U$ to accuracy $\eps$ in diamond distance. 
+    
+    We now substitute the local approximations $\widehat{V}_P$ into \cref{eq:double-system-identity}. The $i$-th cross-term expands as:
+    \[
+        O_i = \frac{1}{2}\left(I \otimes I + (U^\dagger X_i U) \otimes X_i + (U^\dagger Y_i U) \otimes Y_i + (U^\dagger Z_i U) \otimes Z_i\right).
+    \]
+    Let $\widehat{O}_i$ denote the classical estimate of this term using our estimates $\widehat{V}_{X_i}, \widehat{V}_{Y_i}, \widehat{V}_{Z_i}$. By the triangle inequality, 
+    \[
+        \opnorm{\widehat{O}_i - O_i} \le \frac{1}{2}\left( 0 + \frac{\eps}{3n} + \frac{\eps}{3n} + \frac{\eps}{3n} \right) = \frac{\eps}{2n}.
+    \]
+    
+    As $\widehat{O}_i$ is not strictly unitary, we again round it to the nearest unitary $\widehat{W}_i$ via singular value decomposition, which incurs at most another factor-$2$ loss. Thus, the final operator norm error per tensor factor is bounded by $\tfrac{\eps}{n}$. 
+    
+    By \cref{fact:dist-composition} together with \cref{eq:double-system-identity}, the global product $\left(\prod_{i=1}^n \widehat{O}_i\right) \cdot \mathrm{SWAP}$ approximates $U^\dagger \otimes U$ to within an error of $n \cdot \tfrac{\eps}{n} = \eps$ in diamond distance. 
+    Substituting the generator accuracy $\eps' = \tfrac{\eps}{6nL}$ and failure probability $\delta' = \tfrac{\delta}{m}$ into the base algorithm's bounds yields the claimed query and time complexities, understanding that we have to run the learning algorithm $m$ times.
+\end{proof}
+
+\begin{corollary}\label{cor:efficient-learning-thm}
+    Let $G$ be a known generating set.
+    Let $U$ be any $n$-qubit unitary channel such that for every generator $g \in G$, the conjugated operator $U^\dagger g U$ is $k$-Pauli dimensional (resp. $s$-Pauli sparse \emph{and efficiently roundable to a unitary}). 
+    Then, given queries to $U$ and $U^\dagger$, there is an algorithm that outputs a $2n$-qubit unitary channel $V$ satisfying $\distdiamond(U^\dagger \otimes U, V) \leq \eps$ with probability at least $1-\delta$.
+    The algorithm uses $\poly(n, 2^k, m, L, \log(1/\delta)/\eps$ (resp. $\poly(n,s, m, L)\log(1/\delta)/\eps^2$) queries and time, where $L$ is the local length of $G$ (\cref{def:local-length}) and $m \coloneqq \abs{G}$.
+\end{corollary}
+\begin{proof}
+    Combine \cref{cor:pauli-dimension-bootstrap} (resp. \cref{thm:learning-sparsity}) with \cref{thm:efficient-learning-thm}.
+\end{proof}
+
+
+\begin{remark}[Explicit query complexity of \cref{cor:efficient-learning-thm}]
+\label{remark:explicity-query-time}
+   The algorithm uses $O\left(m n L 2^k k \frac{\log(m/\delta)}{\eps}\right)$ (resp. $O\left(m n^2 L^2 s \frac{s + \log(m/\delta)}{\eps^2}\right)$) queries.
+\end{remark}
+
+\subsection{Generalizing to an Infinite Hierarchy of Circuits}
+\label{subsec:hierarchy}
+
+We now generalize \cref{cor:efficient-learning-thm} to an infinite hierarchy of unitary circuits.
+The overarching message of \cref{subsec:framework} is that efficiently learning $U^\dagger g U$ for all $g$ in a generating set $G$ suffices to efficiently learn $U$.
+\cref{cor:efficient-learning-thm} instantiates this theorem in the case where the operators $U^\dagger g U$ are learnable in the case they are $k$-Pauli dimensional or $s$-Pauli sparse. 
+
+We will show that this framework is closed under a natural recursive lifting. 
+Let $\calD_0$ (resp. $\calS_0$) denote the class of $n$-qubit unitary circuits that are $k$-Pauli dimensional (resp. $s$-Pauli sparse and efficiently round-able to a unitary).
+For $d \geq 1$, define 
+\[
+\calD_d \coloneqq \{ U : \text{$\exists$ known generating set $G$ such that $U^\dagger g U \in \calD_{d-1}$ for all $g \in G$} \}, 
+\]
+and define $\calS_d$ analogously. 
+
+
+\begin{theorem}\label{thm:hierarchy}
+    Fix $d \geq 0$. Then every unitary in $U \in \calD_d$ (resp. $U \in \calS_d$) can be learned to diamond distance $\eps$ with success probability at least $1 - \delta$ using $\poly(2^k, n^{2d}, m, L)\cdot \frac{\log1/\delta}{\eps}$ (resp. $\poly(s, n^d, m, L)\cdot \frac{\log (1/\delta)}{\eps^2}$) queries and time.
+\end{theorem}
+\begin{proof}
+The proof proceeds by induction on $d$. 
+The base cases $d=0$ and $d=1$ follow from \cref{cor:pauli-dimension-bootstrap} (resp. \cref{thm:learning-sparsity}) and \cref{cor:efficient-learning-thm}.
+Now suppose the claim holds for $d-1$, and let $U \in \calD_d$ (resp. $U \in \calS_d$).
+By definition, there exists a known generating set $G$ such that for every $g \in G$, the unitary
+\[
+U_g \coloneqq U^\dagger g U \in \calD_{d-1} \quad (\text{resp. } U_g \in \calS_{d-1}).
+\]
+To reconstruct $U$, it suffices (by \cref{thm:efficient-learning-thm}) to learn each $U_g$ to diamond distance $\eps' = O(\frac{\eps}{nL_d})$ and $\delta' = O(\delta/m_d)$, repeated $m$ times for each $U_g$.
+\end{proof}
+
+\begin{remark}[Explicit query complexity of \cref{thm:hierarchy}]
+\label{remark:explicity-query-time-hierarchy}
+    Let $G_i$ be the generating set used to learn level $\calD_{i}$ (resp. $\calS_i$)  and let $L_i$ be the local length of $G_i$.
+    Then define $m \coloneqq \prod_{i=1}^d \abs{G_i}$ and $L \coloneqq \prod_{i=1}^d L_i$.
+    The algorithm uses $O\left(m n^d L 2^k k \frac{\log(m/\delta)}{\eps}\right)$ (resp. $O\left(m n^{2d} L^2 s \frac{s + \log(m/\delta)}{\eps^2}\right)$) queries.
+\end{remark}
+
+
+
+
+
+
+
+
+\section{Applications}
+\label{sec:applications}
+
+We now apply the framework developed in \cref{sec:qnc-plus-clifford} to obtain efficient learning algorithms for several concrete and well-studied classes of quantum circuits. 
+Specifically, we obtain learning algorithms for near-Clifford circuits, quantum $k$-juntas~\cite{chen2023testing}, the Clifford hierarchy~\cite{low2009learning}, fermionic matchgate circuits, and the matchgate hierarchy~\cite{matchgate-hierarchy}. 
+Here, near-Clifford circuits are those composed of Clifford gates and $O(\log n)$ single-qubit non-Clifford gates. 
+We also obtain learning algorithms for compositions of shallow circuits with near-Clifford circuits, as well as compositions of fermionic matchgate circuits with Clifford circuits.
+
+At a high level, these results follow by showing that each of these circuit classes satisfies the condition on Heisenberg-evolved generating sets in \cref{thm:efficient-learning-thm}. 
+The main message of this section is that this condition provides a unifying principle that both recovers and extends a wide range of existing learning algorithms, while in several cases yielding improved guarantees.
+
+
+\subsection{Quantum \texorpdfstring{$k$}{k}-Juntas}
+\label{subsec:juntas}
+
+We present our query-optimal algorithm for learning quantum $k$-juntas in diamond distance. We begin by recalling the definition of a quantum $k$-junta.
+
+\begin{definition}[Quantum $k$-junta]
+    A quantum $k$-junta unitary channel is a unitary channel that only acts non-trivially on $k$-qubits.
+\end{definition}
+In other words, up to permutation of qubits, it acts as $I^{\otimes n-k} \otimes U$, where $U$ is some arbitrary $k$-qubit unitary matrix.
+A query-optimal tomography algorithm for quantum junta channels follows from \cref{cor:pauli-dimension-bootstrap-finegrain}.
+
+\begin{corollary}[Query optimal junta learner without inverse]\label{cor:optimal-junta}
+Let $U \in \C^{2^n \times 2^n}$ be a $k$-junta unitary.
+There is a tomography algorithm that, given query access to $U \in \C^{2^n \times 2^n}$ as well as parameters $\delta, \eps > 0$, outputs an estimate $V$ satisfying $\distdiamond(U, V) \leq \eps$ with probability at least $1-\delta$. 
+Moreover, the algorithm satisfies the following properties:
+\begin{itemize}
+    \item $V$ is a $k^\prime$ junta for $k^\prime \leq k$.
+    \item The algorithm makes at most $O\left(4^k \frac{\log (1/\delta)}{\eps}\right)$ queries to $U$ (and only requires forward access, i.e., it does not require $U^\dagger$ or controlled-$U$).
+    \item The algorithm runs in time \[
+        \widetilde{O}\left(\left( 4^k\left(n+\frac{4^{k}}{\eps} \right)\log(1/\delta) + \left(n + 8^{k}\right)\log^2(1/\delta)\right)\right).
+    \]
+    \item The algorithm uses between $n$ and $2n-1$ additional qubits of space.
+\end{itemize}
+\end{corollary}
+\begin{proof}
+    A $k$-junta WLOG takes the form of $I^{\otimes n-k} \otimes U$, so the support resides within $\paulisupport_{k, 0}$.
+    Apply \cref{cor:pauli-dimension-bootstrap-finegrain} without the inverse for Pauli dimension $2k$ and parameters $a=k$ and $b=0$.
+    The resulting query complexity is just $O\left(4^k \frac{\log (1/\delta)}{\eps}\right)$.
+    Note that, using the bounds from \cref{remark:time-complexity}, the time complexity would be the same (up to logarithmic factors) with or without access to $U^\dagger$, so we will only choose to use forward queries.
+\end{proof}
+
+
+\subsection{Composition of Shallow and Near-Clifford Circuits}
+
+We now give an algorithm for learning unitary channels that can be expressed as the composition of a shallow circuit with a near-Clifford circuit (in either order). 
+By a shallow circuit we mean a depth-$d$ quantum circuit with arbitrary one- and two-qubit gates, and by a near-Clifford circuit we mean a Clifford circuit augmented with at most $t$ arbitrary single-qubit gates. 
+Our algorithm learns such unitaries to accuracy $\eps$ in diamond distance in polynomial time, provided $d = O(\log \log n)$ and $t = O(\log n)$. 
+The class of unitaries covered by our result includes the first level of the recently introduced \emph{Magic Hierarchy} \cite{parham2025quantumcircuitlowerbounds}.
+
+\subsubsection{Clifford Nullity}
+
+\emph{A priori}, it is not obvious which natural classes of unitary channels (besides shallow depth circuits) satisfy the conditions of \cref{cor:efficient-learning-thm}. 
+In this subsection, we show that Clifford circuits doped with a small number of single-qubit non-Clifford gates do satisfy these conditions, which in turn yields an alternative learning algorithm for this class.
+In fact, in \cref{ssec:nullity-and-shallow} we will learn shallow circuits composed with the more general class of near-Clifford unitaries involving small Clifford nullity \cite{jiang2023lower}, which we define below.\footnote{We chose the name `Clifford nullity', rather than `unitary stabilizer nullity' from \cite{jiang2023lower}.}
+
+\begin{definition}[Clifford nullity]\label{def:clifford-nullity}
+    An $n$-qubit unitary channel $U \in \C^{2^n \times 2^n}$ has Clifford nullity $t$ if there exists a subspace $S \subseteq \F_2^{2n}$ of co-dimension $t$ such that for every $x \in S$, there exists some $y\in \F_2^{2n}$ satisfying $U^\dagger W_x U = \pm W_y$.
+\end{definition}
+
+
+Intuitively, Clifford nullity measures how much of the Pauli group is normalized by $U$: nullity $0$ corresponds exactly to Clifford circuits.
+Importantly, if $S$ is the subspace from \cref{def:clifford-nullity}, then for all $x \in S$, the conjugate $U^\dagger W_x U$ lies in a subspace $S^\prime$ of co-dimension $t$.
+Additionally, if $S$ admits a decomposition into an $2a$-dimensional symplectic part and a $b$-dimensional isotropic part then $S^\prime$ does as well.
+
+
+To understand Clifford nullity, we establish the following structural result.
+
+\begin{fact}\label{fact:clifford-nullity-structure}
+    Let $U \in \C^{2^n \times 2^n}$ be an $n$-qubit unitary channel with Clifford nullity $t$.
+    Then $U$ can be decomposed into $C_2 U^\prime C_1$ where $C_2$ and $C_1$ are Clifford unitary channels and $U^\prime$ is $2n-t$-Pauli dimensional.
+    Furthermore, if the subspace $S$ that is stabilized by $U$ has $(n-a-b, b)$ decomposition into a symplectic part of dimension $2(n-a-b)$ and isotropic part of dimension $b$ (so that $2a+b = t$), then $U^\prime$ has Pauli support in $\paulisupport_{a, b}$.
+\end{fact}
+\begin{proof}
+    For conciseness in this proof, we will ignore positive and negative signs when conjugating Pauli operators by a Clifford.
+    Define subspace $T \coloneqq \paulisupport_{a,b}^\sympcomp$.\footnote{One should think of $T$ as the Paulis corresponding to $\{I, X, Y, Z\}^{\otimes(n-a-b)}\otimes \{I, Z\}^{b} \otimes I^{\otimes a}$.}
+    Let $S^\prime \coloneqq U^\dagger S U$ be the image of conjugating the stabilized subspace $S$ by $U$.
+    Let $C_1$ be a Clifford circuit such that $C_1^\dagger S C_1 = T$.
+    Then let $C_2$ be a Clifford circuit such that $C_2^\dagger T C_2 = S^\prime$.
+    Finally, we will stipulate that for $x \in S$, $C_2^\dagger C_1^\dagger W_x C_1 C_2 = U^\dagger W_x U$.
+    
+    We will now show that $U^\prime \coloneqq C_2^\dagger U C_1^\dagger$ commutes with any $W_x$ where $x \in T$.
+    Observe that for $x \in \paulisupport_{n-a-b, b}^\sympcomp$, $C_1 W_x C_1^\dagger = W_y$ for $y \in S$.
+    Therefore,
+    \[
+        (U^\prime)^\dagger W_x U^\prime = (C_2 U^\dagger C_1) W_x (C_1^\dagger U C_2^\dagger) = C_2 (U^\dagger W_y U) C_2^\dagger = C_2 (C_2^\dagger C_1^\dagger W_y C_1 C_2) C_2^\dagger = C_1^\dagger W_y C_1 = W_x.
+    \]
+    To simultaneously commute with everything in $T$, it follows that $\supp(U^\prime) \subseteq T^\sympcomp = \paulisupport_{a,b}$.
+\end{proof}
+
+It is not too difficult to show that the converse of \cref{fact:clifford-nullity-structure} is also true: any unitary with the form $U \coloneqq C_2 U^\prime C_1$ where $C_1$ and $C_2$ are Clifford unitary channels and $\supp(U^\prime) \subseteq \paulisupport_{a, b}$ such that $2a+b = t$.
+As such, it completely characterizes Clifford nullity.
+We also note that $k$-Pauli dimensional unitary channels are therefore a strict subset of Clifford nullity $k$ unitary channels, as we can take $C_2 = I = C_1$.
+
+To better understand these Heisenberg-evolve Pauli operators, we will use the following fact about conjugation of a Pauli dimensional matrix by a Pauli dimensional matrix.
+
+\begin{fact}\label{fact:pauli-dimension-conjugation}
+    Let $A$ and $B$ be $k$- and $\ell$-Pauli dimensional matrices, respectively.
+    Then $A^\dagger B  A$ is $(k+\ell)$-Pauli dimensional, with support over the subspace spanned by $\langle \supp(A), \supp(B) \rangle$.
+\end{fact}
+\begin{proof}
+    We can observe that $A = \sum_{x \in G_1} \alpha_x W_x$ and $B = \sum_{y \in G_2} \alpha_y W_y$ for subspaces $G_1$ and $G_2$ with dimension $k$ and $\ell$ respectively.
+    Then \begin{align*}
+        A^\dagger B A = \sum_{x_1, x_2 \in G_1} \sum_{y \in G_2} \alpha_{x_1}^* \alpha_{x_2} \alpha_y W_{x_1} W_{y} W_{x_2} = \sum_{x_1, x_2 \in G_1} \sum_{y \in G_2} \alpha_{x_1}^* \alpha_{x_2} \alpha_y (-1)^{[y, x_2]} W_{x_1} W_{x_2} W_y
+    \end{align*}
+    As $x_1, x_2$ in a subspace $G_1$, we see that $\supp(A^\dagger B A)$ must lie in the subspace generated by $G_1$ and $G_2$, which is at most $(k+\ell)$-dimensional.
+\end{proof}
+
+\begin{remark}
+    One should note that for two $k$ and $\ell$ Pauli dimensional matrices $A$ and $B$, $AB$ must also be $(k+\ell)$-Pauli dimensional.
+    The benefit of \cref{fact:pauli-dimension-conjugation} is that $A^\dagger B A$ is still only $(k+\ell)$-Pauli dimensional, rather than the na\"ive $(2k+\ell)$-Pauli dimensional bound.
+\end{remark}
+
+
+Using \cref{fact:clifford-nullity-structure,fact:pauli-dimension-conjugation} we can now show that $\supp(U^\dagger A U)$ is low Pauli dimensional when $A$ is low Pauli dimensional and $U$ is a unitary channel with small Clifford nullity.
+
+\begin{lemma}\label{lemma:nullity-conjugation}
+    $U \in \C^{2^n \times 2^n}$ have Clifford nullity $t$ and let $A$ be a matrix that is $k$-Pauli dimensional.
+    Then $U^\dagger A U$ is at most $(k+t)$-Pauli dimensional.
+\end{lemma}
+\begin{proof}
+    From \cref{fact:clifford-nullity-structure}, $U = C_2 U^\prime C_1$ for Clifford unitary channels $C_2$ and $C_1$ and $t$-Pauli dimensional unitary channel $U^\prime$.
+    Observe that 
+    \begin{align*}
+        U^\dagger A U = (C_2 U^\prime C_1)^\dagger A (C_2 U^\prime C_1)\\
+        = C_1^\dagger \left((U^\prime)^\dagger (C_2^\dagger A C_2) U^\prime\right) C_1
+    \end{align*}
+    and that $B \coloneqq C_2^\dagger A C_2$ is still $k$-Pauli dimensional.
+    Therefore $D \coloneqq (U^\prime)^\dagger B U^\prime$ is $(k+t)$-Pauli dimensional by \cref{fact:clifford-nullity-structure}.
+    Finally, $C_1^\dagger D C_1$ is again still $(k+t)$-Pauli dimensional as the Clifford unitary just permutes the Pauli decomposition.
+\end{proof}
+
+Last but not least, to connect this definition to circuits one may be more familiar with, we recall a standard fact from the stabilizer formalism literature (see, e.g., \cite{leone-stabilizer-nullity,grewal2023improved}), which shows that Clifford circuits doped with a small number of single-qubit non-Clifford gates has small Clifford nullity.
+
+\begin{fact}\label{fact:doped-to-nullity}
+    A Clifford circuit augmented by $t$ single-qubit non-Clifford gates has Clifford nullity at most $2t$.\footnote{If the non-Clifford gates are limited to single-qubit Pauli rotations, such as the $T$ gate, then the nullity is at most $t$.}
+\end{fact}
+
+This is actually a special case of the more general fact that alternations of juntas and Clifford circuits have bounded Clifford nullity.
+It  follows that such circuits can also be efficiently learned by us, even in composition with a shallow-depth circuit.
+
+\begin{fact}\label{fact:junta-to-nullity}
+    Let $U$ be a circuit that alternates between unitaries with nullity $t_i$ and quantum juntas on $k_i$ qubits.
+    Then $U$ has Clifford nullity at most $\sum_i 2k_i + t_i$.
+\end{fact}
+
+\subsubsection{Tomography Algorithm}\label{ssec:nullity-and-shallow}
+
+We now establish the key technical fact: for $U$ decomposable into a shallow circuit and a unitary of bounded Clifford nullity, the Heisenberg-evolved single-qubit Paulis remain low-dimensional.
+
+\begin{lemma}\label{lem:qnc-plus-clifford-heisenberg-pauli}
+    Let $U \in \C^{2^n \times 2^n}$ be expressible as $U = QC$, where $Q$ is a depth-$d$ quantum circuit and $C$ has Clifford nullity $t$.
+    Then, for every weight-one Pauli operator $P_i$ that acts non-trivially only on qubit $i$, $U^\dagger P U$ is $(2^{d+1} + t)$-Pauli dimensional.
+    Moreover, $\supp(C_2 U^\dagger P U C_2^\dagger) \subseteq \paulisupport_{2^{d}+\ell, t-2\ell} $ for some \emph{other} Clifford circuit $C_2$ and integer $\ell \leq \lfloor \frac{t}{2}\rfloor$.
+\end{lemma}
+\begin{proof}
+    Observe (as we argued earlier in this section) that $Q^\dagger P_i Q$ is a $2^d$-junta. Because $k$-juntas are $2k$-Pauli dimensional, the Heisenberg-evolved operator is therefore $2^{d+1}$-Pauli dimensional with a $(2^d, 0)$ structure.
+    Finally, apply \cref{lemma:nullity-conjugation} to show that $C^\dagger (Q^\dagger P_i Q) C$ is $(2^{d+1}+t)$-Pauli dimensional.
+\end{proof}
+
+We are now ready to state our learning algorithm for unitary channels that decompose into a shallow circuit composed with a unitary of bounded Clifford nullity.
+Together with \cref{fact:doped-to-nullity}, which shows that Clifford circuits augmented with $t$ single-qubit gates have Clifford nullity $O(t)$, this yields the main result of the section.
+
+\begin{theorem}\label{thm:learn-magic-heirarchy}
+    Let $U \in \C^{2^n \times 2^n}$ be an $n$-qubit unitary that can be written either as $U = QC$ or $U = CQ$, where $Q$ is a depth-$d$ circuit and $C$ has Clifford nullity $t$.
+    Then, given query access to $U$ and $U^\dagger$, there exists an algorithm that, with probability at least $1-\delta$, outputs a $2n$-qubit unitary channel $V$ such that $\distdiamond(U^\dagger \otimes U, V) \leq \eps$ using \[O\left(2^{2^d + t}\left(2^{2^d} + t\right) \, \tfrac{n^2}{\varepsilon} \log(n/\delta)\right)\]
+    queries to $U$ and $U^\dagger$, and 
+    \[
+        \widetilde{O}\left(\left(2^{3\cdot 2^d + t} \left(8^t + \log(n/\delta)\right) + n\left(\frac{2^{4\cdot 2^d +2t}}{\eps}  + \log(n/\delta)\right)\right) n \log(n/\delta)\right)
+    \]
+    time.
+\end{theorem}
+\begin{proof}
+Since we have access to both $U$ and $U^\dagger$, we may assume without loss of generality that $U = Q C$.
+By \cref{lem:qnc-plus-clifford-heisenberg-pauli}, for every weight-one Pauli $P_i$, the conjugate $U^\dagger P_i U$ is $(2^{d+1}+t)$-Pauli dimensional.
+Furthermore, for every weight-one Pauli $P_i$, there exists a Clifford circuit $C_2$ and integer $t \leq \lfloor \frac{t}{2}\rfloor$ where $\supp(C_2 U^\dagger P_i U C_2^\dagger) \subseteq \paulisupport_{2^d + \ell, t-\ell}$.
+Applying \cref{cor:efficient-learning-thm} with worst-case parameter $a=2^d$ and $b = t$ then yields the claimed query and time complexities.
+\end{proof}
+
+
+Let us conclude with a few remarks about \cref{thm:learn-magic-heirarchy}.
+First, our algorithm is \emph{improper} in the sense that the output is not itself a shallow circuit composed with a near-Clifford circuit. 
+Instead, the algorithm returns a circuit consisting of $\widetilde{O}(2^d + t)$ alternating layers of Clifford circuits and depth-$\widetilde{O}(4^{2^{d}+t})$ circuits.
+We leave it as an open problem to design a proper learning algorithm. 
+
+Second, the $1/\eps$ Heisenberg scaling from \cref{cor:pauli-dimension-bootstrap-finegrain} results in an improved $n$ dependence in \cref{thm:learn-magic-heirarchy} for this concept class.
+Had our algorithm scaled as $1/\eps^2$, there would be an extra factor of $n$ in the query and time complexities of \cref{thm:learn-magic-heirarchy} wherever $\eps$ appears.
+
+Third, notion of Clifford nullity is quite powerful, as shown in \cref{fact:junta-to-nullity}.
+This means that the following can be learned as a corollary of \cref{thm:learn-magic-heirarchy}.
+
+\begin{corollary}\label{cor:alternating-junta-clifford}
+    Let $U \in \C^{2^n \times 2^n}$ be an $n$-qubit unitary that can be written as
+    \[
+        U \coloneqq \prod_i (J_i C_i)
+    \]
+    where $J_i$ is a junta on $k_i$ qubits and $C_i$ is a unitary with Clifford nullity $t_i$.
+    Then, given query access to $U$ and $U^\dagger$, there exists an algorithm that, with probability at least $1-\delta$, outputs a $2n$-qubit unitary channel $V$ such that $\distdiamond(U^\dagger \otimes U, V) \leq \eps$ using \[O\left(2^{t} t \, \tfrac{n^2}{\varepsilon} \log(n/\delta)\right)\]
+    queries to $U$ and $U^\dagger$, and 
+    \[
+        \widetilde{O}\left(\left(2^{t} \left(8^t + \log(n/\delta)\right) + n\left(\frac{2^{2t}}{\eps}  + \log(n/\delta)\right)\right) n \log(n/\delta)\right)
+    \]
+    time, where $t = \sum_i 2k_i + t_i$.
+\end{corollary}
+\begin{proof}
+    By \cref{fact:junta-to-nullity}, we can see that the Clifford nullity of $U$ is at most $t$.
+    We then apply \cref{thm:learn-magic-heirarchy}.
+\end{proof}
+
+
+\subsection{Composition of Matchgate and Clifford Circuits}
+Like Clifford circuits, matchgates are a set of highly expressive, but non-universal circuits that are classically simulable~\cite{valiant2002quantum,bravyi2019approximation}.
+They are equivalent to fermionic Gaussian Unitaries \cite{terhal2002classical,knill2001fermioniclinearopticsmatchgates}, which model non-interacting fermions, after undergoing the Jordan--Wigner transformation to map them to a qubit system.
+They are therefore important in condensed matter physics, quantum chemistry, and many-body physics.
+
+
+\begin{definition}[Jordan--Wigner Majoranas]\label{def:majorana}
+    We define the Majorana operators on a qubit system, having undergone the Jordan--Wigner transformation, to be 
+    \[
+    \gamma_{2a-1} \coloneqq Z^{\otimes a-1} \otimes X \otimes I^{\otimes n-a},\,\, \gamma_{2a} \coloneqq Z^{\otimes a} \otimes Y \otimes I^{\otimes n-a}
+    \]
+    for $a \in [n]$.
+\end{definition}
+
+Observe that the Jordan--Wigner Majoranas are a generating set of minimal size $2n$, but maximal local length $2n$.
+They are also mutually anti-commuting, which we will need to apply \cref{fact:majorana-rounding}.
+
+\begin{definition}[Matchgate circuit]\label{def:matchgate}
+    We define the set of Match gates circuits to be the circuits such that for all $a \in [2n]$
+    \[
+    U^\dagger \gamma_a U = \sum_{\ell = 1}^{2n} M_{b a} \gamma_b
+    \]
+    for some orthogonal matrix $M \in O(2n)$.
+\end{definition}
+
+From the definition, we can see that the Heisenberg-evolved Jordan--Wigner Majoranas of a Match gate circuit are $2n$-sparse.
+
+
+
+
+
+\begin{theorem}\label{thm:learn-match-plus-clifford}
+    Let $U \in \C^{2^n \times 2^n}$ be an $n$-qubit unitary that can be written either as $U = MC$ or $U = CM$, where $M$ is a Matchgate circuit and $C$ is a Clifford circuit.
+    Then, given query access to $U$ and $U^\dagger$, there exists an algorithm that, with probability at least $1-\delta$, outputs a $2n$-qubit unitary channel $V$ such that $\distdiamond(U^\dagger \otimes U, V) \leq \eps$ using \[O\left(n^6 \frac{n + \log(1/\delta)}{\eps^2}\right)\]
+    queries to $U$ and $U^\dagger$, and 
+    \[
+        O\left(n^7 \frac{n + \log(1/\delta)}{\eps^2}\right)
+    \]
+    time.
+\end{theorem}
+\begin{proof}
+    Observe that conjugating the Jordan--Wigner Majorana operator by a Matchgate circuit leaves us with a $2n$-Pauli sparse unitary composed of mutually anti-commuting Pauli operators.
+    By then conjugating with a circuit with Clifford circuit, these anti-commuting Pauli operators will get mapped to a different set of mutually anti-commuting Pauli operators, whilst preserving sparsity.
+    This means that we can time efficiently round the results of \cref{thm:learning-sparsity} to a unitary via \cref{fact:majorana-rounding}.
+    We then apply \cref{cor:efficient-learning-thm} with $\abs{G} = 2n$, the number of Majoranas operators, Pauli sparsity $s  = O(2^t n)$, and $L = 2n$ the local length.
+\end{proof}
+
+
+
+
+\subsection{The Clifford and Matchgate Hierarchies}
+
+We now show that our techniques yields learning algorithms for both the Clifford hierarchy~\cite{gottesman1999demonstrating} and the recently introduced matchgate hierarchy~\cite{matchgate-hierarchy}. 
+Learning algorithms for these hierarchies were previously given in ~\cite{low2009learning,matchgate-hierarchy}.
+First, we define the hierarchies. 
+
+\begin{definition}[Clifford hierarchy]
+    For $n \in \mathbb{N}$, let $\calC_0$ be the set of Pauli operators.
+    Then for $k \geq 1$, we define $\calC_{k} \coloneqq \{U \in U(2^n) : \forall P \in \calC_0, U^\dagger P U \in \calC_{k-1}\}$ to be the $k$-the level of the Clifford Hierarchy.
+\end{definition}
+
+\begin{definition}[Matchgate hierarchy]
+    For $n \in \mathbb{N}$, let $\calC_0$ be the set of unitaries supported solely on the Jordan--Wigner Majorana operators.
+    Then for $k \geq 1$, we define $\calC_{k} \coloneqq \{U \in U(2^n) : \forall P \in \calC_0, U^\dagger P U \in \calC_{k-1}\}$ to be the $k$-the level of the matchgate hierarchy.
+\end{definition}
+
+It is immediately evident from their recursive definitions that both of these hierarchies lie in the hierarchy defined in \cref{subsec:hierarchy} and are therefore efficiently learnable by \cref{thm:hierarchy}.

@@ -25,8 +25,15 @@ Campaign start: 2026-07-31.
     ClaudeBot - respected, not evaded). Patch running: SciRate2023->QIP2024
     pair, OpenAlex citation proxy for momentum, arXiv-id backfill for exact
     matching, leave-one-year-out trend validation.
-- [ ] Phase 2: Open-problem mining + tex ground truth (launched in parallel
-      with hindcast patch)
+- [x] Phase 2: Open-problem mining + tex ground truth (62 verified-open
+      problems across 6 areas, 0 quote mismatches, ~100 tex sources in
+      campaign/literature/). Shortlist: analysis/problem_shortlist.md — 8
+      targets + 3 reserves, each with named constant, imported first tool,
+      kill criteria. Top: gibbs-mixing-3 (46 -> 1/2 discriminant constant,
+      Schur multipliers), magic-1 (Mehraban-Tahmasbi delta_k, Minkowski II
+      on Barnes-Wall), learning-10 (Pauli sparsity vs dimensionality, PFR).
+- [ ] Phase 3: Audition round (8 attackers + conditional adversarial
+      refuters + judge) — launched.
 - [ ] Phase 3: Solution attempts (auditioned)
 - [ ] Phase 4: Adversarial review
 - [ ] Phase 5: Loop 3–4 until 1–2 candidates

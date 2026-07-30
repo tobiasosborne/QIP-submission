@@ -1,0 +1,2051 @@
+\documentclass[11pt]{article}
+% \usepackage{fullpage}
+\usepackage[letterpaper, margin=1in]{geometry}
+\usepackage{bbm}
+\usepackage{mathrsfs}
+\usepackage{epsfig}
+\usepackage{soul,color}
+\usepackage{graphicx}
+\usepackage{enumitem}
+\usepackage{amsfonts}
+\usepackage{amsthm}
+\usepackage[figuresright]{rotating}
+\usepackage{amssymb}
+\usepackage{amsmath}
+\usepackage{dcolumn}
+\usepackage{physics}
+\usepackage{float} 
+\usepackage{bm}
+\usepackage{verbatim}
+\usepackage[normalem]{ulem}
+\usepackage[ruled,vlined,linesnumbered]{algorithm2e}
+\usepackage{setspace}
+\setlength{\skiptext}{10pt}
+\setlength{\skiprule}{5pt}
+\usepackage[colorlinks,linkcolor=blue,anchorcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\usepackage{cleveref}
+\usepackage{stackengine}
+\usepackage{qcircuit}
+\usepackage{mathrsfs}
+\usepackage{makecell}
+
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, calc}
+
+
+\usepackage{xcolor}
+% \newtheorem{theorem}{Theorem}
+% \newtheorem{lemma}[theorem]{Lemma}
+% \newtheorem{corollary}[theorem]{Corollary}
+% \newtheorem{example}[theorem]{Example}
+% \newtheorem{proposition}[theorem]{Proposition}
+% \newtheorem{definition}{Definition}[section]
+% \newtheorem{fact}{Fact}[section]
+% \newtheorem{remark}{Remark}[section]
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{definition}{Definition}[section]
+\newtheorem{fact}{Fact}[section]
+\newtheorem{remark}{Remark}[section]
+
+\renewcommand{\arraystretch}{1.2}
+
+\newcommand{\plog}[1]{\mathrm{polylog}\left(#1\right)}
+\newcommand{\poly}[1]{\mathrm{poly}\left(#1\right)}
+\newcommand{\sign}{\mathrm{sign}}
+\newcommand{\pr}[1]{\mathrm{Pr}\left[#1\right]}
+\newcommand{\lr}[1]{\left(#1\right)}
+\newcommand{\E}[1]{\mathbb{E}\left[#1\right]}
+\newcommand{\bH}{\mathbb{H}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\cB}{\mathcal{B}}
+\newcommand{\cC}{\mathcal{C}}
+\newcommand{\cD}{\mathcal{D}}
+\newcommand{\cE}{\mathcal{E}}
+\newcommand{\cH}{\mathcal{H}}
+\newcommand{\cK}{\mathcal{K}}
+\newcommand{\cL}{\mathcal{L}}
+\newcommand{\cM}{\mathcal{M}}
+\newcommand{\cN}{\mathcal{N}}
+\newcommand{\cP}{\mathcal{P}}
+\newcommand{\cS}{\mathcal{S}}
+\newcommand{\cT}{\mathcal{T}}
+\newcommand{\cU}{\mathcal{U}}
+\newcommand{\cV}{\mathcal{V}}
+\newcommand{\udt}{\mathcal{U}_{\delta t}}
+\newcommand{\tudt}{\widetilde{\mathcal{U}}_{\delta t}}
+\newcommand{\sA}{\mathsf{A}}
+\newcommand{\sB}{\mathsf{B}}
+\newcommand{\sE}{\mathsf{E}}
+\newcommand{\sS}{\mathsf{S}}
+\newcommand{\sV}{\mathsf{V}}
+\newcommand{\bnorm}[1]{\Big\|#1\Big\|}
+\newcommand{\rb}{\rho_\beta}
+\newcommand{\erfc}{\mathrm{erfc}}
+\newcommand{\tmix}{T_\mathrm{mix}}
+\newcommand{\tmixl}{T_\mathrm{mix,loc}}
+\newcommand{\Tset}{\mathscr{T}}
+\newcommand{\trange}{\operatorname{range}_{\Tset}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\range}{\operatorname{range}}
+\newcommand{\acosh}{\operatorname{acosh}}
+\DeclareMathOperator*{\argmin}{arg\,min}
+
+\def\ba#1\ea{\begin{equation}#1\end{equation}}
+
+\definecolor{Magenta}{rgb}{1,0,1}
+\def\magenta{\color{Magenta}}
+\newcommand{\bk}[1]{{\magenta Bobak's Note: #1}}
+\newcommand{\az}[1]{{\color{blue} Alexander's Note: #1}}
+\newcommand{\dg}[1]{{\color{orange} David's Note: #1}}
+
+\begin{document}
+\title{Slow Mixing of Quantum Gibbs Samplers}
+
+\author{
+{\sf David Gamarnik}\thanks{Operations Research Center, Statistics and Data Science Center,  Sloan School of Management, MIT; e-mail: {\href{mailto:gamarnik@mit.edu}{\texttt{gamarnik@mit.edu}}}} \thanks{Funding from NSF Grant CISE-2233897 is gratefully acknowledged.}
+\and
+{\sf Bobak T.\ Kiani}\thanks{John A. Paulson School of Engineering and Applied Sciences, Harvard; e-mail: {\href{mailto:bkiani@g.harvard.edu}{\texttt{bkiani@g.harvard.edu}}}.}
+\and
+{\sf Alexander Zlokapa}\thanks{Center for Theoretical Physics, MIT; e-mail: {\href{mailto:azlokapa@mit.edu}{\texttt{azlokapa@mit.edu}}} } \thanks{Funding from the Hertz Foundation is gratefully acknowledged.}
+}
+\date{ }
+
+\maketitle
+\begin{abstract} 
+%%%% SHORTENED VERSION ON ARXIV %%%
+% Preparing thermal (Gibbs) states is a common task in physics and computer science. Recent algorithms mimic cooling via system-bath coupling, where the cost is determined by mixing time, akin to classical Metropolis-like algorithms. However, few methods exist to demonstrate slow mixing in quantum systems, unlike the well-established classical tools for systems like the Ising model and constraint satisfaction problems. We present a quantum generalization of these tools through a generic bottleneck lemma that implies slow mixing in quantum systems. This lemma focuses on quantum measures of distance, analogous to the classical Hamming distance but rooted in uniquely quantum principles and quantified either through Bohr spectrum jumps or operator locality.
+
+% Using our bottleneck lemma, we establish unconditional lower bounds on the mixing times of Gibbs samplers for several families of Hamiltonians at low temperatures. For classical Hamiltonians with mixing time lower bounds $T_\mathrm{mix} = 2^{\Omega(n^\alpha)}$, we prove that quantum Gibbs samplers also have $T_\mathrm{mix} = 2^{\Omega(n^\alpha)}$. This applies to models like random $K$-SAT instances and spin glasses. For stabilizer Hamiltonians, we provide a concise proof of exponential lower bounds $T_\mathrm{mix} = 2^{\Omega(n)}$ on mixing times of good $n$-qubit stabilizer codes at low constant temperature, improving upon previous bounds of $T_\mathrm{mix} = 2^{\Omega(\sqrt n)}$. Finally, for $H = H_0 + h\sum_i X_i$ with $H_0$ diagonal in $Z$ basis, we show that a linear free energy barrier in $H_0$ leads to $T_\mathrm{mix} = 2^{\Omega(n)}$ for local Gibbs samplers at low temperature and small $h$. Even with sublinear barriers, we use Poisson Feynman-Kac techniques to lift classical bottlenecks to quantum ones establishing an asymptotically tight lower bound $T_\mathrm{mix} = 2^{n^{1/2-o(1)}}$ for the 2D transverse field Ising model.
+
+Thermal (Gibbs) state preparation is a common task in physics and computer science. Recent works~\cite{chen2023efficient,gilyen2024quantum,ding2024efficient} propose algorithms based on open system dynamics associated with the cooling of a system coupled to a bath. The cost of these algorithms is given by a mixing time, analogous to the mixing time of classical Metropolis-like sampling algorithms. Few methods are available to bound mixing times of non-commuting quantum Hamiltonians or to show slow mixing of quantum systems. In contrast, a standard set of tools exist classically to lower-bound mixing times of canonical systems such as the Ising model on a lattice and constraint satisfaction problems on random hypergraphs.
+
+Here, we provide a quantum generalization of these tools via a generic bottleneck lemma that implies slow mixing of quantum systems. This lemma centers on distinct quantum measures of distance, analogous in role to Hamming distance in the classical setting, yet rooted in uniquely quantum principles. We show two such suitable measures of distance in terms of Bohr spectrum jumps and the locality of Lindblad operators. We apply our bottleneck lemma to show unconditional lower bounds on the mixing time of the recently proposed Gibbs samplers for several families of Hamiltonians.
+\begin{enumerate}
+    \item \emph{Commuting systems: classical Hamiltonians.} Given a classical Hamiltonian and a classical bottleneck giving mixing time lower bound $\tmix = 2^{\Omega(n^\alpha)}$ for classical Metropolis-like algorithms at inverse temperatures $\beta > \beta_c$, we show quantum Gibbs samplers also satisfy $\tmix = 2^{\Omega(n^\alpha)}$ for $\beta > \beta_c$ despite the ability to perform off-diagonal operations; such models include random $K$-SAT instances and $p$-spin glasses.
+    \item \emph{Commuting systems: stabilizer code Hamiltonians.} Our formalism yields a short proof of exponential lower bounds on mixing times $\tmix = 2^{\Omega(n)}$ of good $n$-qubit stabilizer codes at constant temperature.
+    \item \emph{Non-commuting systems: classical Hamiltonians in transverse field.}
+    For $H=-H_0 - h \sum_i X_i$ with constant-degree $H_0$ diagonal in the $Z$ basis, we show that a linear free energy barrier in $H_0$ implies $\tmix = 2^{\Omega(n)}$ for (non-geometrically) local Gibbs samplers at constant temperature and small constant field strength $h$.
+    For a sublinear free energy barrier, we develop techniques based on the Poisson Feynman-Kac representation to lift classical bottlenecks of diagonal Hamiltonians to quantum bottlenecks in the presence of a transverse field. As an example, we show an asymptotically tight lower bound of $\tmix = 2^{n^{1/2-o(1)}}$ for the $\sqrt n \times \sqrt n$ 2D ferromagnetic transverse field Ising model and (geometrically) quasi-local Gibbs samplers at constant temperature.
+\end{enumerate}
+\end{abstract}
+
+\pagebreak
+\tableofcontents
+\pagebreak
+
+\section{Introduction}
+
+The problem of efficiently sampling from a thermal (Gibbs) distribution is a fundamental task in computer science and statistical mechanics. For a quantum system described by a Hamiltonian $H$ and an inverse temperature $\beta$, the task of a quantum Gibbs sampler is to prepare the Gibbs state
+\begin{equation}
+    \rho_\beta = \frac{e^{-\beta H}}{\text{Tr}(e^{-\beta H})}.
+\end{equation}
+In physics, $\rho_\beta$ represents the thermal equilibrium state of the system and is thus of interest in the context of quantum simulation, such as measuring properties of low-energy states or probing phase transitions with respect to temperature~\cite{alhambra2023quantum}. In computer science, 
+sampling from the Gibbs state is a fundamental step in the algorithmic problem of counting in graphs~\cite{jerrum1996markov}. Also
+sampling from $\rho_\beta$ is used as a primitive in tasks such as quantum semidefinite programming solvers~\cite{brandao2017quantum,van2017quantum,brandao2019quantum}, and is generally expected to be useful in optimization due to the applicability of its classical analogue of Metropolis sampling~\cite{metropolis1953equation}.
+
+In nature, a physical system in thermal equilibrium with a heat bath can be modeled as a system interacting with its environment in the weak-coupling infinite-time limit. The dynamics of this open system are governed by the Lindblad equation; in particular, the weak-coupling infinite-time limit corresponds to a choice of quantum channel $\cL$ known as the Davies generator~\cite{davies1974markovian,davies1976quantum,davies1979generators}, whose time evolution $e^{\cL t}$ maps any input state to the Gibbs state as $t\to\infty$. The Davies generator has a fixed point $\cL(\rho_\beta) = 0$ and satisfies detailed balance (i.e., reversibility). However, the implementation of such generators is challenging due to potential non-locality and lack of smoothness in the construction of the Lindbladian. Finding an efficient alternative to the Davies generator that is implementable on a quantum computer has been a long-standing challenge. Recent developments have made significant success in this regard~\cite{chen2023efficient,gilyen2024quantum,ding2024efficient}, constructing Lindbladians $\cL$ that overcome some of the limitations posed by Davies generators yet also satisfy the fixed point and detailed balance properties. 
+
+To guarantee that a Lindbladian Gibbs sampler prepares the Gibbs state \emph{efficiently} from any initialization, one must upper-bound the mixing time associated with approximating the Gibbs distribution to within a specified accuracy. More formally, given a Lindbladian $\cL$, $\tmix(\cL)$ is the smallest time for which, for any states $\rho$ and $\sigma$, $\norm{e^{\cL T}[\rho-\sigma]}_1 \leq \epsilon \norm{\rho - \sigma}_1 $ for constant $\epsilon \leq \frac{1}{2}$:
+\begin{equation}
+\label{eq:tmix}
+    \tmix := \max_{\rho, \sigma} \min \left\{ T: \norm{e^{\cL T}[\rho-\sigma]}_1 \leq \epsilon \norm{\rho - \sigma}_1 \right\}.
+\end{equation}
+Tools to upper or lower bound the mixing times for quantum Gibbs samplers remain limited; specific results known in the literature will be given below. Most works focus on upper bounds and either address commuting Hamiltonians (using log-Sobolev inequalities~\cite{kastoryano2013quantum,bardet2024entropy,bardet2023rapid,capel2020modified,bardet2022approximate,bardet2021modified,gao2022complete,kochanowski2024rapid}) or irreversible quantum Gibbs samplers (using hypocoercivity~\cite{fang2024mixing,li2024quantum}). Few results are known showing provable lower bounds on the mixing time of these quantum Gibbs samplers. Available proofs are largely restricted to mixing times of commuting Hamiltonians such as those for quantum codes~\cite{dennis2002topological,alicki2010thermal,hong2024quantum}. To the best of our knowledge, the following natural questions remain open.
+\begin{enumerate}[label=(\roman*)]
+    \item Given a classical Hamiltonian that mixes slowly for classical Metropolis-like algorithms, can a quantum Gibbs sampler be efficient?
+    \item In the non-commuting setting, can a quantum Gibbs sampler be efficient for such classical Hamiltonians when a transverse field is introduced?
+\end{enumerate}
+In this work, we will provide lower bounds --- in particular, exponential lower bounds for several models --- answering these questions. Our results will be obtained in the low-temperature regime,
+when the temperature is below some constant threshold (system
+size independent), and when the 
+parameter associated with the transverse field is also a constant
+below some threshold.
+
+
+
+Bounds on the mixing time for classical Hamiltonians 
+are understood rather well for classical
+sampling algorithms such as Markov Chain Monte Carlo (MCMC) and its specific
+variant called Glauber dynamics. Polynomial upper
+bounds on mixing time can be obtained by considering isoperimetric properties
+of the underlying chain state space, specifically using 
+Poincar\'e/Cheeger/log-Sobelev inequalities,
+or other methods, such as coupling~\cite{levin2017markov}.
+Lower bounds on mixing time can be obtained
+by identifying subsets of the state space for which the (probabilistic) flow
+out of the subsets is low, often exponentially low. These subsets then
+create
+barriers to fast mixing sometimes called free energy barrier. A canonical example
+of slow mixing example is the 
+Ising model on a lattice~\cite{thomas1989bound,levin2017markov},
+and hard-core model, also on a lattice
+\cite{randall2006slow}. The Ising model on the lattice
+is one of the models we consider in this paper.
+
+Slow mixing has been analyzed also in the context of random structures such as 
+random graphs, random constraint satisfaction problems (random CSPs) and (classical) spin glasses.
+In this case, identifying sets with low flow-out directly is difficult. Instead,
+the existence of such sets is proven probabilistically roughly along the following
+lines. First, the property known as \emph{overlap gap property} (OGP) is proven to take
+place with high probability. The property states that
+the set of pairwise distances between states with low energy  
+exhibit  a gap~\cite{mezard2009information,gamarnik2021overlap,gamarnik2022disordered,gamarnik2023disordered}. The presence of the
+gap implies that the low energy states can be partitioned into clusters, separated
+by large distance and large energy barriers, thus creating
+free energy barriers~\cite{ben2018spectral}. The presence of such clusters
+in random CSPs was established in~\cite{achlioptas2006solution} and~\cite{mezard2005clustering}, and 
+in spin glasses it was established 
+in~\cite{talagrand2000rigorous,gamarnik2023shattering}. For a book
+treatment see~\cite{talagrand2010mean}.
+Such clusters constitute examples
+of subsets with low flow-out rates, thus proving slow mixing. The clustering
+structure of the solutions space is often called dynamical replica symmetry
+breaking in the statistical physics literature~\cite{mezard2009information}. 
+
+
+
+Our work provides a quantum generalization of the classical tools associated with insights such as slow mixing arising due 
+to sets with low flow out and the OGP.
+Key to this work is a notion of distance associated with quantum Gibbs samplers constructed from transitions between eigenstates that are accessible via the Davies generator. While classically, the Hamming distance often suffices to define an OGP, the correct quantum generalization is not obvious: for example, how far apart are the (unnormalized) states $\ket{0\cdots0} + \ket{1\cdots 1}$ and $\ket{0 \cdots 0} - \ket{1\cdots 1}$, or the states $\ket{0\cdots 0}$ and $\sqrt{1-\epsilon^2}\ket{0\cdots 0} + \epsilon \ket{1\cdots 1}$? For Gibbs samplers based on Lindbladian dynamics, one natural measure of distance is based on the lightcone of the Lindbladian $\cL$. However, we are interested in the regime where $\cL$ is applied exponentially many times, preventing a naive lightcone analysis from showing slow mixing. Moreover, some of our results will hold even when the Lindblad operators are geometrically non-local.
+
+We provide a measure of distance in terms of jump operators and the Hamiltonian eigenbasis, giving an appropriate metric to prove a bottleneck lemma. We apply the lemma to show slow mixing under quantum Gibbs samplers for all classical Hamiltonians that mix slowly under classical Metropolis-like algorithms, such as random $K$-SAT instances. Our methods easily extend to commuting Hamiltonians, such as those of quantum stabilizer codes. This formalism thus resolves the first open question in the negative.
+
+Adding a transverse field (with constant strength) to a classical Hamiltonian breaks commutativity of the Hamiltonian; generically, this makes the Davies generator non-local and introduces technical challenges due to a nontrivial eigenbasis. We show that for local (or quasi-local) Gibbs sampling algorithms, such as~\cite{chen2023efficient,gilyen2024quantum} applied to geometrically local Hamiltonians, slow mixing lower bounds persist in the presence of a transverse field. We prove this by using the Poisson Feynman-Kac representation~\cite{crawford2007thermodynamics,leschke2021free} of the Gibbs state, and then by upper bounding the support on the classical bottleneck region. These bounds are  computed in our  non-commuting Hamiltonian Gibbs measure by evaluating a path integral over independent Poisson point processes associated with the  Feynman-Kac representation. As an application of this argument, we show a superpolynomial mixing time lower bound for the 2D transverse field Ising model in the ferromagnetic phase. This provides a negative answer to the second open question for one of the most canonical systems.
+
+Before presenting our results in more detail in Sec.~\ref{sec:summary}, we review some of the related work in the literature.
+
+\subsection{Related work}
+Our results concern mixing time lower bounds that apply to the successful line of recent work on Lindbladian Gibbs samplers~\cite{rall2023thermal,chen2023quantum,chen2023efficient,wocjan2023szegedy,ding2024single,ding2024efficient,gilyen2024quantum} based on the Davies generator~\cite{davies1974markovian,davies1976quantum,davies1979generators}. At the same time though we should acknowledge the existence of Gibbs samplers based on other primitives such as quantum phase estimation and singular value transformation~\cite{temme2011quantum,chowdhury2016quantum,gilyen2019quantum}. We briefly review what is known of the mixing time~\eqref{eq:tmix} of Lindbladian Gibbs samplers with fixed point $e^{\cL t}(\rho_\beta) = \rho_\beta$.
+
+The mixing time can be analyzed by bounding the spectral gap associated with the map $\cL$. For example, lower bounds on the spectral gap using correlation decay and Poincar\'e inequalities can show upper bounds on the mixing time of commuting Hamiltonians~\cite{kastoryano2016quantum,temme2017thermalization}. (In comparison, our results concern \emph{lower} bounds on the mixing time.) For specific commuting models related to error correction, a notable line of work shows results related to the Arrhenius law~\cite{bravyi2009no,brown2016quantum}: heuristically, the Arrhenius law anticipates that the mixing time is exponential in the energy barrier given by the maximal energy of intermediate states in a sequence of local transformations that take a ground state to an orthogonal ground state, minimized over all such sequences. However, the connection between the energy barrier and the thermalization time is not fully rigorous. Instead, the Arrhenius law only provides an \emph{upper} bound on the mixing time~\cite{bravyi2013quantum,michnicki20143d,yoshida2014violation}. A more careful characterization of the mixing time requires analyzing \emph{free} energy, which includes the entropic contribution.
+
+In the self-correcting quantum memory literature, related upper bounds on the mixing times of error correction codes and stabilizer Hamiltonians are found in~\cite{alicki2009thermalization,komar2016necessity,lucia2023thermalization,temme2015fast}. Several lower bounds on mixing time (with respect to the Davies generator) are also known. The most important of these works are the 4D toric code lower bounds~\cite{dennis2002topological,alicki2010thermal}, which use a Peierls-like argument to show slow mixing (and requires a Lindbladian that satisfies detailed balance). Work related to codes under weak local perturbation includes~\cite{hastings2011topological}, which rules out topological order from local commuting Hamiltonians on the 2D lattice. Perhaps the most relevant result in this line of work is~\cite{chesi2010thermodynamic}, which considers non-commuting Hamiltonians due to subsystem codes and shows a polynomial mixing time lower bound (as opposed to the superpolynomial lower bounds shown here, which we refer to as \emph{slow} mixing) via the structure provided by logical operators in the code.
+
+Another line of work on mixing time bounds depends on log-Sobolev (and modified log-Sobolev) inequalities~\cite{kastoryano2013quantum,bardet2024entropy,bardet2023rapid,capel2020modified,bardet2022approximate,bardet2021modified,gao2022complete,kochanowski2024rapid} to show upper bounds on mixing time. These results are largely restricted to local commuting Hamiltonians, which imply locality of the Davies generator. We note the work of~\cite{chen2021fast} instead uses a modified log-Sobolev inequality under the eigenstate thermalization hypothesis. Generalizing these techniques to non-commuting Hamiltonians without such structure remains an open question~\cite{kochanowski2024rapid}. A distinct approach to upper-bounding mixing times is based on hypocoercivity~\cite{fang2024mixing,li2024quantum}. Although these techniques can provide mixing time upper bounds for non-commuting models such as the 1D transverse field Ising model, they only apply to Lindbladian Gibbs samplers with broken detailed balance (i.e., irreversible Markov processes), unlike the Gibbs samplers of~\cite{chen2023efficient,gilyen2024quantum,ding2024efficient}.
+
+Recent results have also analyzed hardness of Gibbs sampling of instantaneous quantum polynomial time (IQP) circuits\footnote{$n$-qubit unitaries for these circuits take the form $U=H^{\otimes n} D H^{\otimes n}$ where $D$ is a constant depth diagonal unitary and $H$ are Hadarmard gates.} at constant temperature~\cite{bergamaschi2024quantum,rajakumar2024gibbs}. These works construct a family of commuting Hamiltonians whose Gibbs states can be efficiently sampled quantumly, but, assuming the polynomial hierarchy does not collapse, cannot be efficiently sampled classically. Given block encoding access to a Hamiltonian, the work of~\cite{wang2023quantum} also shows a query lower bound of $\Omega(\beta)$ for Gibbs state preparation.
+Finally, the recent work of~\cite{hong2024quantum} shows a mixing time lower bound of $e^{\Omega(\sqrt n)}$ for a specific class of quantum stabilizer codes with distance $d=\Theta(\sqrt{n})$ at low enough constant temperature; they comment that their techniques should extend to show a lower bound of $e^{\Omega(n)}$.
+
+We note that exponential mixing time lower bounds for local Gibbs samplers --- much like mixing time lower bounds on classical Glauber dynamics and other local classical algorithms --- do not preclude the possibility of efficient algorithms that lack such structure. A notable example is the work of~\cite{bravyi2014monte,bravyi2017polynomial}, which provide classically efficient algorithms to estimate the partition function of families of quantum spin glasses such as the ferromagnetic transverse field Ising model, analogous to the seminal algorithm of~\cite{jerrum1993polynomial} for the classical Ising model. However, as it stands now, there is no known polynomial time equivalence between efficient estimation of partition functions and efficient preparation of Gibbs states in the quantum setting. For example, the algorithm of \cite{bravyi2017polynomial} does not directly allow for the preparation of a Gibbs state or the efficient estimation of the thermal expectation of arbitrary local observables. 
+
+
+\subsection{Summary of our results}
+\label{sec:summary}
+
+We summarize the techniques developed in this work, and we informally state the results that follow from the main lemmas. Specifically, 
+ (1) we derive a  certain bottleneck lemma which we use for proving the slow mixing of quantum systems, (2) we derive tools for generalizing classical bottlenecks to quantum Hamiltonians when a transverse field is introduced, and (3) we provide concrete examples of systems with slow mixing.
+
+In the classical setting of a Hamiltonian defined over length-$n$ bitstrings, a bottleneck argument (see, e.g., \cite{levin2017markov} for a pedagogical introduction) uses three orthogonal regions $A, B, C \subset \{0,1\}^n$. 
+The regions are chosen such that $A$ and $C$ have large support in the Gibbs measure $\pi_\beta$, while the bottleneck region $B$ has support $\pi_\beta(B) = \exp\left[-n^\alpha\right]$ for some $\alpha>0$. 
+For simplicity, we take for now $B = (A \cup C)^c$. If regions $A$ and $C$ are separated by Hamming distance $d$, and the classical Markov process flips fewer than $d$ bits per step, then an initial configuration in $A$ must necessarily pass through $B$. Since $\pi_\beta$ is the stationary distribution of the Markov process, it can be shown that time $\exp[n^\alpha]$ is required to traverse the bottleneck and acquire large support in $C$.
+
+The quantum generalization of this argument replaces $\pi_\beta$ and orthogonal regions $A, B, C$ with the Gibbs state $\rho_\beta$ and orthogonal projectors $\Pi_A, \Pi_B, \Pi_C$. Two technical contributions are required. First, a notion of distance between regions (analogous to Hamming distance) is needed to measure the separation between $A$ and $C$. Second, the range of the Lindbladian Gibbs sampler $\cL$ must be bounded under this measure of distance 
+in order to show that  $\Tr[\Pi_C \cL(\rho)] = 0$ holds for any state $\rho = \Pi_A \rho \Pi_A$, further implying that the Gibbs sampler must pass through region $\Pi_B = I - \Pi_A - \Pi_C$. We provide suitable definitions for distance 
+between subspaces and the range of a Lindbladian to allow a quantum bottleneck lemma for slow mixing. An informal and simplified form of our result is stated here; see Proposition~\ref{prop:mix_time_discrete} and Corollary~\ref{cor:slow} for formal and more general results.
+\begin{lemma}[Bottleneck lemma for slow mixing, informal]
+\label{lem:bottleneck}
+    Let $\Pi_A, \Pi_C$ be orthogonal projectors in a Hilbert space $\bH_n$ of dimension $2^n$, and let $\Pi_B = I - \Pi_A - \Pi_C$. Let $H$ be a Hamiltonian acting on $\bH_n$ and $\beta$ be an inverse temperature, and let $\cL$ be a Lindbladian Gibbs sampler with fixed point $\rho_\beta = e^{-\beta H}/\Tr(e^{-\beta H})$. Then, for some well-defined notion of distance and range, assume
+    \begin{equation}
+        \dist(A, C) > \range(\cL), \quad \Tr[\Pi_B \rho_\beta] = \exp[-\Omega(\poly{n})], \quad \mathrm{and} \quad \Tr[\Pi_A \rho_\beta], \Tr[\Pi_C \rho_\beta] = \Omega(1).
+    \end{equation}
+    Further assume
+    \begin{equation}
+        \Tr[\Pi_C \frac{e^{-\beta H/2} \Pi_A e^{-\beta H/2}}{\Tr[\Pi_A e^{-\beta H}]}] = o(1),
+    \end{equation}
+    which is trivially satisfied if $[\Pi_A,H]=[\Pi_C,H]=0$.
+    Then the mixing time $\tmix$ of the Gibbs sampler satisfies
+    \begin{equation}
+        \tmix(\cL) = \exp\left[\Omega(\poly{n})\right].
+    \end{equation}
+\end{lemma}
+We deliberately omit the definitions of distance and range from the informal statement of the bottleneck lemma, as they require more technical background. Briefly, we describe two approaches to defining distance and range. The first approach defines distance in terms of the Davies generator, which in a single step, jumps between different eigenbases of the Hamiltonian (these transitions are expressed in the so-called Bohr spectrum). As the Gibbs samplers of~\cite{chen2023efficient,gilyen2024quantum} can be written as polynomials of Davies generator jump operators, we show that the range of the Gibbs sampler can be directly measured under this definition of distance. However, without good control over the eigenstates of $H$ (e.g., for non-commuting Hamiltonians), it can be difficult to show that $\Pi_A$ and $\Pi_C$ are far apart with respect to this distance. Consequently, we also introduce a second approach that is instead based on the locality of the associated Lindbladians. For geometrically local Hamiltonians, this notion of distance is often easier to analyze. In particular, the Gibbs samplers of~\cite{chen2023efficient,gilyen2024quantum} are quasi-local for lattice Hamiltonians due to Lieb-Robinson bounds, allowing easier access to both $\dist(A, C)$ and $\range(\cL)$. Either approach provides sufficient definitions for Lemma~\ref{lem:bottleneck} to follow; see Sec.~\ref{sec:distdavies} and~\ref{sec:distlocal} for formal definitions.
+
+For classical Hamiltonians, it is straightforward to define $\Pi_A, \Pi_B$ and $\Pi_C$ diagonal in the computational basis satisfying the conditions of Lemma~\ref{lem:bottleneck}. In the theorem below, we simplify the conditions on the Hamiltonian and Lindbladian needed for slow mixing; a more general result is available in Proposition~\ref{prop:slowclassical}.
+\begin{theorem}[Slow mixing of classical Hamiltonians, informal]
+\label{thm:classical}
+    Let $H$ be a Hamiltonian diagonal in the $Z$ basis, and let $\Pi_A, \Pi_C$ be orthogonal projectors diagonal in the $Z$ basis such that $A$ and $C$ are separated by a Hamming distance that increases with system size. Let $\Pi_B = I - \Pi_A - \Pi_C$ and $\rho_\beta$ be a Gibbs state at inverse temperature $\beta$ such that
+    \begin{equation}
+        \Tr[\Pi_B \rho_\beta] = \exp[-\Omega(\poly{n})], \quad \mathrm{and} \quad \Tr[\Pi_A \rho_\beta], \Tr[\Pi_C \rho_\beta] = \Omega(1).
+    \end{equation}
+    Then a Lindbladian Gibbs sampler $\cL$ with fixed point $\rho_\beta$ and constant-local jump operators satisfies
+    \begin{equation}
+        \tmix(\cL) = \exp[\Omega(\poly{n})].
+    \end{equation}
+\end{theorem}
+The conditions of Theorem~\ref{thm:classical} are satisfied in the classical analogue, where a Gibbs sampler is typically constructed from single bit flips (equivalently, constant-local jump operators). Moreover, since $\Tr[\Pi_B \rho_\beta] = \pi_\beta(B)$ for a diagonal Hamiltonian and projector $\Pi_B$, the bottleneck condition is identical to the classical case. Informally, the above theorem can thus be rephrased as a proof that if a classical Hamiltonian $H$ mixes slowly under Metropolis-like sampling algorithms, then it will necessarily mix slowly under a quantum Gibbs sampler. We can also show a concrete consequence of the theorem for a particular model and Gibbs sampler; we mention the Ising model due to its relevance later in this work.
+\begin{corollary}
+\label{cor:classical2d}
+    There exists a constant $\beta_*$ such that for all $\beta \geq \beta_*$, the Gibbs sampler $\cL$ of~\cite{chen2023efficient} preparing $\rho_\beta$ of the classical 2D Ising model $H = -\sum_{\langle i, j \rangle} Z_i Z_j$ has superpolynomial mixing time.
+\end{corollary}
+
+Other classical Hamiltonians, summarized in \Cref{tab:slow_mixing}, also fall under the scope of Theorem~\ref{thm:classical} and have a superpolynomial mixing time for quantum Gibbs samplers based on the Davies generator, such as~\cite{chen2023efficient,gilyen2024quantum,ding2024efficient}.
+
+\begin{table}[ht]
+    \centering
+    \renewcommand{\arraystretch}{1.5} 
+    \begin{tabular}{p{6cm}cp{5cm}}
+        \hline
+        \textbf{Classical model} & \textbf{Mixing Time} & \textbf{Bottleneck} \\
+        \hline
+        Curie Weiss \cite{levin2017markov} \newline $-\frac{1}{n} \sum_{i,j=1}^n Z_i Z_j$ & $\exp(\Omega(n))$ for $\beta > 1$ & Bitstrings with Hamming weight $\Omega(n)$ \\
+        \hline
+        Ising and hard-core models on $d$-dimensional lattice \cite{randall2006slow,thomas1989bound} \newline $-\sum_{\langle i,j \rangle} Z_i Z_j$ & $\exp(\Omega(n^{\frac{d-1}{d}}))$ for $\beta > \beta_c$ & Configurations with fault lines across lattice \\
+        \hline
+        $p$-spin glass \cite{talagrand2000rigorous,talagrand2010mean,gamarnik2023shattering} \newline $\frac{1}{n^{(p-1)/2}}\sum_{i_1 < \cdots < i_p} J_{i_1 \dots, i_p} Z_{i_1} \cdots Z_{i_p}$ & $\exp(\Omega(n))$ for $\beta > \beta_c$ & Low energy configurations are clustered via overlap gap property \\
+        \hline
+        Random $K$-SAT ($K\geq 8$) \cite{achlioptas2006solution,mezard2005clustering} \newline $-\sum_{P_i: K-\text{local projector}} P_i$ & $\exp(\Omega(n))$ for $\beta > \beta_c$ & Near-satisfying assignments are clustered via overlap gap property \\
+        \hline
+    \end{tabular}
+    \caption{Examples of slow-mixing classical Hamiltonians. Here $\beta_c$ indicates a critical temperature which is $O(1)$ but may depend on other particulars of the problem (e.g. dependence on $p$ in the spin glass model). }
+    \label{tab:slow_mixing}
+\end{table}
+
+The proof of Theorem~\ref{thm:classical} uses the definitions of distance and range based on the Davies generator, since the eigenbasis of the Hamiltonian is easily written in the computational basis. For generic Hamiltonians, however, showing that $\Tr[\Pi_B \rho_\beta]$ is superpolynomially suppressed is technically challenging. We provide two families of Hamiltonians with additional structure that allows straightforward construction of the bottleneck. 
+\begin{itemize}
+    \item \emph{Quantum stabilizer codes} (Sec.~\ref{sec:codes}). In a quantum error correction code, one can identify regions $A$ and $C$ with codewords separated by the distance of the code. Any Gibbs sampler whose Kraus operators are within the distance of the code consequently enters the bottleneck region between codewords. For a good code (with distance linear in the number of qubits $n$), the bottleneck is exponentially suppressed in $n$, producing a mixing time of $\exp[\Omega(n)]$. This is an improvement over the $\exp[\Omega(\sqrt n)]$ lower bound of~\cite{hong2024quantum}, which used a code with distance $\sqrt n$. However, we note that the techniques of~\cite{hong2024quantum} should be extendable to produce a similar result to ours. 
+    \item \emph{Non-commuting stoquastic Hamiltonians with a linear free energy barrier} (Sec.~\ref{sec:linear}). For a classical constant-degree Hamiltonian $H_0$ with a classical bottleneck $B \subset \{0,1\}^n$ that is suppressed as $\exp[-\Omega(n)]$ under the Gibbs measure, the Feynman-Kac representation (see below) can be used to directly show that introducing a transverse field $H = H_0 - h\sum_i X_i$ with sufficiently small constant $h$ still leaves a free energy barrier of size $n$ intact. That is, for $\Pi_B = \sum_{z \in B} \ketbra{z}$, the non-commuting Hamiltonian satisfies $\Tr[\Pi_B \rho_\beta] = \exp[-\Omega(n)]$. The bottleneck lemma can then be applied to any Lindbladian Gibbs sampler whose locality is strictly upper-bounded by the Hamming distance of classical regions $A$ and $C$ on either side of the bottleneck when the regions are separated by Hamming distance linear in $n$, giving a mixing time lower bound of $\exp[\Omega(n)]$.
+\end{itemize}
+
+We now turn to non-commuting Hamiltonians with a sublinear free energy barrier, i.e., $\Tr[\Pi_B \rho_\beta] = \exp[o(n)]$. These represent many physically relevant systems such as those on $d$-dimensional lattices for $d \geq 2$. One of the most well-studied examples is the classical 2D Ising model, addressed in Corollary~\ref{cor:classical2d}. To show that the 2D transverse field Ising model
+\begin{equation}
+    H = -\sum_{\langle i, j\rangle} Z_i Z_j - h\sum_{i=1}^n X_i
+\end{equation}
+mixes slowly, the results discussed thus far are insufficient. In particular, since $\norm{h \sum_{i=1}^n X_i} = \Theta(n)$, a direct application of standard inequalities is too coarse to resolve the barrier of size $\sqrt n$. An alternative approach would ideally identify the bottleneck precisely in the eigenbasis of $H$; then computing $\Tr[\Pi_B \rho_\beta]$ would be straightforward, and the range of the Gibbs sampler could be directly computed using the measure of distance characterized by the Davies generator. Unfortunately, explicitly constructing $\Pi_B$ in the Hamiltonian eigenbasis such that $\Tr[\Pi_B \rho_\beta] = \exp[-\Omega(n^\alpha)]$ is difficult, since perturbation theory breaks down for constant $h$.
+
+To overcome this challenge, we provide an approach that allows the bottleneck region to be constructed in the computational basis from the classical bottleneck $B \subset \{0,1\}^n$. Our method is based on the Poisson Feynman-Kac formalism~\cite{kac1974stochastic,crawford2007thermodynamics,leschke2021free}, where the transverse field is treated as the generator of a continuous-time Markov chain. Historically, the underlying ideas of this probabilistic interpretation extend back at least to the path-integral quantum Monte Carlo method proposed by~\cite{suzuki} applicable to stoquastic Hamiltonians~\cite{bravyi2006complexity}. This allows the Gibbs state to be expressed as a collection of Poisson point processes. For any $\Pi_B = \sum_{z \in B} \ketbra{z}$, this permits us to compute $\Tr[\Pi_B \rho_\beta]$ for any Hamiltonian of the form $H = H_0 - h\sum_{i=1}^n X_i$, where $H_0$ is a Hamiltonian diagonal in the $Z$ basis. It also allows the decoupling property $\Tr[\Pi_C e^{-\beta H/2} \Pi_A e^{-\beta H/2}]/\Tr[\Pi_A e^{-\beta H}] = o(1)$ to be shown; roughly, we do so by discretizing timesteps of the Poisson process and showing that no transitions from $A$ to $C$ are possible through Poisson paths over imaginary time $\sim \beta/n^2$.
+
+
+We apply the Feynman-Kac representation and our bottleneck lemma to show slow mixing of the 2D transverse field Ising model. The proof (shown in Sec.~\ref{sec:localtfim}) uses a Peierls-like argument to bound the support of the bottleneck region, which is constructed from fault lines across the 2D lattice. Under the transverse field, fault lines become ``dressed'' according to the path integral given by the Poisson Feynman-Kac formula. We show that the dressed fault lines provide a bottleneck that separates regions $\Pi_A$ and $\Pi_C$ under the locality measure of distance. For a sufficiently local Lindbladian Gibbs sampler, the bottleneck $\Pi_B$ is unavoidable. For a concrete result, we show using Lieb-Robinson bounds that the Gibbs sampler of~\cite{chen2023efficient}, which is quasi-local on the lattice, mixes slowly.
+
+\begin{theorem}[Slow mixing of the 2D transverse field Ising model, informal]
+\label{thm:tfimslow}
+    Let $\rho_\beta$ be the thermal state of the 2D transverse field Ising model
+    \begin{equation}
+        H = -\sum_{\langle i, j \rangle} Z_i Z_j - h\sum_{i=1}^n X_i,
+    \end{equation}
+    where $\langle i, j \rangle$ denotes unique pairs of neighboring vertices on a 2D lattice of dimension $\sqrt n \times \sqrt n$. 
+    Let $\cL$ be a Lindbladian with fixed point $e^{\cL t}(\rho_\beta) = \rho_\beta$ such that each Lindblad operator acts nontrivially only on a geometrically local region of at most $R \times R$ qubits.
+    There exists constant $\beta_*$ such that for all constant $\beta \geq \beta_*$, the mixing time to prepare $\rho_\beta$ satisfies
+    \begin{equation}
+        \tmix(\cL) = \exp[\Omega(\sqrt n)]
+    \end{equation}
+    for all $0 \leq h \leq h_*$ and $R \leq \lambda_*\sqrt n$, where $h_*(\beta), \lambda_*(\beta)$ are constants independent of $n$.
+\end{theorem}
+\begin{corollary}
+\label{cor:tfimslowchen}
+    For a 2D transverse field Ising model with constant $h, \beta$ satisfying the conditions of Theorem~\ref{thm:tfimslow}, the Gibbs sampler $\cL$ of~\cite{chen2023efficient} has superpolynomial mixing time. 
+    In particular, as $\beta \to \infty$, the mixing time is lower-bounded by $\tmix(\cL) \geq \exp[n^{1/2-o(1)}]$ for all $0 \leq h < 1 + o_\beta(1)$.
+\end{corollary}
+
+We note that slow mixing here occurs for transverse fields of constant (with respect to $n$) strength $h\leq 1 +o_\beta(1)$ for large enough $\beta$. This slow mixing regime is within the ferromagnetic phase of the model where the coupling terms $Z_iZ_j$ dominate the energy contribution. This phase is predicted to occur at values of $h$ below a critical strength $h^*\approx 3$ at low temperatures \cite{pfeuty1971ising,PhysRev.124.768,blass2016test}.
+
+\subsection{Open questions}
+
+Our work establishes superpolynomial mixing time lower bounds for various quantum Gibbs samplers in the low-temperature regime. Several open questions remain, which we outline below.
+
+\paragraph{Lower bounds for non-commuting random quantum Hamiltonians}
+
+An important direction for future research is extending our mixing time lower bounds to commonly studied \emph{random} quantum Hamiltonians that are non-commuting, such as quantum spin glasses \cite{anschuetz2024bounds,erdHos2014phase}. Classically, slow mixing has been analyzed for random structures like random constraint satisfaction problems and spin glasses using techniques based on the overlap gap property (OGP) and free energy barriers~\cite{gamarnik2021overlap,gamarnik2023disordered,arous2020free}. In the quantum setting, randomness and non-commutativity introduce significant challenges. Since the eigenbasis for these Hamiltonians is not easy to describe, the jump operators are not readily available for these systems. Extending our bottleneck arguments to these systems (lacking additional structure such as a transverse field) would involve dealing with the complexity of the quantum state space and addressing the lack of an analogous notion of distance between configurations used to define an OGP (for classical Hamiltonians, the Hamming distance is used to define OGPs). 
+
+\paragraph{Lower bounds for dense Ising models}
+
+Another open question is whether mixing time lower bounds can be established for \emph{dense} Ising models with a transverse field, such as the all to all connected Curie-Weiss model, in the quantum setting. Here, for example, the Hamiltonian takes the form
+\begin{equation}
+    H = -n^{-1}\sum_{1 \leq i < j \leq n} Z_i Z_j - h \sum_{i=1}^n X_i.
+\end{equation}
+Without the transverse field ($h=0$), slow mixing is well-understood for these models due to the presence of a free energy barrier that scales linearly with the system size~\cite{levin2017markov}. However, in the quantum case with a transverse field, we currently cannot bound the locality of the Gibbs sampler. Standard tools like Lieb-Robinson bounds fail for dense Hamiltonians because the interaction range is not bounded geometrically in a lattice. 
+
+\paragraph{Initialization-dependent mixing time lower bounds}
+
+Our results here do not directly give mixing time lower bounds for \emph{specific} initializations, such as the completely mixed state $\rho = 2^{-n} I$. Even classically, showing slow mixing from specific initial states is challenging because it often requires precise control over the dynamics starting from that state. Only recently have such slow mixing results been proven for specific initializations in well-studied classical models~\cite{gamarnik2024hardness,sellke2024threshold}. Addressing this question could provide a more nuanced understanding of the thermalization process in quantum systems and might reveal initialization-dependent barriers to efficient Gibbs sampling, potentially giving insights into algorithms that mix faster than predicted by worst-case analysis.
+
+\paragraph{Beyond Gibbs sampling}
+
+Finally, our work raises the question of whether the techniques developed here can be extended to show lower bounds for quantum algorithms beyond Gibbs sampling. In the classical realm, OGP-based arguments have been used to establish lower bounds against a wide class of algorithms, including those that are robust to certain types of perturbations or noise~\cite{gamarnik2021overlap,huang2022tight}. Given that our work represents a quantum analogue of these arguments, it is natural to ask whether similar lower bounds can be proven for other quantum algorithms, particularly those aimed at solving optimization or sampling problems.
+
+\subsection{Organization}
+The paper is organized as follows. In Sec.~\ref{sec:prelim}, we introduce notation, Lindbladian Gibbs samplers, and the jump operators associated with the Davies generator. In Sec.~\ref{sec:slow}, we define distance between regions of the Hilbert space based on the number of jump operators (Sec.~\ref{sec:distdavies}) and number of local operators (Sec.~\ref{sec:distlocal}) required to move from one region to another. These allow the bottleneck lemma to be formalized in Sec.~\ref{sec:bottle}, showing sufficient conditions for slow mixing. We present examples of systems with slow mixing in Sec.~\ref{sec:systems}, including classical Hamiltonians (Sec.~\ref{sec:classical}), commuting quantum Hamiltonians (Sec.~\ref{sec:codes}), and finally a more general approach to non-commuting quantum Hamiltonians including the 2D transverse field Ising model (Sec.~\ref{sec:localtfim}).
+
+
+\section{Preliminaries}
+\label{sec:prelim}
+\subsection{Notation}
+We denote the set of $n$ elements as $[n] := \{1, \dots, n\}$. 
+For bitstrings $x,y \in \{0,1\}^n$, we denote their Hamming distance as $|x-y|_H$ which is equal to the number of entries at which the values in $x$ and $y$ differ. Given a set of bitstrings $S_1$ and $S_2$, we similarly define their Hamming distance as the minimum distance between bitstrings in $S_1$ and $S_2$.
+
+We denote the Hilbert space of $n$ qubits as $\bH_n = \mathbb{C}^{2^n}$, and the set of states on $n$ qubits as $\cS_n$. We denote the set of bounded operators on $\bH_n$ as $\mathcal{O}_{\bH_n}$.
+For $A,B \in \mathcal{O}_{\bH_n}$, we say $A\succeq B$ if $A-B$ is positive semi-definite.
+A Hamiltonian is a bounded Hermitian operator acting on $\bH_n$.
+A Gibbs state of a Hamiltonian $H$ at inverse temperature $\beta$ is given by
+\begin{equation}
+    \rho_\beta := \frac{e^{-\beta H}}{Z(\beta)}, \quad Z(\beta) := \Tr(e^{-\beta H}).
+\end{equation}
+For a Hamiltonian $H$, we write its eigenbasis as
+\begin{equation}
+    H = \sum_{i=1}^{2^n} E_i \ket{\psi_i}\bra{\psi_i}.
+\end{equation}
+We use $\operatorname{Spec}(H) = \{E_i\}$ to denote the spectrum or set of energy eigenvalues for a Hamiltonian $H$. The set of possible differences in energies of eigenstates (commonly termed the Bohr spectrum) is denoted by 
+\begin{equation}
+    B(H) := \{E_i - E_j: i,j \in [2^n]\}.
+\end{equation}
+The Pauli operators are denoted by
+\begin{equation}
+    I = \begin{pmatrix} 1 & 0 \\ 0 & 1 \end{pmatrix}, \quad X = \begin{pmatrix} 0 & 1 \\ 1 & 0 \end{pmatrix}, \quad Y = \begin{pmatrix} 0 & -i \\ i & 0 \end{pmatrix}, \quad Z = \begin{pmatrix} 1 & 0 \\ 0 & -1 \end{pmatrix}.
+\end{equation}
+As operators acting on $n$ qubits, the Pauli operator $P^a$ which acts on qubit $a$ is
+\begin{equation}
+    P^a = \underbrace{I \otimes \cdots \otimes I}_{a-1} \otimes P \otimes \underbrace{I \otimes \cdots \otimes I}_{n-a},
+\end{equation}
+where  $P \in \{X,Y,Z\}$. The set of single qubit Pauli operators is thus $\{P^a: P \in \{X,Y,Z\}, a \in [n]\}$. We denote the $n$-qubit Pauli group by $\cP_n = \{E_n \otimes \cdots \otimes E_1 | E_i \in \{I,X,Y,Z\}\}$.
+
+We formally define a quantum channel. Let $\bH$ be a Hilbert space and $L(\bH)$ be the set of linear operators on $\bH$. A map $\cE: L(\bH) \to L(\bH)$ is a quantum channel if it is a completely positive trace-preserving (CPTP) map; i.e., if for any auxiliary Hilbert space $\bH_n$ of arbitrary dimension $2^n$, $\cE$ satisfies
+\begin{equation}
+    (\cE \otimes I_{2^n})(X) \geq 0 \text{ for any positive operator }X\text{,\; and } \Tr(\cE(Y)) = \Tr(Y) \text{ for any } Y \in L(\bH).
+\end{equation}
+Any CPTP map $\cE$ can be represented in terms of Kraus operators $\{K_i\}$, which are a set of linear operators on $\bH$ such that the action of $\cE$ on $\rho$ is given by
+\begin{equation}
+    \cE(\rho) = \sum_i K_i \rho K_i^\dagger \;\text{ such that } \;\sum_i K_i^\dagger K_i = I,
+\end{equation}
+where the index $i$ runs over a finite or countably infinite set. We will use $\cL$ to denote a quantum channel that corresponds to a Lindbladian, which we now define in the context of Gibbs sampling.
+
+\subsection{Gibbs sampling}
+We refer to a quantum channel $\cL$ as a Lindbladian if it acts on a density matrix $\rho$ as
+\begin{equation}
+    \cL(\rho) := -i\Big[G, \rho\Big] + \sum_a L^a \rho (L^a)^\dagger - \frac{1}{2}\{(L^a)^\dagger L^a, \rho\},
+\end{equation}
+where $G$ is a Hermitian operator and $\{L^a\}$ are arbitrary linear operators. We will further refer to a Lindbladian Gibbs sampler as a Lindbladian whose fixed point is the Gibbs state $\rho_\beta$. Classically, a Markov chain defined by transition matrix $P$ satisfies detailed balance with respect to distribution $\pi$ if $\pi_i P_{ij} = \pi_j P_{ji}$, implying that $\pi$ is a stationary state of the Markov chain. In our work, we only require that $\rho_\beta$ is the fixed point of Lindblad dynamics which can be guaranteed through quantum generalizations of detailed balance, i.e., that
+\begin{equation}
+    \cL(\rho_\beta) = 0.
+\end{equation}
+
+The \emph{time evolution} under the Lindbladian $\cL$ refers to the application of the quantum channel $e^{\cL t}$ for some $t > 0$. In proofs, it is often also convenient to refer to the discrete Gibbs sampler $\cT$ evolved for integer time $t$, giving the quantum channel $\cT^t$. We formally introduce the notion of a mixing time $\tmix(\cdot)$ for both the discrete and continuous settings; if the input to $\tmix(\cdot)$ is obvious from context, we will at times simply denote the mixing time as $\tmix$.
+
+\begin{definition}[Mixing time (discrete sampler)]
+Given a quantum channel $\cT$ and constant $\epsilon \leq \frac{1}{2}$, let $\tmix(\cT)$ be the smallest time for which, for any states $\rho$ and $\sigma$,
+\begin{equation}
+    \norm{\cT^{\tmix}[\rho-\sigma]}_1 \leq \epsilon\norm{\rho - \sigma}_1.
+\end{equation}
+\end{definition}
+
+\begin{definition}[Mixing time (Lindbladian)]
+Given a Lindbladian $\cL$ and constant $\epsilon \leq \frac{1}{2}$, let $\tmix(\cL)$ be the smallest time for which, for any states $\rho$ and $\sigma$,
+\begin{equation}
+    \norm{e^{\cL \tmix}[\rho-\sigma]}_1 \leq \epsilon\norm{\rho - \sigma}_1.
+\end{equation}
+\end{definition}
+
+We remark that as long as the threshold $\epsilon$ is small enough, varying the constant $\epsilon$ (independently of other variables such as the number of qubits $n$) can only change the mixing time by a constant factor.
+It is straightforward to relate mixing times of discrete and continuous-time Lindbladians by controlling the higher powers of the series $e^{\cL t} = \sum_{j=0}^{\infty} (\cL t)^j / j!$. Informally, these higher order powers do not have a significant effect on mixing times since first order Trotter formulas state that \cite{trotter1959product}
+\begin{equation}
+    \lim_{m \to \infty}\left(I + m^{-1} \cL\right)^{tm} = \exp(\cL t),
+\end{equation}
+and thus one can analyze $\cL$ to its first order. We formalize one variant of this below, which we use in showing exponential mixing time lower bounds.
+
+\begin{lemma}\label{lem:discrete_convert_to_continuous}
+    Given Lindbladian $\cL$ where $\|\cL\| = O(\operatorname{poly}(n))$ and time $t = \exp(an^\alpha + o(n^\alpha))$ for constants $a>0$ and $\alpha>0$, set $\delta = \exp(-bn^\alpha)$ for any constant $b>a$, it holds that 
+    \begin{equation}
+        \exp(t\cL) = \left(I + \delta \cL\right)^{t/\delta} + R , \quad \|R\|=o(1). 
+    \end{equation}
+\end{lemma}
+\begin{proof}
+    We have
+    \begin{equation}
+        \begin{split}
+            \exp(\cL t) &= \exp(\delta \cL)^{t/\delta} \\
+            &= \left( I + \delta \cL + \delta^2 O(\|\cL\|^2) \right)^{t/\delta} \\
+            &= \left( I + \delta \cL \right)^{t/\delta} + \exp((b+a)n^\alpha + o(n^\alpha))O(\exp(-2b n^\alpha) \|\cL\|^2) \\
+            &= \left( I + \delta \cL \right)^{t/\delta} + \exp(-\Omega(n^\alpha)).
+        \end{split}
+    \end{equation}
+    In the second line, we used Taylor's approximation theorem and in the last line, we used the assumption that $b>a$ and $\|\cL\| = O(\poly{n})$.
+\end{proof}
+
+
+\begin{corollary}
+    Given Lindbladian $\cL$ where $\|\cL\| = O(\poly{n})$ and time $t = \exp(an^\alpha + o(n^\alpha))$ for constants $a>0$ and $\alpha>0$, set $\delta = \exp(-bn^\alpha)$ for any constant $b>a$. If the discrete Gibbs sampler $\cT := I + \delta \cL$ satisfies $\tmix(\cT) = \exp[\Omega(n^\alpha)]$, then $\cL$ also satisfies 
+    $\tmix(\cL) = \exp[\Omega(n^\alpha)]$.
+\end{corollary}
+
+\subsection{Jump operators}
+\label{sec:jump}
+We briefly review the physics background associated with the Lindbladians in the study of open system dynamics. The Lindblad master equation $\dot \rho = \cL(\rho)$ describes the evolution of state $\rho$ in the same Hilbert space as a system Hamiltonian $H$ when the system is coupled to a large bath. The operator $G$ produces coherent time evolution, and the operators $\{L^a\}$ produce dissipative dynamics. In this physical model, the system and bath evolve under total Hamiltonian $H_\mathrm{tot} = H + H_B + H_\mathrm{int}$, where $H_\mathrm{int}$ couples the system Hamiltonian ($H$) to the bath Hamiltonian ($H_B$) in the form $H_\mathrm{int} = \sum_a A^a \otimes B^a$ for \emph{jump operators} $A^a$ on the system and $B^a$ on the bath.
+
+Each jump operator $A^a$ is chosen as a local operator, such as a local Pauli operator. In a classical Markov chain describing the evolution of a probability distribution over bitstring configurations, each $A^a$ would correspond to flipping the $a$th bit.
+
+Given the Bohr spectrum $B(H) := \{E_i - E_j: i,j \in [2^n]\}$ and a jump operator $A^a$, we can write $A^a$ in the eigenbasis of $H$ as
+\begin{equation} \label{eq:bohr_decomposition_A}
+    A^a = \left(\sum_{i} \ket{\psi_i}\bra{\psi_i} \right) A^a \left(\sum_{i} \ket{\psi_i}\bra{\psi_i} \right) = \sum_{\nu \in B(H)} \sum_{i,j: E_i - E_j = \nu} \bra{\psi_i} A^a \ket{\psi_j} \ket{\psi_i}\bra{\psi_j} = \sum_{\nu \in B(H)} A_\nu^a,
+\end{equation}
+where 
+\begin{equation}
+\label{eq:anua}
+    A_\nu^a := \sum_{i,j: E_i - E_j = \nu} \bra{\psi_i} A^a \ket{\psi_j} \ket{\psi_i}\bra{\psi_j} = \sum_{i,j: E_i - E_j = \nu} A_{j\to i}^a.
+\end{equation}
+$A_\nu^a$ governs transitions $\ket{\psi_i}\bra{\psi_j}$ from eigenstates $j$ to $i$ separated by energy $\nu$.
+We can decompose Lindbladian Gibbs sampler in terms of these operators $A_\nu^a$ or $A_{j \to i}^a$. The simplest of these is the \emph{Davies generator}, which emerges in the infinite-time limit of a weakly coupled system to a bath. The Davies generator has Lindblad operators of the form $\sqrt{\gamma(\nu)} A_\nu^a$ for a function $\gamma:\R \to \R$ chosen to satisfy detailed balance. However, these Lindblad operators are not necessarily local, making it difficult to implement efficiently. 
+
+References~\cite{gilyen2024quantum} and~\cite{ding2024efficient} overcome this issue by using Lindblad operators of the form
+\begin{equation}
+    L^a = \sum_{\nu \in B(H)} \sqrt{\gamma(\nu)} A_\nu^a
+\end{equation}
+for $\gamma$ chosen both to satisfy detailed balance and to be sufficiently smooth for efficient implementation. The earlier approach of~\cite{chen2023efficient} used the Fourier-transformed jump operator (for $\omega \in \R$)
+\begin{equation}
+    L^a = \frac{1}{\sqrt{2\pi}} \int_{-\infty}^\infty f(t) e^{iHt}A^a e^{-iHt} e^{-i\omega t} dt = \sum_{\nu \in B(H)} \hat f(\omega - \nu) A^a_\nu
+\end{equation}
+for Gaussian $f$ and its Fourier transform $\hat f$. Our lower bounds will apply to all these constructions.
+
+
+\section{Slow mixing}
+\label{sec:slow}
+\begin{figure}
+    \centering
+    \includegraphics[width=0.6\textwidth]{figures/bottleneck.pdf}
+    \caption{Proofs guaranteeing slow mixing of a given Gibbs sampling algorithm require two ingredients. First, one must find a region $A$ where the state is initialized and a bottleneck $B$ which the sampler must pass through to sample from a region $C$. Second, one must show that the bottleneck region $B$ has vanishing probability. Namely, if the probability of bottleneck region $B$ is exponentially smaller than that of $A$ and $C$, then the mixing time is also exponentially long. }
+    \label{fig:bottleneck_illustrative}
+\end{figure}
+
+Here, we introduce a generic argument used to show lower bounds on mixing times, schematically illustrated in \Cref{fig:bottleneck_illustrative}. Roughly speaking, the argument consists of two steps. First, we identify a \emph{bottleneck} region $B$ between two regions ($A$ and $C$) that each have large support in the thermal state. The bottleneck must be chosen such that $\Tr(\Pi_B \rho_\beta)$ is exponentially (or superpolynomially) small. Second, we define a notion of distance such that a Gibbs sampler initialized at a state in region $A$ must pass through $B$ to arrive at region $C$. In the classical case, this distance is often taken to be Hamming distance: a classical sampler typically flips a single bit (or constant number of bits) in each step. In the quantum case, we require a generalization of this notion. In the following two subsections, we introduce two such generalizations.
+
+\subsection{Distance in the Hamiltonian eigenbasis}
+\label{sec:distdavies}
+In classical Hamiltonians, all eigenstates are diagonal in the computational basis. Hence, a natural generalization of Hamming distance is given by the eigenbasis of the Hamiltonian whose thermal state is being prepared.
+Recall from Sec.~\ref{sec:jump} that the jump operator $A^a$ can be decomposed in terms of the Bohr spectrum $B(H) := \{E_i - E_j: i,j \in [2^n]\}$ as
+\begin{equation}
+    A_\nu^a := \sum_{i,j: E_i - E_j = \nu} \bra{\psi_i} A^a \ket{\psi_j} \ket{\psi_i}\bra{\psi_j} = \sum_{i,j: E_i - E_j = \nu} A_{j\to i}^a,
+\end{equation}
+where $A_\nu^a$ is only supported on transitions where $\bra{\psi_i} A^a \ket{\psi_j} \neq 0$. We also use the notation $A_{j\to i}^a = \bra{\psi_i} A^a \ket{\psi_j} \ket{\psi_i}\bra{\psi_j}$ to denote transitions from eigenstate $j$ to $i$. The Lindbladian for the Davies generator in particular can be written in terms of the operators $A_\nu^a$.
+
+For convenience, we will define the set $\Tset(H, \{A^a\})$ of nonzero $A_{j \to i}^a$ as the set of possible transitions.
+
+\begin{definition}[Set of transitions $\Tset(H, \{A^a\})$]\label{def:set_of_transitions}
+    Given a Hamiltonian $H$ with eigenbasis $\{\ket{\psi_i}\}$ and a set of jump operators $\{A^a\}$, the set of transitions $\Tset(H, \{A^a\})$ consists of all possible nonzero $A_{j \to i}^a$ generated by $\{A^a\}$, i.e. 
+    \begin{equation}
+        \Tset(H, \{A^a\}) = \left\{ A_{j \to i}^a: \; A^a \in \{A^a\}, \ket{\psi_i}, \ket{\psi_j} \in \{\ket{\psi_k}\}, \bra{\psi_i} A^a \ket{\psi_j} \neq 0  \right\}.
+    \end{equation}
+\end{definition}
+
+When the inputs to $\Tset(H, \{A^a\})$ are obvious from context, we will at times simply denote the set $\Tset(H, \{A^a\})$ as $\Tset$. The above definition recovers the standard support of classical Markov chain samplers as detailed below.
+
+\begin{example}[Classical Markov chain sampler]
+    For classical Markov chains, the eigenbasis of a Hamiltonian is the computational basis and the jump operators $\{A^a\}_{a=1}^n$ are given by the set of single qubit Pauli $X$ operators where $A^a = X^a$.
+    In this case, $A_{y \to x}^a = \bra{x}X^a\ket{y}\ket{x}\bra{y}$ and supports transitions between computational basis states $\ket{x}$ and $\ket{y}$ which differ only in the $a$-th bit. Therefore, 
+    \begin{equation}
+        \Tset(H, \{A^a\}) = \left\{ \ket{x}\bra{y}: \; x,y \in \{0,1\}^n , |x-y|_H = 1 \right\}.
+    \end{equation}
+\end{example}
+
+The Gibbs samplers described in Sec.~\ref{sec:jump} all have a common feature: each Lindblad operator $L^a$ is expressible as a sum of transition operators $A_{j \to i}^a$. Here, we define a notion of range valid for any CPTP map in terms of its degree in transition operators. This jump operator range will capture the number of hops achievable by a single application of Lindbladian $\cL$.
+
+\begin{definition}[Jump operator range]
+\label{def:jumpdist}
+    Given a quantum channel $\cM$, the jump operator range $\trange(\cM)$ is equal to the minimum positive integer $k$ such that there exist Kraus operators $K_1, \dots, K_D$ which can be written as
+    \begin{equation}
+        K_i = \sum_{A_1, \dots, A_k \in \Tset} c_i(A_1, A_2, \dots, A_k) A_1 A_2 \cdots A_k
+    \end{equation}
+    for functions $c_i:\Tset \times \cdots \times \Tset \to \mathbb{C}$ such that $\cM(\rho):=\sum_{i=1}^D K_i \rho K_i^\dagger$. We say that $\cM$ is a \emph{degree-}$k$ channel with respect to $\Tset$.
+\end{definition}
+In words, a quantum operator $\cM$ has range $k$ if it can be written as a degree $k$ operator in the set $\Tset$. The range of a discrete time sampler $\cT$ or continuous time Lindbladian $\cL$ can be restricted as shown in the previous section by analyzing the set $\Tset(H,\{A^a\})$ (see \Cref{def:set_of_transitions}). Jump operator range is immediately applicable to the Gibbs samplers described explicitly in Sec.~\ref{sec:jump}; we show here an example of its application to a Gibbs sampler with a less explicit relation to the Davies generator.
+
+\begin{example}[Range of sampler from \cite{jiang2024quantum}]
+    The Gibbs sampler $\cM$ of \cite{jiang2024quantum} is a degree $2$ operator in the transitions $A_{j \to i}^a$.  Each iteration of this sampler proceeds in three steps which can be summarized as: 
+    \begin{enumerate}
+        \item A unitary $U_C= \operatorname{QPE}_{1,3} \circ A^a \circ \operatorname{QPE}_{1,2}$ is applied. Here, given a starting state $\ket{\phi}$, $\operatorname{QPE}_{1,2}$ estimates the energy of $\ket{\phi}$ using quantum phase estimation outputting this estimate in register $2$. Then it applies a jump operator $A^a$ and finally applies quantum phase estimation again to estimate the new energy storing the result in register $3$.
+        \item A sequence of measurement is applied to the ancillary registers. 
+        \item The inverse unitary $U_C^\dagger$ is then potentially applied depending on the outcome of the measurements.
+    \end{enumerate} 
+    Given a set of jump operators $\{A^a\}$, the range of this sampler $\cM$ is $\trange(\cM)=2$ since the unitary $U_c$ is degree $1$ in jumps $A^a_{j \to i}$ and this operation is applied at most twice (measurements on ancillary measurements cannot add further jumps between eigenbases). See further details in \Cref{app:ex_operator_range_bound}.
+\end{example}
+
+The jump operator range of a discrete sampler or Lindbladian will be compared to a distance between subspaces of the Hilbert space: the bottleneck will be constructed such that if two regions $A$ and $C$ are further apart than the range of the operator, then the operator will necessarily pass through the bottleneck. To make this formal, we define a notion of distance between subspaces.
+
+\begin{definition}[Jump operator distance]
+    Given a Hamiltonian on $n$ qubits with eigenbasis 
+    \begin{equation}
+        H = \sum_{i=1}^{2^n} E_i \ket{\psi_i}\bra{\psi_i},
+    \end{equation}
+    let $B,C \subset \bH_n$ be any two subspaces. Given a set of jump operators $\{A^a\}_a$, let $\Tset(H, \{A^a\})$ denote the set of transitions defined in \Cref{def:set_of_transitions}. 
+    The jump operator distance $\dist_{\Tset}(B, C)$ is defined as
+    \begin{equation}
+        \dist_{\Tset}(B, C) = \min \bigl\{d: \exists \ket{\psi_1} \in B, \exists \ket{\psi_2} \in C, \exists A_1, \dots, A_d \in \Tset(H, \{A^a\}), \bra{\psi_2} A_1 \cdots A_d \ket{\psi_1}| \neq 0 \bigr\}.
+    \end{equation}
+\end{definition}
+
+In words, the jump operator distance $\dist_{\Tset}(B, C)$ quantifies the minimum number of jump operators that one needs to apply to move from a state in $B$ to a state in $C$.
+
+\subsection{Distance from locality}
+\label{sec:distlocal}
+We will at times be interested in Hamiltonians formed by a classical Hamiltonian in a transverse field, i.e., of the form
+\begin{equation}
+    H = H_0 + h\sum_{i=1}^n X_i
+\end{equation}
+for $H_0$ diagonal in the $Z$ basis. Due to the presence of $H_0$, these Hamiltonians are naturally analyzable in the computational basis when $h$ is sufficiently small. For example, if two projectors $\Pi_A, \Pi_C$ are supported only on bitstrings far apart in Hamming distance --- as is often the case for regions of $H_0$ separated by a free energy barrier --- then the application of a local Lindbladian operator will necessarily traverse the bottleneck region between $A$ and $C$. Local Lindbladians arise naturally in the context of Gibbs sampling, both due to the quasi-locality of time-evolved operators used in Lindbladian constructions for geometrically local Hamiltonians (e.g., see~\cite{chen2023efficient,gilyen2024quantum} and  Sec.~\ref{sec:localtfim}), and due to the practical feasibility of implementing local operations compared to global unitaries. Formally, we define a $k$-local quantum channel as follows.
+
+\begin{definition}[Local quantum channel]
+\label{def:local}
+    A quantum channel $\cM$ is $k$-local if it is decomposable in the form $\cM(\rho) = \sum_j K_j \rho K'_j$ such that each $K_j, K'_j$ acts nontrivially on at most $k$ qubits. We write
+    \begin{equation}
+        \range_Z(\cM) = k.
+    \end{equation}
+\end{definition}
+
+For a state $\rho = \sum_z p_z \ketbra{z}$ written in the computational basis, a $k$-local channel $\cM$ can only change each branch $\ket{z}$ by Hamming distance $k$. Consequently, if the two regions $\Pi_A$ and $\Pi_C$ are separated by more than $k$ and $\Pi_A \rho \Pi_A = \rho$, the state $\cM(\rho)$ will have no support in $\Pi_C$. We formalize this distance between regions as follows.
+
+\begin{definition}[Computational basis distance]
+\label{def:distlocal}
+    Let $A, B \subset \bH_n$ be two subspaces with corresponding projectors $\Pi_A, \Pi_B$, and define
+    \begin{equation}
+        S_1 = \{z \in \{0,1\}^n : \bra{z}\Pi_A\ket{z} \neq 0\}, \quad S_2 = \{z \in \{0,1\}^n : \bra{z}\Pi_B\ket{z} \neq 0\}.
+    \end{equation}
+    The computational basis distance $\dist_Z(A, B)$ is defined as
+    \begin{equation}
+        \dist_Z(A, B) = \min_{z_1 \in S_1, z_2 \in S_2} |z_1 - z_2|_H.
+    \end{equation}
+\end{definition}
+These notions of range and distance are analogous to the jump operator range and distance, but are often easier to analyze when the exact eigenspaces are difficult to access. Note that any projector can be written in the computational basis, and hence this measure of distance is well-defined for arbitrary subspaces $A, B$ of the Hilbert space.
+
+\subsection{Bottleneck for slow mixing}
+\label{sec:bottle}
+Classical proofs of slow mixing rely on finding two orthogonal subspaces $A, C \subseteq \mathbb{H}_n$ that are far apart and separated by a ``bottleneck" subspace $B \subseteq \mathbb{H}_n$ (see, e.g., \cite{levin2017markov} for a pedagogical introduction). Let $\Pi_A,\Pi_B,\Pi_C \in \mathcal{O}_{\bH_n}$ be their corresponding projectors. The proof relies on the fact that a state initialized completely in $A$ must ``travel" through $B$ before having support in $C$. As a default choice, the subspace $B$ can be chosen as $\Pi_B = I-\Pi_A-\Pi_C$, but this may not result in the most optimal mixing time. 
+In general, the choice of $B$ should be optimally restricted to the set of states reachable from $C$ by a single application of a discrete Gibbs sampler $\cT$. Formally, we will require that $\cT^\dagger(\Pi_C) \preccurlyeq \Pi_B + \Pi_C$. For samplers where $\dist_{\Tset}(A, C) > \trange(\cT)$, there always exists a projector $\Pi_B$ (e.g., one always can set $\Pi_B=I - \Pi_A - \Pi_C$) such that $\cT^\dagger(\Pi_C) \preccurlyeq \Pi_B + \Pi_C $ as we show below. 
+\begin{lemma}[Sufficient criteria for construction of bottleneck]
+    Let $A, C \subseteq \mathbb{H}_n$ denote orthogonal subspaces with projectors $\Pi_A, \Pi_C \in \mathcal{O}_{\bH_n}$. Let $\cT$ be a discrete time Gibbs sampler where
+    \begin{equation}
+        \begin{split}
+            \dist_{\Tset}(A, C) > \trange(\cT) \quad \text{or} \quad \dist_Z(A, C) > \range_Z(A, C).
+        \end{split}
+    \end{equation}
+    Set $\Pi_B = I - \Pi_A - \Pi_C$. Then, it holds that $\cT^\dagger(\Pi_C) \preccurlyeq \Pi_B + \Pi_C $.
+\end{lemma}
+\begin{proof}
+    We have that for any state $\rho$:
+    \begin{equation}
+        \begin{split}
+            \Tr(\cT^\dagger(\Pi_C)\rho) & = \Tr(\Pi_C \cT(\rho)) \\
+            &= \Tr( \Pi_C \cT((\Pi_C + \Pi_B + \Pi_A )\rho(\Pi_C + \Pi_B + \Pi_A ))) \\
+            &= \Tr( \Pi_C \cT((\Pi_C + \Pi_B  )\rho(\Pi_C + \Pi_B  ))) \\
+            &\leq \Tr( \cT((\Pi_C + \Pi_B  )\rho(\Pi_C + \Pi_B  ))) \\
+            &= \Tr( (\Pi_C + \Pi_B  )\rho).
+        \end{split}
+    \end{equation}
+    In the second line, we use the fact that $\Pi_C + \Pi_B + \Pi_A = I$. The third line follows from either property, $\dist_{\Tset}(A, C) > \trange(\cT)$ or $\dist_Z(A, C) > \range_Z(A, C)$. In the fourth and fifth lines, we use the completely positive and trace preserving properties of the map $\cT$.
+\end{proof}
+
+To produce a mixing time lower bound, we will choose an initial state
+\begin{equation}
+    \sigma_0 := \frac{e^{-\beta H/2}\Pi_A e^{-\beta H/2}}{\Tr[\Pi_A e^{-\beta H}]}.
+\end{equation}
+Ideally, $\sigma_0$ is largely supported only in region $A$: the bottleneck argument requires sending $\sigma_0$ through region $B$ to reach region $C$, and hence $\sigma_0$ cannot have large initial support in region $C$. In particular, for the bottleneck $B$ to dominate the mixing time lower bound, we must require a decoupling property
+\begin{equation}
+\label{eq:cacond}
+    \Tr[\Pi_C \sigma_0] = \Tr[\Pi_C \frac{e^{-\beta H/2} \Pi_A e^{-\beta H/2}}{\Tr[\Pi_A e^{-\beta H}]}] = o(1).
+\end{equation}
+For commuting Hamiltonians, this condition is trivially satisfied; we will develop in Sec.~\ref{sec:localtfim} the tools to show this condition for (stoquastic) non-commuting Hamiltonians. Assuming \eqref{eq:cacond}, we now provide the general bottleneck argument for a discrete Gibbs sampler $\cT^t$ and the continuous Gibbs sampler $e^{\cL t}$.
+
+\begin{proposition}[Mixing time from bottleneck (discrete Gibbs sampler)]\label{prop:mix_time_discrete}
+    Denote $H$ as a Hamiltonian acting on $n$ qubits with Gibbs state $\rho_\beta$ at inverse temperature $\beta$. 
+    Let $\cT$ denote a discrete time Gibbs sampler with fixed point $\cT(\rho_\beta)=\rho_\beta$. 
+    Let $A,B,C \subseteq \mathbb{H}_n$ be orthogonal linear subspaces of $\bH_n$ with corresponding projectors $\Pi_A,\Pi_B,\Pi_C \in \mathcal{O}_{\bH_n}$.
+    Assume that for state $\sigma_0 = \frac{e^{-\beta H/2} \Pi_A e^{-\beta H/2}}{\Tr[\Pi_A e^{-\beta H}]}$
+    \begin{equation}
+        \Tr[\Pi_C \sigma_0] = o(1) \quad \text{ and } \quad \Tr[\Pi_C \rho_\beta] = \Omega(1).
+    \end{equation}
+    Assume furthermore that there exists a $\widetilde{\cT}$ which satisfies
+    \begin{equation}
+        \norm{\cT - \widetilde{\cT}}_\diamond \leq \epsilon, \quad \widetilde{\cT}^\dagger(\Pi_C) \preccurlyeq \Pi_B + \Pi_C.
+    \end{equation}
+    Then the mixing time of $\cT$ is bounded below as
+    \begin{equation}
+        \tmix(\cT) = \Omega\lr{\min\left[\Tr[\Pi_A \rho_\beta]\Tr[\Pi_C \rho_\beta]\Tr[\Pi_B \rho_\beta]^{-1}, \; \frac{ \Tr[\Pi_C \rho_\beta]}{\epsilon}\right]}
+    \end{equation}
+\end{proposition}
+\begin{proof}
+    Consider initial state
+    \begin{equation}
+    \sigma_0 := \frac{e^{-\beta H / 2} \Pi_A e^{-\beta H / 2}}{\Tr[\Pi_A e^{-\beta H }]}.
+    \end{equation}
+    Letting $\sigma_t = \cT^t(\sigma_0)$, we have
+    \begin{equation}
+    \begin{split}
+        \Tr[\Pi_B  \sigma_{t-1}] &= \Tr[\Pi_B \cT^{t-1}(\sigma_0) ] \\
+        &= \Tr[e^{-\beta H } \Pi_A]^{-1} \Tr[\Pi_B \cT^{t-1}(e^{-\beta H / 2} \Pi_A e^{-\beta H / 2}) ] \\
+        &\leq \Tr[e^{-\beta H } \Pi_A]^{-1} \Tr[\Pi_B \cT^{t-1}(e^{-\beta H}) ]  \\
+        &= \Tr[e^{-\beta H } \Pi_A]^{-1} \Tr[\Pi_B e^{-\beta H} ] \\
+        &= \Tr[\Pi_A \rho_\beta]^{-1} \Tr[\Pi_B \rho_\beta],
+    \end{split}
+    \end{equation}
+    where the inequality follows from $\cT$ being a CPTP linear map.
+    Since $\cT^\dagger(\Pi_C) \preccurlyeq \Pi_B + \Pi_C$, we have 
+    \begin{equation} \label{eq:pre_iterate_pi_B}
+    \begin{split}
+        \Tr[\Pi_C \sigma_t] &= \Tr[\Pi_C \cT(\sigma_{t-1})] \\
+        &= \Tr[\cT^\dagger(\Pi_C) \sigma_{t-1}] \\
+        &\leq \Tr[\widetilde\cT^\dagger(\Pi_C) \sigma_{t-1}] + \epsilon \norm{\Pi_C}\\
+        &\leq \Tr[\Pi_C  \sigma_{t-1}] + \Tr[\Pi_B  \sigma_{t-1}] + \epsilon.
+    \end{split}
+    \end{equation}
+    Iterating over $t$ in~\eqref{eq:pre_iterate_pi_B} gives
+    \begin{equation}
+        \Tr[\Pi_C \sigma_t] \leq \Tr[\Pi_C \sigma_0] + \sum_{j=0}^{t-1} \lr{\Tr[\Pi_B \sigma_j] + \epsilon} = t \Tr[\Pi_A \rho_\beta]^{-1} \Tr[\Pi_B \rho_\beta] + t\epsilon + o(1),
+    \end{equation}
+    since $\sigma_0$ has the assumed property that $\Tr[\Pi_C \sigma_0] = o(1)$. Requiring $\Tr[\Pi_C \sigma_t] = \alpha \Tr[\Pi_C \rho_\beta]$ for some constant $\alpha$ implies
+    \begin{equation}
+        t \Tr[\Pi_A \rho_\beta]^{-1} \Tr[\Pi_B \rho_\beta] + t\epsilon + o(1) \geq \alpha \Tr[\Pi_C \rho_\beta]
+    \end{equation}
+    giving mixing lower time bound
+    \begin{equation}
+        \tmix = \Omega\lr{\min\lr{\Tr[\Pi_A \rho_\beta]\Tr[\Pi_C \rho_\beta]\Tr[\Pi_B \rho_\beta]^{-1}, \frac{\Tr[\Pi_C\rho_\beta]}{\epsilon}}}.
+    \end{equation}
+\end{proof}
+
+\begin{corollary}[Mixing time from bottleneck (continuous time Lindbladian)]
+\label{cor:slow}
+    Denote $H$ as a Hamiltonian acting on $n$ qubits with Gibbs state $\rho_\beta$ at inverse temperature $\beta$. Let $A,B,C \subseteq \mathbb{H}_n$ be orthogonal linear subspaces of $\bH_n$ with corresponding projectors $\Pi_A,\Pi_B,\Pi_C \in \mathcal{O}_{\bH_n}$.
+    Assume that for $\sigma_0 = \frac{e^{-\beta H / 2} \Pi_A e^{-\beta H / 2}}{\Tr[\Pi_A e^{-\beta H}]}$,
+    \begin{equation}
+        \Tr[\Pi_C \sigma_0] = o(1) \quad \text{ and } \quad \Tr[\Pi_C \rho_\beta] = \Omega(1).
+    \end{equation}
+    Let $\cL$ be a Lindbladian Gibbs sampler with fixed point $\cL(\rho_\beta) = 0$
+    and $\|\cL\|= O(\poly{n})$. Assume there exists $\widetilde\cL$ satisfying\footnote{As in \Cref{prop:mix_time_discrete}, the criteria $\dist_{\Tset}(A, C) > \trange(\widetilde\cL)$ or $\dist_Z(A, C) > \range_Z(\widetilde\cL)$ suffice to obtain such a $\Pi_B$.}
+    \begin{equation}
+        \norm{\cL - \widetilde\cL}_\diamond \leq \epsilon, \quad \widetilde{\cL}^\dagger(\Pi_C) = (\Pi_C+\Pi_B)\widetilde{\cL}^\dagger(\Pi_C) (\Pi_C+\Pi_B).
+    \end{equation}
+    and assume there exists a constant $\gamma > 0$ such that
+    \begin{equation}
+        \exp\left[n^\gamma\right] \leq \min\left\{\Tr[\Pi_A \rho_\beta]\Tr[\Pi_C \rho_\beta]\Tr[\Pi_B \rho_\beta]^{-1}, \frac{\Tr[\Pi_C \rho_\beta]}{\epsilon}\right\}.
+    \end{equation}
+    Then $\cL$ satisfies
+    \begin{equation}
+        \tmix(\cL) = \exp\left[\Omega\lr{n^\gamma}\right].
+    \end{equation}
+\end{corollary}
+\begin{proof}
+    The proof in this case follows closely that of \Cref{prop:mix_time_discrete}. We will apply \Cref{lem:discrete_convert_to_continuous} to the map $\cT_\delta = I + \delta \cL$ for $\delta$ small enough so that the map $\cT$ is positive and therefore $\cT_\delta(\rho) \succeq 0$ for all states $\rho$. 
+
+    Following \Cref{prop:mix_time_discrete}, choosing initial state $\sigma_0 := \tr(\Pi_A\rho_\beta)^{-1}\rho_\beta^{1/2} \Pi_A \rho_\beta^{1/2}$ and letting $\sigma_t = \cT_\delta^t(\sigma_0)$, we have
+    \begin{equation}
+        \begin{split}
+            \Tr[\Pi_B  \sigma_{t-1}] &= \Tr[\Pi_B \cT_\delta^{t-1}(\sigma_0) ] \\
+            &= \Tr(\Pi_A \rho_\beta)^{-1} \Tr[\Pi_B \cT_\delta^{t-1}(\rho_\beta^{1/2} \Pi_A \rho_\beta^{1/2}) ] \\
+            &\leq \Tr(\Pi_A \rho_\beta)^{-1} \Tr[\Pi_B \cT_\delta^{t-1}(\rho_\beta) ] \\
+            &= \Tr(\Pi_A \rho_\beta)^{-1} \Tr[\Pi_B \rho_\beta],
+        \end{split}
+    \end{equation}
+    where the inequality follows from $\cT_\delta$ being a positive linear map. 
+    Since $\widetilde \cL^\dagger(\Pi_C) = (\Pi_C+\Pi_B)\widetilde\cL^\dagger(\Pi_C) (\Pi_C+\Pi_B)$, we have (for similarly defined $\widetilde{T}_\delta^\dagger$)
+    \begin{equation} \label{eq:pre_iterate_pi_B_continuous}
+        \begin{split}
+            \Tr[\Pi_C \sigma_t] &= \Tr[\Pi_C \cT_\delta(\sigma_{t-1})] \\
+            &= \Tr[\widetilde\cT_\delta^\dagger(\Pi_C) \sigma_{t-1}] + \epsilon \norm{\Pi_C}\\
+            &= \Tr[(\Pi_C + \Pi_B)\widetilde\cT_\delta^\dagger(\Pi_C)(\Pi_C + \Pi_B) \sigma_{t-1}] + \epsilon\\
+            &= \Tr[\Pi_C \widetilde\cT_\delta((\Pi_C + \Pi_B) \sigma_{t-1} (\Pi_C + \Pi_B))] + \epsilon\\
+            &\leq \Tr[\widetilde\cT_\delta((\Pi_C + \Pi_B) \sigma_{t-1} (\Pi_C + \Pi_B))] + \epsilon\\
+            &= \Tr[\Pi_C  \sigma_{t-1}] + \Tr[\Pi_B  \sigma_{t-1}] + \epsilon.
+        \end{split}
+    \end{equation}
+    Iterating over $t$ in~\eqref{eq:pre_iterate_pi_B_continuous} gives
+    \begin{equation}
+        \Tr[\Pi_C \sigma_t] \leq \Tr[\Pi_C \sigma_0] + \sum_{j=0}^{t-1} \Tr[\Pi_B \sigma_j] + t\epsilon = t\Tr(\Pi_A \rho_\beta)^{-1} \Tr[\Pi_B \rho_\beta] + t\epsilon + o(1)
+    \end{equation}
+    since $\sigma_0$ is chosen such that $\Tr[\Pi_C \sigma_0] = o(1)$. Requiring $\Tr[\Pi_C \sigma_t] = \alpha \Tr[\Pi_C \rho_\beta]$ for some constant $\alpha$ implies there exists constant $\alpha'$ such that
+    \begin{equation}
+        t \geq \frac{\alpha' \Tr[\Pi_C \rho_\beta]}{\Tr[\Pi_A \rho_\beta]^{-1}\Tr[\Pi_B \rho_\beta] + \epsilon} = \Omega\lr{\min\left[\Tr[\Pi_A \rho_\beta]\Tr[\Pi_C \rho_\beta]\Tr[\Pi_B \rho_\beta]^{-1}, \frac{\Tr[\Pi_C \rho_\beta]}{\epsilon}\right]}.
+    \end{equation}
+    Applying our assumption that this is lower-bounded by $\exp[n^\gamma]$, we apply \Cref{lem:discrete_convert_to_continuous} to conclude.
+\end{proof}
+
+\begin{remark}
+    In the setting above for \Cref{prop:mix_time_discrete} and \Cref{cor:slow}, when $\Pi_A, \Pi_B, \Pi_C$ are projectors that commute with the Hamiltonian $H$ (e.g., project onto eigenbases of $H$), then it immediately holds that $\Tr[\Pi_C e^{-\beta H / 2} \Pi_A e^{-\beta H / 2}] = 0$. This is the setting used for proving mixing time lower bounds for classical Hamiltonians and stabilizer code Hamiltonians.
+\end{remark}
+
+\section{Systems with slow mixing}
+\label{sec:systems}
+We prove here the main results discussed informally in Sec.~\ref{sec:summary}.
+
+\subsection{Classical models}
+\label{sec:classical}
+Classical Hamiltonians are those for which the Hamiltonian $H$ is diagonal in the computational basis. Equivalently, these models can be written as polynomials in the Pauli operators which are only in the $Z$ basis. 
+\begin{equation}\label{eq:classical_hamiltonian_form}
+    \text{(classical Hamiltonian): } \quad H = \sum_{P \in \{E_1 \otimes \cdots \otimes E_n | E_i=I,Z\}} c_P P,
+\end{equation}
+where $c_P \in \mathbb{R}$ are real coefficients. 
+
+For such Hamiltonians, the eigenbasis consists of bitstrings in the computational basis and bottlenecks constructed classically between bitstrings that are far apart in Hamming distance also apply in the quantum setting.
+
+In classical MCMC, each step of the sampling algorithm flips at most a constant number of bits to produce a candidate state. Bottlenecks in classical models are thus typically formed by finding a subspace where states close to that subspace in Hamming distance have low probability under the Gibbs measure. These bottlenecks also lower bound mixing times for quantum Gibbs samplers.
+
+\begin{proposition}[Bottlenecks in classical models]
+\label{prop:slowclassical}
+    Let $H$ be a classical Hamiltonian of the form in \Cref{eq:classical_hamiltonian_form}. Given jump operators $\{A^a\}_{a=1}^n$ that are at most $k$-local, let $\cT$ denote a quantum Gibbs sampler satisfying $\trange(\cT) \leq \ell$ (i.e. it is a degree $\ell$ operator in $\Tset(H, \{A^a\})$). Let $A,C \subseteq \mathbb{H}_n$ be orthogonal linear subspaces of $\bH_n$ with projectors $\Pi_A, \Pi_C \in \mathcal{O}_{\bH_n}$ whose basis consists of computational basis states where the Hamming distance satisfies $|A-C|_H>k\ell$. Denote the bottleneck subspace $B \subseteq \mathbb{H}_n$ as spanned by bitstrings within Hamming distance $k\ell$ from $C$
+    \begin{equation}
+        B = \operatorname{span}\{\ket{x}: 1 \leq |x-C|_H \leq k\ell \}.
+    \end{equation}
+    Then it holds that
+    \begin{equation}
+        \tmix(\cT) = \Omega\lr{\Tr[\Pi_A \rho_\beta]\Tr[\Pi_C \rho_\beta]\Tr[\Pi_B \rho_\beta]^{-1}}.
+    \end{equation}
+\end{proposition}
+\begin{proof}
+    When the jump operators $\{A^a\}_{a=1}^n$ are at most $k$-local operators (e.g., single qubit Pauli $X$ operators), transitions between computational basis states $\ket{x}$ and $\ket{y}$ will only differ in at most $k$ bits. In this case, the set of transitions $\Tset$ from \Cref{def:set_of_transitions} contains only transitions between eigenbases whose Hamming distance is at most $k$:
+    \begin{equation}
+        \Tset(H, \{A^a\}) \subseteq \left\{ \ket{x}\bra{y}: \; x,y \in \{0,1\}^n , |x-y|_H \leq k \right\},
+    \end{equation}
+    and thus $\dist_{\Tset}(A, C) > \trange(\cT)$.
+    Therefore, the assumptions of \Cref{prop:mix_time_discrete} apply, and we obtain the corresponding mixing time in \Cref{prop:mix_time_discrete}.
+\end{proof}
+
+As a reminder, one can use \Cref{cor:slow} to obtain a similar mixing time lower bound for continuous time Lindbladian Gibbs samplers.
+
+
+
+
+\subsection{Commuting Hamiltonians and stabilizer codes}
+\label{sec:codes}
+Commuting Hamiltonians are instances of Hamiltonians $H=\sum_i h_i$ where each pair of terms $h_i,h_j$ commute with each other and $[h_i,h_j]=0$. These Hamiltonians are often easier to analyze as the eigenbasis of the Hamiltonian can be obtained from the fact that each of the $h_i$ are mutually diagonalizable by the same unitary transformation. Commuting Hamiltonians are the basis for the class of stabilizer codes, and \cite{hong2024quantum} proves slow mixing for quantum codes at constant temperature. Their proof uses a code that has distance scaling as $\sqrt{n}$ achieving a mixing time lower bound of $\exp(\Omega(\sqrt{n}))$. Our proof which applies to codes of distance $\Theta(n)$ achieves a mixing time lower bound of $\exp(\Omega(n))$. Nonetheless, our proof techniques are similar in that both use expansion properties of the quantum code to prove slow mixing.
+
+\begin{definition}[Quantum code]
+    An $[[n,k,d]]$ quantum code $\cC$ is a subspace $\cC \subseteq \C^{2^n}$ of dimension $\dim \cC = 2^k$ such that, for all $\ket{\psi_1}, \ket{\psi_2} \in \cC$ satisfying $\bra{\psi_1}\ket{\psi_2} = 0$, and for all Pauli operators $E_1, E_2 \in \cP_n$ of weight at most $d$, $\bra{\psi_1}E_1^\dagger E_2 \ket{\psi_2}=0$.
+\end{definition}
+In physical terms, an $[[n,k,d]]$ quantum code is one that encodes $k$ logical qubits using $n$ physical qubits and corrects errors up to distance $d$. A code is linear distance if $d = \Theta(n)$. 
+We will restrict our attention to stabilizer codes, which admit a convenient Hamiltonian description with an immediate diagonalization.
+
+\begin{definition}[Stabilizer code]
+    An $[[n,k,d]]$ quantum code $\cC$ is a stabilizer code if there exists a collection $\{C_i\}_{i=1}^{[n-k]}$ of commuting Pauli operators $C_i \in \cP_n$ that generate group $\cS$ (by multiplication), such that $\cS$ satisfies
+    \begin{equation}
+        \cC = \{\ket{\psi}:M\ket{\psi} = \ket{\psi} \forall M \in \cS\}.
+    \end{equation}
+    We say $\cC$ is $\ell$-local if every generator $C_i$ is weight at most $\ell$.
+\end{definition}
+
+We describe standard properties of the associated Hamiltonian to a stabilizer code.
+
+\begin{fact}
+\label{fact:eigenbasis}
+    For every $s \in \{0,1\}^{n-k}$, define subspace
+    \begin{equation}
+        D_s = \{\ket{\psi} : C_i\ket{\psi} = (-1)^{s_i}\ket{\psi}  \forall i \in [n-k]\}.
+    \end{equation}
+    The Hamiltonian
+    \begin{equation}\label{eq:checks_for_code}
+        H = \sum_{i=1}^{n-k} \frac{I-C_i}{2}.
+    \end{equation}
+    is diagonalized by eigenvalues $\lambda = |s|$ and subspaces $\{D_s:|s|=\lambda\}$.
+\end{fact}
+
+To complete the proof of slow mixing in our setting, we will resort to expansion properties of the code. Recent constructions of so-called quantum low-density parity-check (LDPC) codes are instances of stabilizer codes that have nice expansion properties \cite{leverrier2022quantum,panteleev2022asymptotically}.
+
+
+\begin{definition}[Code bipartite graph]\label{def:code_graph}
+    Given a $[[n,k,d]]$ quantum code $\mathcal{C}$ with check matrices $C_1,\dots,C_{n-k}$, its bipartite graph $G(\mathcal{C})$ has $n$ nodes on the left corresponding to qubits and $n-k$ nodes on the right corresponding to unique checks $C_1,\dots,C_{n-k}$ as in \Cref{eq:checks_for_code}. There is an edge between node $i$ on the left and node $j$ on the right if $C_j$ acts nontrivially on qubit $i$. 
+\end{definition}
+
+\begin{definition}[$(\gamma, \alpha)$ small set expander] \label{def:small_set_expander}
+    Given a $[[n,k,d]]$ quantum code $\mathcal{C}$ with checks $C_1, \dots, C_{n-k}$ and its bipartite graph $G(\mathcal{C})$, let $a=\{I,X,Y,Z\}^n$ be an assignment to the nodes on the left side of the bipartite graph. Let $P_a=\sigma^{a_1} \otimes \cdot \otimes \sigma^{a_n}$ denote the $n$-qubit Pauli corresponding to the assignment. The weight of the assignment $w(a)$ is equal to the number of terms in $a$ not equal to $I$:
+    \begin{equation}
+        w(a) = |\{a_i \in a: a_i \neq I\}|.
+    \end{equation}
+    For a given assignment $a$, we define $V(a)$ as the number of violations: 
+    \begin{equation}
+        V(a) = \left|\{ C_i: [P_a,C_i] \neq 0 \}\right|.
+    \end{equation}
+    The graph $G(\mathcal{C})$ is a $(\gamma, \alpha)$ small set expander if for every assignment of weight $w(a)\leq \alpha n$, it holds that $V(a) \geq \gamma w(a)$.
+\end{definition}
+
+An example of a code that meets the properties above is the CSS code \cite{leverrier2022quantum} used in the proof of the No Low Energy Trivial States (NLTS) theorem \cite{anshu2023nlts}. Here, the Hamiltonian is written as $H = H_X + H_Z$ where $H_X, H_Z$ are local (classical) code Hamiltonians in the $X,Z$ basis respectively. Standard expansion properties from the classical codes of these respective Hamiltonians lower bound the above quantum expansion property since any Pauli assignment $a$ where indices $a_i \neq I$ will violate the checks in either $H_X$ or $H_Z$. Note that for linear distance codes, $\alpha n<\frac{d}{2}$ since by definition there exists a Pauli configuration $a$ of weight $d/2$ which commutes with all checks. Thus, setting $a$ equal to such a Pauli configuration obviously violates the expansion property. 
+
+\begin{proposition}
+\label{prop:good_code_mixing}
+    Let $\rho_\beta$ be the Gibbs state of the Hamiltonian associated with a $[[n, k, d]]$ stabilizer code (\Cref{eq:checks_for_code}) which is a $(\gamma, \alpha)$ small set expander (\Cref{def:small_set_expander}) and where each qubit participates in at most $\ell_1$ unique checks. Then any Lindbladian Gibbs sampler satisfying $\trange(\cT) \leq \ell_2 n$ with $\ell_2 \ell_1<\alpha$ satisfies $\tmix = e^{\Omega(n)}$ for $\beta>\frac{\log(2)}{\gamma(\alpha-\ell_1 \ell_2)}$.\footnote{Note that $\ell_2 = o(1)$ in many cases. For example, the Davies generator with jump operators being the single qubit Paulis will only move between eigenbases indexed by $s_i$ to $s_j$ in \Cref{fact:eigenbasis} which differ in at most $\ell_1$ locations.}
+\end{proposition}
+\begin{proof}
+    
+    Let $C_1, \dots, C_{n-k}$ be the checks for the code. To explicitly write a full eigenbasis, we construct a set of additional (nonlocal) checks $C_1',\dots, C_{k}' $ which uniquely determine $2^n$ eigenvectors using \Cref{fact:eigenbasis}. Note that $C_1',\dots, C_{k}' $ do not contribute to the Hamiltonian.
+
+    Any eigenbasis can now be written using a string $s:\{0,1\}^n$ where $s=s^a\oplus s^b$ and $s^a\in\{0,1\}^{n-k}$ and $s^b\in\{0,1\}^k$. $s^a$ denotes violations of the original checks and $s^b$ denotes violations of the additional nonlocal checks. The code subspace corresponds to all possible strings of the form $0^{\oplus n}\oplus s^b$. Let us arbitrarily split the bitstrings $s^b$ in half by defining a set $S_R$ of the code strings as those where the first bit of $s^b$ is equal to $1$:
+    $S_R=\{0^{\oplus n}\oplus s^b: s^b_1 = 0\}$.
+
+     Let $\ket{\psi_s}$ denote the unique eigenstate corresponding to bitstring $s$. Let $G(\mathcal{C}')$ now correspond to the bipartite graph (\Cref{def:code_graph}) of the code with the additional checks. This has eigenbases $D_{s'}$ from \Cref{fact:eigenbasis}. We define $E_w(S_R)$ as the set of eigenstates reachable by Pauli operations to eigenstates in $S_R$ that act non-trivially on at most $w$ qubits, i.e. using the notation of \Cref{def:small_set_expander}:
+     \begin{equation}
+         E_w(S_R) = \left\{ \ket{\psi_s} \in D_{s'}: \exists a \in \{I,X,Y,Z\}^n, s' \in S_R, \ket{\psi_s} = P_a \ket{\psi_{s'}}   , w(a) \leq w \right\}.
+     \end{equation}
+
+     We will use \Cref{prop:mix_time_discrete} with the starting state subspace $A$ and bottleneck subspace $B$ defined as:
+     \begin{equation}
+         \begin{split}
+             A = \operatorname{span}\left( E_{(\alpha-\ell_1 \ell_2)n}(S_R) \right), \quad
+             B = \operatorname{span}\left( E_{\alpha n}(S_R) \setminus E_{(\alpha-\ell_1 \ell_2)n}(S_R) \right).
+         \end{split}
+     \end{equation}
+     In words, the subspace $A$ are the eigenstates reachable by Paulis applied to at most $(\alpha-\ell_1 \ell_2)n$ qubits and the bottleneck $B$ are the eigenstates not in $A$ and reachable by Paulis applied to at most $\alpha n$ qubits. Since any linear transformation can be written in terms of Pauli operators, this decomposition into local Paulis covers all the operations of a local Gibbs sampler. 
+     
+     Let $\Pi_A,\Pi_B$ be projectors onto the subspaces $A,B$ respectively. 
+     From the expansion property of the code, it holds that for any state $\ket{\psi} \in B$, $\bra{\psi}H \ket{\psi} \geq \gamma (\alpha-\ell_2 \ell_1)n$. Therefore, we have
+     \begin{equation}
+         \Tr[\Pi_B \exp(-\beta H)] \leq 2^n \exp(-\beta \gamma (\alpha-\ell_1 \ell_2)n).
+     \end{equation}
+     The $2^n$ factor trivially bounds the dimension of the subspace of $\Pi_B$ which is at most $2^n$. Therefore, for $\beta>\frac{\log(2)}{\gamma(\alpha-\ell_2 \ell_1)}$, it holds that $\Tr[\Pi_B \exp(-\beta H)] = \exp(-\Omega(n))$. Finally, note that $\Tr[\Pi_A \exp(-\beta H)] \geq 2^{k/2}$ since there are at least $2^{k/2}$ orthogonal code states in $A$ of energy $0$. Set $\Pi_C = I - \Pi_A - \Pi_B$. Note that any state in $A$ cannot reach $C$ by a single action of the Gibbs sampler since the Gibbs sampler is $\ell_2 n$ local and each qubit touches at most $\ell_1$ checks. This Gibbs sampler step will thus flip at most $\ell_2\ell_1n$ syndromes so the set of resulting states will be spanned by $E_{\alpha n}(S_R)$.
+     Apply \Cref{prop:mix_time_discrete} to conclude.
+\end{proof}
+
+\subsection{Non-commuting Hamiltonians with a linear free energy barrier}
+\label{sec:linear}
+Informally, we show in this subsection that for a classical Hamiltonian $H_0$ (i.e., diagonal in the $Z$ basis) with slow mixing due to a linear free energy barrier, the (stoquastic) non-commuting Hamiltonian with transverse field
+\begin{equation}
+    H = -H_0 - h \sum_i X_i
+\end{equation}
+also experiences slow mixing for sufficiently small constant $h$. Our proof uses the classical bottleneck, i.e., projectors $\Pi_A, \Pi_B, \Pi_C$ that are diagonal in the $Z$ basis. If the regions $A$ and $C$ are sufficiently far in Hamming distance, then local Lindbladian Gibbs samplers must pass through the bottleneck region. To use Corollary~\ref{cor:slow}, we must show that the projectors satisfy two properties relative to the Hamiltonian: the bottleneck region must be exponentially small under the Gibbs measure, and the regions $A$ and $C$ must be decoupled.
+
+To show the first property, we use the Feynman-Kac representation of the thermal state. The quantity $e^{-\beta H}$ is written as a path integral from its Trotter expansion, yielding independent Poisson processes. The following lemma, based on the techniques of~\cite{crawford2007thermodynamics,leschke2021free}, holds for any stoquastic model in a transverse field.
+
+\begin{lemma}[Poisson Feynman-Kac representation of Hamiltonian~\cite{crawford2007thermodynamics,leschke2021free}]
+\label{lem:fk}
+    Let $H$ be a Hamiltonian of the form
+    \begin{equation}
+        H = -\sum_{i_1, \dots, i_k = 1}^n c_{i_1 \cdots i_k} Z_{i_1} \cdots Z_{i_k} - h \sum_{i=1}^n X_i
+    \end{equation}
+    for real coefficients $c_{i_1 \cdots i_k}$ and $h \geq 0$. Let $\sigma \in \{\pm 1\}^n$ denote a spin configuration in the computational basis. For all $i \in [n]$, define $s_i(t) \in \{\pm1\}$ by the spin-flip process
+    \begin{equation}
+        s_i(t) = (-1)^{\cN_i(t)}, \quad \cN_i(t) \sim \mathrm{Pois}(\beta h t),
+    \end{equation}
+    where $\cN_i(t)$ are independent $\mathbb{N}$-valued Poisson processes on the positive half-line with mean $\beta h t$ and rate $\beta h$. Then
+    \begin{equation}
+        \bra{\sigma}e^{-\beta H}\ket{\sigma'} = \lr{\cosh \beta h}^n \lr{\tanh\beta h}^{|\sigma-\sigma'|_H} \left\langle \exp\left[\beta\int_0^1 \sum_{i_1, \dots, i_k = 1}^n c_{i_1 \cdots i_k} \sigma_{i_1} s_{i_1}(t) \cdots \sigma_{i_k} s_{i_k}(t) dt\right] \right\rangle_{\beta h},
+    \end{equation}
+    where $\langle \cdot \rangle_{\beta h}$ denotes averaging over Poisson point processes conditioned on $\sigma_is_i(1)=\sigma_i'$ for all $i \in [n]$, and $|\sigma-\tilde\sigma|_H$ is the Hamming distance between configurations.
+\end{lemma}
+\begin{proof}
+Observe that the matrix
+\begin{equation}
+    Q = -h \sum_{i=1}^n X_i + D, \quad D = hn \cdot I
+\end{equation}
+has non-positive off-diagonal elements and has rows that sum to zero. This allows $Q$ to be interpreted as the generator matrix of a continuous-time Markov chain. Letting
+\begin{equation}
+    A = -D - \sum_{i_1, \dots, i_k = 1}^n c_{i_1 \cdots i_k} Z_{i_1} \cdots Z_{i_k}, \quad B = D - h\sum_{i=1}^n X_i,
+\end{equation}
+we consider the Lie-Trotter expansion
+\begin{equation}
+    e^{-\beta H} = \lim_{k \to \infty} \lr{e^{-\beta A/k} e^{-\beta B/k}}^k.
+\end{equation}
+Let $\sigma \in \{\pm 1\}^n$ denote an element of the computational basis; we use this spin configuration notation rather than the standard bitstring notation in order to write the Hamiltonian more simply.
+At some given $k$, the matrix element of $\lr{e^{-\beta A/k} e^{-\beta B/k}}^k$ indexed by basis elements $\sigma, \tilde \sigma \in \{\pm 1\}^n$ is given by
+\begin{equation}
+    \bra{\sigma} \lr{e^{-\beta A/k}e^{-\beta B/k}}^k \ket{\tilde \sigma} = \sum_{\substack{\sigma(0), \dots, \sigma(k) \in \{\pm 1\}^n\\ \sigma(0) = \sigma, \sigma(k) = \tilde \sigma}} \prod_{i=0}^{k-1} \bra{\sigma(i)}e^{-\beta A/k}e^{-\beta B/k} \ket{\sigma(i+1)}.
+\end{equation}
+The key observation of the Poisson Feynman-Kac formula is to evaluate this quantity as a path integral determined by the rate matrix $Q$. Formally, the integral is performed over the measurable space $\Omega$ of $\{\pm 1\}^n$ valued c\'adl\'ag paths, i.e., paths that are right continuous with left limits. Denoting a spin path $\{\sigma(s):s\in[0,1]\}$ by $\underline{\sigma}$, where $\sigma(s)$ is the value of the process at time $s$, we let $\dd\nu_\sigma(\underline{\sigma})$ be the induced Markov chain path measure starting from $\sigma$. For eigenvalues of the diagonal part of the Hamiltonian
+\begin{equation}
+    \mu(\sigma) = -\sum_{i_1, \dots, i_k = 1}^n c_{i_1 \cdots i_k} \sigma_{i_1} \cdots \sigma_{i_k} - hn,
+\end{equation}
+we can write a matrix element of the Trotterization as
+\begin{equation} \label{eq:integral_pre_poisson}
+    \bra{\sigma} \lr{e^{A/k}e^{B/k}}^k \ket{\tilde \sigma} = \int_\Omega \exp\left[\sum_{i=0}^{k-1} -\frac{\beta}{k}\mu\lr{\sigma\lr{\frac{i}{k}}}\right] 1_{\sigma(1)=\tilde \sigma} \dd\nu_\sigma(\underline{\sigma}).
+\end{equation}
+By the bounded convergence theorem, we can take the $k\to\infty$ limit inside the integral, giving
+\begin{equation}
+    \bra{\sigma} e^{-\beta H}\ket{\tilde \sigma} = \int_\Omega \exp\left[-\beta\int_0^1 \mu(\sigma(s)) ds\right] 1_{\sigma(1)=\tilde \sigma} \dd\nu_\sigma(\underline{\sigma}).
+\end{equation}
+To evaluate the integral, we note that $\dd\nu_\sigma(\underline{\sigma})$ corresponds to starting from an initial configuration $\sigma$ and evolving in time via spin flips which occur independently at each site according to the arrivals of a Poisson process of rate $\beta h$. The probability the $i$th spin has flipped $k$ times over the time interval $[0, 1]$ is then $e^{-\beta h} (\beta h)^k/k!$. We make this Poisson point process explicit by writing the matrix element as an expectation over the space of paths
+\begin{equation}
+\begin{split}
+    \bra{\sigma}e^{-\beta H}\ket{\sigma} &= \lr{\cosh(\beta h)}^n \lr{\tanh(\beta h)}^{|\sigma-\tilde\sigma|_H} \\
+    &\qquad \times \left\langle \exp\left[\beta\int_0^1 \sum_{i_1, \dots, i_k = 1}^n c_{i_1 \cdots i_k} \sigma_{i_1} \cdots \sigma_{i_k} (-1)^{\cN_{i_1}(s)+\cdots+\cN_{i_k}(s)} ds\right] \right\rangle_{\beta h},
+\end{split}
+\end{equation}
+where each $\cN_i(s)$ for $i \in [n]$ and $t \geq 0$ is $\mathbb{N}$-valued simple Poisson process with mean $\beta h t$. The processes $\cN_1, \dots, \cN_n$ are mutually independent. The brackets $\langle\cdot \rangle_{\beta h}$ indicate an expectation over paths conditional on $\sigma_i (-1)^{\cN_i(1)} = \sigma'_i$. To obtain the prefactor, note that the probability of this condition being satisfied for any $i$ is equal to
+\begin{equation}
+    e^{-\beta h} \sum_{k=0}^\infty \frac{(\beta h)^{2k+(1-\sigma_i\tilde\sigma_i)/2}}{(2k+(1-\sigma_i\tilde\sigma_i)/2)!} = \begin{cases}
+        e^{-\beta h} \cosh(\beta h) & \sigma_i = \tilde\sigma_i\\
+        e^{-\beta h} \sinh(\beta h) & \sigma_i \neq \tilde \sigma_i.
+    \end{cases}
+\end{equation}
+Taking a product over all $i \in [n]$, we get a prefactor $e^{-\beta hn} \lr{\sinh(\beta h)}^{|\sigma-\tilde\sigma|_H} \lr{\cosh(\beta h)}^{n - |\sigma-\tilde\sigma|_H}$; this is multiplied by $e^{\beta h n}$ from the eigenvalue $\mu$. The result reported in the lemma statement is obtained by a change of variables.
+\end{proof}
+
+We use the above result to bound the change in support of a projector diagonal in the computational basis.
+
+\begin{lemma}
+\label{lem:hbound}
+Let
+\begin{equation}
+    H = -\sum_{i_1, \dots, i_k = 1}^n c_{i_1 \cdots i_k} Z_{i_1} \cdots Z_{i_k} - h \sum_{i=1}^n X_i
+\end{equation}
+for real coefficients satisfying $|c_{i_1 \cdots i_k}| \leq c/d$, where each qubit appears in at most $d$ Hamiltonian terms. Then for all $0 \leq h < 1/\beta$, and for any $\Pi$ diagonal in the computational basis,
+\begin{equation}
+	\left|\log\frac{\Tr[\Pi e^{-\beta (H_0+hV)}]}{\Tr[\Pi e^{-\beta H_0}]}\right| \leq \lr{h\beta e^{\beta c}}^2 n.
+\end{equation}
+\end{lemma}
+\begin{proof}
+Since $\Pi$ is diagonal in the computational basis, Lemma~\ref{lem:fk} gives for spin configurations (computational basis states) $\sigma \in \{\pm1\}^n$,
+\begin{equation}
+	\Tr[\Pi e^{-\beta(H_0+hV)}] = (\cosh \beta h)^n \sum_{\sigma \in \Pi} \left\langle\exp\left[\beta \int_0^1 \sum_{i_1,\dots,i_k=1}^n c_{i_1,\dots,i_k}\sigma_{i_1}s_{i_1}(t)\cdots\sigma_{i_k}s_{i_k}(t)dt\right] \right\rangle_{\beta h},
+\end{equation}
+where the expectation is conditioned on $s_i(1)=1$. The probability of $m$ spins flipping an even positive number of times and everything else flipping 0 times is
+\begin{equation}
+\begin{split}
+    Q_m &= e^{-\beta h n}\binom{n}{m} \lr{\sum_{k \geq 1} \frac{(\beta h)^{2k}}{(2k)!}}^m \lr{\frac{(\beta h)^{0}}{0!}}^{n-m}\\
+    &= e^{-\beta h n}\binom{n}{m} (-1 + \cosh \beta h)^m
+\end{split}
+\end{equation}
+and hence, the probability of $m$ spins flipping a positive even number of times conditioned on $s_i(1)=1$ for all $i$ is
+\begin{equation}
+\begin{split}
+    P_m &= \frac{e^{-\beta h n}\binom{n}{m} (-1 + \cosh \beta h)^m}{\sum_{m=0}^n Q_m}\\
+    &= (\cosh \beta h)^{-n} \binom{n}{m} (-1 + \cosh \beta h)^m.
+\end{split}
+\end{equation}
+Assuming these spins flip adversarially, we obtain
+\begin{equation}
+    \frac{\Tr[\Pi e^{-\beta(H_0+hV)}]}{\Tr[\Pi e^{-\beta H_0}]} \leq \left[ 1+e^{2\beta c}(\cosh(\beta h) - 1)  \right]^n.
+\end{equation}
+We can bound this with inequalities $\cosh(x) \leq \exp(x^2/2)$ and $\log(1+x)\leq x$ to obtain 
+\begin{equation}
+    \frac{\Tr[\Pi e^{-\beta(H_0+hV)}]}{\Tr[\Pi e^{-\beta H_0}]} \leq \exp\left[ n e^{2 \beta c}(e^{\beta^2h^2/2} - 1) \right],
+\end{equation}
+and using the bound $e^x<1+2x$ for $x<1$, we have assuming $h<1/\beta$, 
+\begin{equation}
+    \frac{\Tr[\Pi e^{-\beta(H_0+hV)}]}{\Tr[\Pi e^{-\beta H_0}]} \leq \exp\left[ n e^{2 \beta c}\beta^2h^2 \right].
+\end{equation}
+A similar bound in the opposite direction gives
+\begin{equation}
+    \frac{\Tr[\Pi e^{-\beta(H_0+hV)}]}{\Tr[\Pi e^{-\beta H_0}]} \geq \left[ 1+e^{-2\beta c}(\cosh(\beta h) - 1)  \right]^n \geq 1.
+\end{equation}
+If the ratio of traces is positive, then the above inequalities imply
+\begin{equation}
+    \frac{\Tr[\Pi e^{-\beta H_0}]}{\Tr[\Pi e^{-\beta(H_0+hV)}]} \geq \exp\left[- n e^{2 \beta c}\beta^2h^2 \right], \quad \frac{\Tr[\Pi e^{-\beta H_0}]}{\Tr[\Pi e^{-\beta(H_0+hV)}]} \leq 1.
+\end{equation}
+Normalizing to obtain bounds on the Gibbs state, we take $\Pi=I$ to get
+\begin{equation}
+    \exp\left[-n \lr{h \beta e^{\beta c}}^2\right] \leq \frac{\Tr[\Pi e^{-\beta(H_0+hV)}]}{\Tr[e^{-\beta(H_0+hV)}]} \cdot \frac{\Tr[e^{-\beta H_0}]}{\Tr[\Pi e^{-\beta H_0}]} \leq \exp\left[n \lr{h \beta e^{\beta c}}^2\right],
+\end{equation}
+completing the proof.
+\end{proof}
+
+The above lemma allows us to bound the support of $\Pi_B$ on the Gibbs state $e^{-\beta H}$ based on its support on $e^{-\beta H_0}$. We now show the decoupling property required to apply the bottleneck lemma.
+
+\begin{lemma}
+\label{lem:lindecoup}
+    Let $H = H_0 + h V$ be an $n$-qubit Hamiltonian with $H_0$ diagonal in the computational basis normalized as $\norm{H_0} = n$, and $\ell$-local Hamiltonian $V$ normalized as $\norm{V} = n$. Let $\Pi_A, \Pi_C$ be orthogonal projectors in the computational basis such that $d_H(A, C) \geq d \ell n$ for constant $d > 0$.
+    Define states
+    \begin{equation}
+        \rho_\beta = \frac{e^{-\beta H}}{\Tr[e^{-\beta H}]}, \quad \sigma_0 = \frac{e^{-\beta H/2}\Pi_A e^{-\beta H/2}}{\Tr[\Pi_A e^{-\beta H}]}.
+    \end{equation}
+    Assume $\Tr[\Pi_A \rho_\beta] \geq e^{-\delta n}$ for some constant $\delta$. Then $|h| \leq \min\left\{\frac{1}{2}, \exp\left[-\frac{3\beta+2\delta}{2d}\right]\right\}$ is a sufficient condition to satisfy
+    \begin{equation}
+        \Tr[\Pi_C \sigma_0] = \exp\left[-\Omega(n)\right].
+    \end{equation}
+\end{lemma}
+\begin{proof}
+    We first apply H\"older's inequality to obtain
+    \begin{equation}
+        \Tr[\sigma_0 \Pi_C] \leq \frac{\Tr[e^{-\beta H}]\norm{e^{\beta H/2}\Pi_A e^{-\beta H/2} \Pi_C}}{\Tr[\Pi_A e^{-\beta H}]} = e^{\delta n}\norm{e^{\beta H/2}\Pi_A e^{-\beta H/2} \Pi_C}.
+    \end{equation}
+    Submultiplicativity of operator norm then gives
+    \begin{equation}
+        \norm{e^{\beta H/2}\Pi_A e^{-\beta H/2} \Pi_C} \leq \norm{e^{\beta H/2}} \norm{\Pi_A e^{-\beta H/2} \Pi_C} \leq e^{(1+|h|)\beta n / 2}\norm{\Pi_A e^{-\beta H/2} \Pi_C},
+    \end{equation}
+    where we obtained $e^{(1+|h|)\beta n / 2}$ via the triangle inequality on $\norm{H}$. We then expand the series
+    \begin{equation}
+    \begin{split}
+        \Pi_A e^{-\beta H/2} \Pi_C &= \sum_{m \geq 0} \frac{1}{m!} \lr{\frac{-\beta}{2}}^m \Pi_A (H_0 + h V)^m\Pi_C \\
+        &= \sum_{m \geq 0} \frac{1}{m!} \lr{\frac{-\beta}{2}}^m \sum_{b \in \{0,1\}^m} h^{|b|} \Pi_A \lr{\prod_{i=1}^m H_0^{1-b_i} V^{b_i}} \Pi_C\\
+        &= \sum_{m \geq dn} \frac{1}{m!} \lr{\frac{-\beta}{2}}^m \sum_{\substack{b \in \{0,1\}^m\\ |b| \geq d n}} h^{|b|} \Pi_A \lr{\prod_{i=1}^m H_0^{1-b_i} V^{b_i}} \Pi_C
+    \end{split}
+    \end{equation}
+    since $A$ and $C$ are separated by Hamming distance $d n$. Applying the triangle inequality and submultiplicativity again, then bounding the geometric sum, we find
+    \begin{equation}
+        \norm{\Pi_A e^{-\beta H/2} \Pi_C} \leq \sum_{m \geq dn} \frac{1}{m!} \lr{\frac{n\beta}{2}}^m \sum_{\substack{b \in \{0,1\}^m\\ |b| \geq d n}} |h|^{|b|} \leq \frac{|h|^{dn}}{1-|h|} e^{n\beta}.
+    \end{equation}
+    Combining pieces, we obtain for $|h| \leq 1/2$
+    \begin{equation}
+        \Tr[\Pi_C \sigma_0] \leq 2\exp\left[n\lr{\frac{2\delta + (3+|h|)\beta}{2} + d \log |h|}\right].
+    \end{equation}
+    Choosing
+    \begin{equation}
+        |h| \leq \min\left\{\frac{1}{2}, \exp\left[-\frac{3\beta+2\delta}{2d}\right]\right\}
+    \end{equation}
+    thus ensures that $\Tr[\Pi_C \sigma_0] = \exp[-\Omega(n)]$.
+\end{proof}
+
+We use the above lemmas to show that if $H_0$ has a linear free energy barrier --- \eqref{eq:lineargap} in the proposition below --- and two regions $A$ and $C$ separated with linear Hamming distance, then slow mixing in the classical model implies slow mixing in the quantum model with a (small) constant transverse field.
+
+\begin{proposition}
+\label{prop:linear}
+    Let $H_0 = -\sum_{i_1\cdots i_k} c_{i_1\cdots i_k} Z_{i_1}\cdots Z_{i_k}$ be an $n$-qubit classical Hamiltonian with $|c_{i_1\cdots i_k}| \leq 1/\deg(H_0)$, where $\deg(H_0)$ is the maximum number of Hamiltonian terms that any qubit appears in. Let $H = H_0 - h \sum_i X_i$. Let $A,C \subseteq \mathbb{H}_n$ be orthogonal linear subspaces of $\bH_n$ with projectors $\Pi_A, \Pi_C \in \mathcal{O}_{\bH_n}$ diagonal in the computational basis states such that the Hamming distance satisfies $|A-C|_H>d n$ for some constant $d > 0$. Denote the bottleneck subspace $B \subseteq \mathbb{H}_n$ by projector $\Pi_B = I - \Pi_A - \Pi_C$.
+    Let $\rho_\beta$ and $\rho_\beta^{(0)}$ correspond to Gibbs states of $H$ and $H_0$ respectively. Let $\cT$ denote an $\ell$-local quantum Gibbs sampler with respect to $\rho_\beta$, where $\ell < d n$. If there exists a constant $\beta$ such that
+    \begin{equation}
+    \label{eq:lineargap}
+        \Tr[\Pi_A \rho_\beta^{(0)}] = \Omega(1), \quad \Tr[\Pi_C \rho_\beta^{(0)}] = \Omega(1), \quad \Tr[\Pi_B \rho_\beta^{(0)}] \leq \exp[-a n]
+    \end{equation}
+    for some constant $a > 0$, then $\tmix(\cT) \geq \exp[\Omega(n)]$ for all
+    \begin{equation}
+        0 \leq h < \min\left\{\frac{1}{2},\, \frac{1}{\beta},\, \exp\left[-\frac{3\beta}{2d}\right],\, \frac{\sqrt a}{\sqrt 3 \beta} \exp[-\beta]\right\}.
+    \end{equation}
+\end{proposition}
+\begin{proof}
+    By Lemma~\ref{lem:hbound}, if $0 \leq h < 1/\beta$ then the quantities
+    \begin{equation}
+        T_0 = \Tr[\Pi_A \rho_\beta^{(0)}]\Tr[\Pi_C \rho_\beta^{(0)}]\Tr[\Pi_B \rho_\beta^{(0)}]^{-1}, \quad T = \Tr[\Pi_A \rho_\beta]\Tr[\Pi_C \rho_\beta]\Tr[\Pi_B \rho_\beta]^{-1}
+    \end{equation}
+    are related by
+    \begin{equation}
+        T \geq T_0 \exp[-3(h \beta e^\beta)^2 n]
+    \end{equation}
+    and thus for all
+    \begin{equation}
+        0 \leq h < \min\left\{\frac{1}{\beta}, \frac{\sqrt a}{\sqrt 3 \beta e^\beta}\right\}
+    \end{equation}
+    we satisfy
+    \begin{equation}
+        \Tr[\Pi_B \rho_\beta] = \exp[-\Omega(n)], \quad T = \exp[\Omega(n)].
+    \end{equation}
+    Similarly, Lemma~\ref{lem:hbound} gives for $0 \leq h < 1/\beta$ that
+    \begin{equation}
+        \Tr[\Pi_A \rho_\beta] \geq \Tr[\Pi_A \rho_\beta^{(0)}] e^{- (h \beta e^\beta)^2 n}.
+    \end{equation}
+    Since $\Pi_A + \Pi_B + \Pi_C = I$, we can without loss of generality choose $C$ to be such that $\Tr[\Pi_C \rho_\beta] = \Omega(1)$. Lemma~\ref{lem:lindecoup} can then be applied with condition
+    \begin{equation}
+        0 \leq h \leq \min\left\{\frac{1}{2}, \exp\left[-\frac{\beta(3+2|h|)}{2d}\right]\right\}
+    \end{equation}
+    to satisfy $\Tr[\Pi_C \sigma_0] = o(1)$. We loosen this condition to obtain the final bound of
+    \begin{equation}
+        0 \leq h < \min\left\{\frac{1}{2}, \exp\left[-\frac{3\beta}{2d}\right], \frac{1}{\beta}, \frac{\sqrt a}{\sqrt 3 \beta e^\beta}\right\}.
+    \end{equation}
+    Finally, we apply Proposition~\ref{prop:mix_time_discrete} under the observation that $\cT^\dagger(\Pi_C) \preccurlyeq \Pi_B + \Pi_C$ due to the locality of the Gibbs sampler being smaller than the Hamming distance between $A$ and $C$.
+\end{proof}
+
+Similarly to the previous section, the same result holds for a continuous-time Lindbladian Gibbs sampler $\cL$ instead of the discrete Gibbs sampler $\cT$. Note that the above argument requires the Lindbladian to have locality smaller than the Hamming distance between regions $A$ and $C$. The locality of a Lindbladian Gibbs sampler is a natural property: for example, given a geometrically local Hamiltonian defined on a lattice, the Lindbladian of~\cite{chen2023efficient,gilyen2019quantum} are quasi-local. In practice, locality may be desirable for efficiency of implementation, making Proposition~\ref{prop:linear} relevant.
+
+We remark that this proof only holds for a linear free energy barrier due to the size of $\beta|h|\norm{V} = \Theta(n)$ for constant $\beta, h$. Since $h$ can always be chosen such that $\beta|h|\norm{V}$ is smaller than a free energy barrier of size $\Theta(n)$, the bottleneck lemma can be successfully applied. If instead the free energy barrier were $o(n)$, however, then for constant $h$, the mixing time lower bound would vanish for asymptotically large $n$.
+
+\subsection{Non-commuting Hamiltonians with a sublinear free energy barrier}
+\label{sec:localtfim}
+
+Here, we will develop techniques to lower-bound the mixing time of (stoquastic) non-commuting models with a \emph{sub}linear free energy barrier, which prevents standard matrix inequalities (such as those applied in the previous subsection) from showing slow mixing. As an example, we prove slow mixing of the 2D transverse field Ising model on the $\sqrt n \times \sqrt n$ lattice
+\begin{equation}
+\label{eq:tfim}
+    H = -\sum_{\langle i, j \rangle} Z_i Z_j - h\sum_{i=1}^n X_i,
+\end{equation}
+where $\langle i, j \rangle$ denotes unique pairs (e.g., taking $i < j$) of neighboring vertices on a 2D lattice of dimension $\sqrt n \times \sqrt n$, and we take $h \geq 0$.
+Like the purely classical model, we will show a mixing time lower bound of $\exp(\Omega(\sqrt{n}))$ below a critical constant temperature and transverse field strength, proving Theorem~\ref{thm:tfimslow} and Corollary~\ref{cor:tfimslowchen}. 
+
+To use the slow mixing result of Corollary~\ref{cor:slow}, we need to identify regions $A, C$ and $B = (A \cup C)^c$ with several properties. The support of the bottleneck region $B$ must be superpolynomially suppressed in the Gibbs state, and the support of regions $A$ and $C$ must be large. Regions $A$ and $C$ must be separated by a distance sufficiently large such that Lindbladian operators acting on $A$ cannot reach $C$ and instead fall into the bottleneck $B$. Here, the notion of distance will be provided by the number of local (or quasi-local) unitary operations.
+
+Technically, the construction of the region $B$ contains two main components. First, we write the transverse field Ising model in the path integral language of the Feynman-Kac representation introduced in Lemma~\ref{lem:fk}, which interprets the transverse field as a probabilistic point process and enables us to evaluate matrix elements in the computational basis instead of the eigenbasis of the Hamiltonian. Second, we consider the metastable domains introduced by fault lines, which are sufficient to show slow mixing in the classical 2D Ising model. Here, we show fault-line configurations are also exponentially suppressed in the presence of a transverse field via a Peierls-like argument, even though the configurations are addressed by the path integral given by Feynman-Kac.
+
+Similar ideas are used to show large support of regions $A$ and $C$ in the Gibbs state. Here, we show that similar physics persists in the presence of the transverse field. Finally, to guarantee that $A$ and $C$ are sufficiently far apart, we bound the locality of the Gibbs sampler Lindblad operators using Lieb-Robinson bounds.
+
+Finally, to apply the bottleneck lemma, we must show the decoupling condition
+\begin{equation}
+\label{eq:cacond2}
+    \Tr[\Pi_C \frac{e^{-\beta H/2} \Pi_A e^{-\beta H/2}}{\Tr[\Pi_A e^{-\beta H}]}] = o(1).
+\end{equation}
+This is done by discretizing the Poisson point process of the Feynman-Kac representation over imaginary time; instead of evaluating the path integral for time $\sim \beta$, we show that it suffices to divide it into time steps $\sim \beta/n^2$ and show that (with high probability) no time step permits transitions from region $A$ to $C$.
+
+Roughly speaking, it suffices to show that for small $\Delta = 1/\poly{n}$, the Feynman-Kac spin flip process $e^{\beta H \Delta / 2}$ produces a transition from region $A$ to $C$ with superpolynomially small probability. Iterating over each small time step, we will find that this implies that the transitions $e^{-\beta H/2}$ in $\Tr[\Pi_C e^{-\beta H/2} \Pi_A e^{-\beta H/2}]$ ultimately get stuck in the bottleneck.
+
+To show \eqref{eq:cacond2}, we first provide some generic lemmas for stoquastic systems composed from classical Hamiltonians in a transverse field. The probabilistic interpretation of Lemma~\ref{lem:fk} implies that $e^{-\beta H}$ has matrix elements that are only nonnegative (in the computational basis), which aids in showing \eqref{eq:cacond2}. In particular, the two following facts hold (shown in Appendix~\ref{app:localtfim}).
+
+\begin{fact}
+\label{fact:pos}
+    For arbitrary matrices $A, B$ with only nonnegative entries and for diagonal projector $\Pi$,
+    \begin{equation}
+        \tr(A \Pi B) \leq \tr(A B).
+    \end{equation}
+\end{fact}
+\begin{fact}
+\label{fact:pow}
+    Let $A$ be a PSD matrix such that $A^p$ only has nonnegative entries for all $p \geq 0$, and let $\Pi$ be a diagonal projector. Then, for any $\gamma \geq 1$,
+    \begin{equation}
+    \lr{\Tr\lr{(A \Pi A)^\gamma}}^{1/\gamma} \leq \lr{\Tr(\Pi A^{2\gamma})}^{1/\gamma}.
+    \end{equation}
+\end{fact}
+
+\begin{lemma}[Decoupling between regions]
+\label{lem:sigma0}
+    Assume for all $\beta > 0$ that $e^{-\beta H}$ has only nonnegative matrix elements and that $\Pi_A, \Pi_B, \Pi_C$ are orthogonal projectors that are diagonal in the computational basis. Then for any integer $1/\Delta \geq 1$,
+    \begin{equation}
+        \Tr[\Pi_C \frac{e^{-\beta H/2} \Pi_A e^{-\beta H/2}}{\Tr[\Pi_A e^{-\beta H}]}] \leq \frac{1}{\Delta}\lr{\norm{e^{\Delta \beta H / 2} \Pi_A e^{-\Delta \beta H / 2} \Pi_C} + \frac{\Tr[\Pi_B e^{-\beta H}]}{\Tr[\Pi_A e^{-\beta H}]}}.
+    \end{equation}
+\end{lemma}
+\begin{proof}
+    Define $T(a) = e^{-a \beta H/2}$. We will prove an inequality of the form
+    \begin{equation}
+        \Tr[\lr{\Pi_A T(\Delta)}^m \lr{\Pi_B + \Pi_C} T(1-m\Delta)\Pi_C T(1)] \leq f(m).
+    \end{equation}
+    This gives
+    \begin{equation}
+    \begin{split}
+        \Tr[\Pi_C e^{-\beta H/2} \Pi_A e^{-\beta H/2}] &= \Tr[\Pi_A T(1) \Pi_C T(1)]\\
+        &= \Tr[\Pi_A T(\Delta) \lr{\Pi_A + \Pi_B + \Pi_C} T(1-\Delta) \Pi_C T(1)]\\
+        &\leq \Tr[\Pi_A T(\Delta) \Pi_A T(1-\Delta)] + f(1)\\
+        &= \Tr[\lr{\Pi_A T(\Delta)}^2 (\Pi_A + \Pi_B + \Pi_C) T(1-2\Delta) \Pi_C T(1)] + f(1)\\
+        &\leq \Tr[\lr{\Pi_A T(\Delta)}^2 \Pi_A T(1-2\Delta) \Pi_C T(1)] + f(2) + f(1)\\
+        &\leq \sum_{m=1}^{1/\Delta} f(m),
+    \end{split}
+    \end{equation}
+    where the last inequality is obtained by iteratively inserting the identity as in the prior lines. To show the bound $f(m)$, we separately bound the two terms $\Pi_B$ and $\Pi_C$ with $f(m) = \xi_B(m) + \xi_C(m)$. For $\Pi_B$, Fact~\ref{fact:pos} implies
+    \begin{equation}
+    \begin{split}
+        \xi_B(m) &= \Tr[\lr{\Pi_A T(\Delta)}^m \Pi_B T(1-m\Delta)\Pi_C T(1)]\\
+        &\leq \Tr[T(m\Delta) \Pi_B T(2-m\Delta)]\\
+        &= \Tr[\Pi_B T(2)].
+    \end{split}
+    \end{equation}
+    For $\Pi_C$, we have
+    \begin{equation}
+    \begin{split}
+        \xi_C(m) &= \Tr[\lr{\Pi_A T(\Delta)}^m \Pi_C T(1-m\Delta)\Pi_C T(1)]\\
+        &\leq \Tr[\Pi_A T((m-1)\Delta) \Pi_A T(\Delta) \Pi_C T(1-m\Delta) \Pi_C T(1)]\\
+        &= \Tr[T(m\Delta) \Pi_A T(m\Delta) T(-\Delta) \Pi_A T(\Delta) \Pi_C T(1-m\Delta) \Pi_C T(1-m\Delta)]\\
+        &\leq \norm{T(-\Delta) \Pi_A T(\Delta) \Pi_C} \Tr[\lr{T(m\Delta) \Pi_A T(m\Delta)}^{\frac{1}{m\Delta}}]^{m\Delta} \Tr[\lr{T(1-m\Delta) \Pi_C T(1-m\Delta)}^{\frac{1}{1-m\Delta}}]^{1-m\Delta}\\
+        &\leq \norm{T(-\Delta) \Pi_A T(\Delta) \Pi_C} \Tr[\Pi_A T(2)]^{m\Delta} \Tr[\Pi_C T(2)]^{1-m\Delta}\\
+        &= \norm{T(-\Delta) \Pi_A T(\Delta) \Pi_C} \Tr[\Pi_A T(2)],
+    \end{split}
+    \end{equation}
+    where the first inequality holds by Fact~\ref{fact:pos}, the second inequality holds by H\"older's inequality, and the third inequality holds by Fact~\ref{fact:pow}. 
+    Hence, we have
+    \begin{equation}
+        \Tr[\Pi_C \frac{e^{-\beta H/2} \Pi_A e^{-\beta H/2}}{\Tr[\Pi_A e^{-\beta H}]}] \leq \sum_{m=1}^{1/\Delta} \xi_B(m) + \xi_C(m) = \frac{1}{\Delta}\lr{\norm{T(-\Delta) \Pi_A T(\Delta) \Pi_C} + \frac{\Tr[\Pi_B T(2)]}{\Tr[\Pi_A e^{-\beta H}]}}.
+    \end{equation}
+\end{proof}
+
+We now specialize our analysis to the 2D transverse field Ising model. The configurations $\sigma$ we wish to consider correspond to metastable configurations, which produce a bottleneck for mixing. In the case of the 2D classical Ising model, these configurations correspond to fault lines, where spins adjacent to one side of the fault line are all up and spins adjacent to the other side are all down, with few exceptions (Fig.~\ref{fig:fault}). We now specialize our analysis to the 2D transverse field Ising model to provide a concrete result using the technique of Lemma~\ref{lem:fk}. We follow the methodology outlined in \cite{randall2006slow} (see also \cite{levin2017markov}).
+
+\begin{definition}[Fault line]
+    A \emph{fault line} with at most $k$ defects is a self-avoiding\footnote{The self-avoiding property states that each new element in the sequence for the path is a unique point. Therefore, the path never returns to a previously visited point in the path. Moreover, the requirement of two adjacent faces to each edge prevents edges on the boundary from being in a fault line; this implies that any fault line only intersects the boundary of the lattice at either end.} lattice path from the left side to the right side or from the top to the bottom of a $\sqrt n \times \sqrt n$ lattice, where each edge of the path is adjacent to two faces with different spins on them; with at most $k$ exceptions, the two adjacent faces can be assigned the same spins.
+\end{definition}
+
+
+\begin{figure}
+    \centering
+    \include{figures/fault}
+    \caption{Fault line of length $\ell = 5$ with a single defect ($k=1$). Green squares indicate $\sigma_i = +1$ and red squares indicate $\sigma_i = -1$. All pairs of adjacent spins across the fault line have opposite signs, except at the location of the defect (at the right end of the fault line).}
+    \label{fig:fault}
+\end{figure}
+
+We will soon show that configurations with fault lines have small support in the Gibbs state; such configurations will form our bottleneck region $B$ and the remaining configurations will be split symmetrically across two regions $A$ and $C$. We define the regions $A, B, C$ formally here.
+
+\begin{definition}
+    Let $S_+$ be the set of configurations $\sigma \in \{\pm 1\}^n$ that have a top-to-bottom and a left-to-right crossing of pluses\footnote{A ``crossing" refers to a contiguous region of spins that spans from one border to another border of the 2D lattice.}, and similarly define $S_-$. Let $A \subset S_+$ consist of configurations $\sigma \in S_+$ such that every fault line in $\sigma$ has at least $c_0\sqrt n$ defects. Analogously define $C \subset S_-$, and let $B$ consist of all remaining configurations in $\{\pm 1\}^n \setminus (A \cup C)$. We refer to $(A, B, C)$ as the $c_0$-regions of the Ising model.
+\end{definition}
+
+We proceed to show that configurations with few-defect fault lines produce a bottleneck with inverse superpolynomial support on the Gibbs state. We will use a Peierls-like argument that constructs a one-to-one map between configurations with fault lines to configurations with exponentially larger support in the Gibbs state. Specifically, we consider a configuration with a fault line, and the same configuration but with all spins on one side of the fault line flipped. When applying the Feynman-Kac representation in this setting, the following result will be useful; it relates the two configurations for a given sample of the spin-flip process $s(t)$ defined in Lemma~\ref{lem:fk}.
+
+\begin{lemma}\label{lem:midratio}
+    Let $\sigma$ be a configuration with a fault line of length $\ell$ and at most $k$ defects. Let $S$ denote the set of spins on one side of the fault line; let $\partial S$ denote the set of spins adjacent to the fault line. Let $\sigma'$ be a configuration with all spins in $S$ flipped, i.e., $\sigma'_i = (-1)^{1_{i \in S}}\sigma_i$. For Feynman-Kac spin-flip process $s(t)$, let $m_{\partial S}(s(t))$ denote the number of spins in $\partial S$ that are flipped in any time $t \in [0, 1]$; i.e.,
+    \begin{equation}
+        m_{\partial S}(s(t)) = \left|\{i:i \in \partial S \; \mathrm{and} \; \exists \; t_* \in [0, 1] \; \mathrm{s.t.} \; s_i(t_*) = -1\}\right|.
+    \end{equation}
+    The following holds for any $s(t)$:
+    \begin{equation}
+        \exp\left[2\beta(\ell-2k-6m_{\partial S}(s(t)))\right] \leq \frac{\exp\left[\beta\int_0^1 dt \sum_{\langle i,j \rangle} \sigma_i' s_i(t) \sigma_j' s_j(t)\right]}{\exp\left[\beta\int_0^1 dt \sum_{\langle i,j \rangle} \sigma_i s_i(t) \sigma_j s_j(t)\right]} \leq \exp\left[2\beta(\ell-2k+6m_{\partial S}(s(t)))\right].
+    \end{equation}
+\end{lemma}
+\begin{proof}
+    Let $\partial S$ denote the set of spins on either side of the fault line.
+    Divide the set of neighbors on the lattice into $\langle i, j \rangle = N_{\partial S} \cup N_{\partial S}^c$, where $N_{\partial S}$ is the set of $\langle i, j \rangle$ such that both $i, j \in \partial S$ and are on opposite sides of the fault line, and $N_{\partial S}^c$ is the remaining neighbors on the lattice. Note that $|N_{\partial S}| = \ell$ since each edge in the fault line has neighboring lattice sites on either side. However, the number of unique spins in $N_{\partial S}$ may be less than $2\ell$ due to bends in the fault line; we write the number of spins in $\partial S$ as $|\partial S|$, which satisfies $2\sqrt n \leq |\partial S| \leq 2\ell$. Finally, note that a spin $i$ may appear in both $N_{\partial S}$ (due to an interaction between two spins in $\partial S$) and $N_{\partial S}^c$ (due to an interaction between one spin in $\partial S$ and one spin outside $\partial S$). Since $\sigma_i' \sigma_j' = \sigma_i \sigma_j$ for $(i, j) \in N_{\partial S}^c$ and $\sigma_i' \sigma_j' = -\sigma_i \sigma_j$ for $(i,j) \in N_{\partial S}$, we can rewrite the above ratio as
+    \begin{equation}
+    \begin{split}
+        R(s(t)) &= \frac{\exp\left[\beta \int_0^1 dt \lr{\sum_{(i, j) \in N_{\partial S}^c} \sigma_i s_i(t) \sigma_j s_j(t) - \sum_{(i, j) \in N_{\partial S}} \sigma_i s_i(t) \sigma_j s_j(t)}\right]}{\exp\left[\beta \int_0^1 dt \lr{\sum_{(i, j) \in N_{\partial S}^c} \sigma_i s_i(t) \sigma_j s_j(t) + \sum_{(i, j) \in N_{\partial S}} \sigma_i s_i(t) \sigma_j s_j(t)}\right]} \\
+        &= \frac{\exp\left[\beta \int_0^1 dt \lr{-\sum_{(i, j) \in N_{\partial S}} \sigma_i s_i(t) \sigma_j s_j(t)}\right]}{\exp\left[\beta \int_0^1 dt \lr{\sum_{(i, j) \in N_{\partial S}} \sigma_i s_i(t) \sigma_j s_j(t)}\right]}.
+    \end{split}
+    \end{equation}
+    Since $\sigma$ has a fault line of length $\ell$ with at most $k$ defects, we have that $\sum_{(i, j) \in N_{\partial S}} \sigma_i \sigma_j = -\ell + 2k$. Flipping a spin can change the energy by at most 6, since a spin can be surrounded by 3 edges of the fault line. The energy is then bounded by $-\ell+2k - 6m_{\partial S}(s(t)) \leq \sum_{(i, j) \in N_{\partial S}} \sigma_i \sigma_j \leq -\ell + 2k + 6m_{\partial S}(s(t))$. This gives bounds
+    \begin{equation}
+        \exp\left[2\beta(\ell-2k-6m_{\partial S}(s(t)))\right] \leq R(s(t)) \leq \exp\left[2\beta(\ell-2k+6m_{\partial S}(s(t)))\right].
+    \end{equation}
+\end{proof}
+
+We use another fact, proven in Appendix~\ref{app:localtfim} but stated here; we use $\cD s(t)$ to denote the measure over Poisson processes $s_1(t), \dots, s_n(t)$.
+
+\begin{lemma}\label{lem:fm}
+    The quantity
+    \begin{equation}
+        f_m = \int \cD s(t)\,\delta\lr{m_{\partial S}(s(t))-m}\pr{s(t) \,|\, s(1)=1, \; m_{\partial S}(s(t))=m} \exp\left[\beta\int_0^1 dt \sum_{\langle i,j \rangle} \sigma_i s_i(t) \sigma_j s_j(t)\right]
+    \end{equation}
+    satisfies
+    \begin{equation}
+        e^{-8\beta m} f \leq f_m \leq e^{8\beta m} f
+    \end{equation}
+    for some $f$ that is independent of $m$.
+\end{lemma}
+\begin{proof}
+    See Appendix~\ref{app:localtfim}.
+\end{proof}
+
+The proof is conceptually straightforward: the quantity $f$ corresponds to averaging over spin-flip processes that act as specified by the Feynman-Kac representation, but with the substitution of no flips occurring on any spins in $\partial S$. Since the integral conditions on $m$ spins flipping in $\partial S$, this substitution incurs errors of at most $e^{\pm O(\beta m)}$, producing the claimed result. We are now prepared to compare the support of $\sigma'$ to $\sigma$ in the Gibbs state.
+
+\begin{lemma}[Fault line support, single configuration]
+\label{lem:ratiosupport}
+    Let $\sigma$ be a configuration with a fault line of length $\ell$ and at most $k$ defects. Let $S$ denote the set of spins on one side of the fault line. Let $\sigma'$ be a configuration with all spins in $S$ flipped, i.e., $\sigma'_i = (-1)^{1_{i \in S}}\sigma_i$. Then for $H$ defined in~\eqref{eq:tfim},
+    \begin{equation}
+        \exp\left[2\beta\lr{\ell\lr{1 + g_{\beta,h}(-14)}-2k}\right] \leq \frac{\bra{\sigma'}e^{-\beta H}\ket{\sigma'}}{\bra{\sigma}e^{-\beta H}\ket{\sigma}} \leq \exp\left[2\beta\lr{\ell\lr{1 + g_{\beta,h}(14)}-2k}\right].
+    \end{equation}
+    for
+    \begin{equation}
+        g_{\beta,h}(a) = a + \frac{1}{\beta}\log\left[1+\sech(\beta h)\lr{e^{-a \beta}-1}\right].
+    \end{equation}
+\end{lemma}
+\begin{proof}
+    We apply Lemma~\ref{lem:fk}, i.e., the identity
+    \begin{equation}
+        \bra{\sigma}e^{-\beta H}\ket{\sigma} = \lr{\cosh(\beta h)}^n \left\langle \exp\left[\beta\int_0^1 \sum_{\langle i,j \rangle}^n \sigma_i s_i(t) \sigma_j s_j(t) dt\right] \right\rangle_{\beta h},
+    \end{equation}
+    where $\langle \cdot \rangle_{\beta h}$ denotes averaging over Poisson point processes conditioned on $s_i(1) = 1$ for all $i \in [n]$. We note that since the choice of $s(t)$ is independent of whether the configuration is $\sigma$ or $\sigma'$, and thus we can expand the expectation as
+    \begin{equation}
+        \frac{\bra{\sigma'}e^{-\beta H}\ket{\sigma'}}{\bra{\sigma}e^{-\beta H}\ket{\sigma}} = \frac{\int_{s(t)} \cD s(t)\,\pr{s(t) \, | \, s(1) = 1} \exp\left[\beta \int_0^1 dt \sum_{\langle i, j \rangle} \sigma_i' s_i(t) \sigma_j' s_j(t)\right]}{\int_{s(t)} \cD s(t)\,\pr{s(t) \, | \, s(1) = 1} \exp\left[\beta \int_0^1 dt \sum_{\langle i, j \rangle} \sigma_i s_i(t) \sigma_j s_j(t)\right]}.
+    \end{equation}
+    Letting
+    \begin{equation}
+        R(s(t)) = \frac{\exp\left[\beta\int_0^1 dt \sum_{\langle i,j \rangle} \sigma_i' s_i(t) \sigma_j' s_j(t)\right]}{\exp\left[\beta\int_0^1 dt \sum_{\langle i,j \rangle} \sigma_i s_i(t) \sigma_j s_j(t)\right]},
+    \end{equation}
+    this is equivalent to
+    \begin{equation}
+         \frac{\bra{\sigma'}e^{-\beta H}\ket{\sigma'}}{\bra{\sigma}e^{-\beta H}\ket{\sigma}} = \frac{\int_{s(t)} \cD s(t)\,R(s(t)) \pr{s(t) \, | \, s(1) = 1} \exp\left[\beta \int_0^1 dt \sum_{\langle i, j \rangle} \sigma_i s_i(t) \sigma_j s_j(t)\right]}{\int_{s(t)} \cD s(t)\,\pr{s(t) \, | \, s(1) = 1} \exp\left[\beta \int_0^1 dt \sum_{\langle i, j \rangle} \sigma_i s_i(t) \sigma_j s_j(t)\right]}.
+    \end{equation}
+    Applying Lemma~\ref{lem:midratio} to bound $R(s)$, we obtain lower bound
+    \begin{equation}
+    \label{eq:lbmid}
+    \begin{split}
+        &\frac{\int_{s(t)} \cD s(t)\,\exp\left[2\beta(\ell-2k-6 m_{\partial S}(s(t)))\right] \pr{s(t)\,|\,s(1)=1} \exp\left[\beta\int_0^1 dt \sum_{\langle i,j \rangle} \sigma_i s_i(t) \sigma_j s_j(t)\right]}{\int_{s(t)} \cD s(t)\,\pr{s(t)\,|\,s(1)=1} \exp\left[\beta\int_0^1 dt \sum_{\langle i,j \rangle} \sigma_i s_i(t) \sigma_j s_j(t)\right]} \\
+        &\leq \frac{\bra{\sigma'}e^{-\beta H}\ket{\sigma'}}{\bra{\sigma}e^{-\beta H}\ket{\sigma}}
+    \end{split}
+    \end{equation}
+    and analogous upper bound
+    \begin{equation}
+    \begin{split}
+        &\frac{\bra{\sigma'}e^{-\beta H}\ket{\sigma'}}{\bra{\sigma}e^{-\beta H}\ket{\sigma}} \\
+        &\leq \frac{\int_{s(t)} \cD s(t)\,\exp\left[2\beta(\ell-2k+6 m_{\partial S}(s(t)))\right] \pr{s(t)\,|\,s(1)=1} \exp\left[\beta\int_0^1 dt \sum_{\langle i,j \rangle} \sigma_i s_i(t) \sigma_j s_j(t)\right]}{\int_{s(t)} \cD s(t)\,\pr{s(t)\,|\,s(1)=1} \exp\left[\beta\int_0^1 dt \sum_{\langle i,j \rangle} \sigma_i s_i(t) \sigma_j s_j(t)\right]}.
+    \end{split}
+    \end{equation}
+    The remaining argument will be symmetric in upper and lower bounds, so we only explicitly compute the lower bound. Observe that we can group time-paths $s(t)$ according to $m_{\partial S}(s(t))$, rewriting the LHS of~\eqref{eq:lbmid} as
+    \begin{equation}
+        \frac{\sum_{m=0}^{|\partial S|} \exp\left[2\beta(\ell-2k-6 m)\right] \pr{m_{\partial S}(s(t)) = m \,|\,s(1)=1} f_m}{\sum_{m=0}^{|\partial S|} \pr{m_{\partial S}(s(t)) = m\,|\,s(1)=1} f_m} \leq \frac{\bra{\sigma'}e^{-\beta H}\ket{\sigma'}}{\bra{\sigma}e^{-\beta H}\ket{\sigma}},
+    \end{equation}
+    where $f_m$ is defined as
+    \begin{equation}
+        f_m = \int \cD s(t)\,\delta\lr{m_{\partial S}(s(t))-m}\pr{s(t) \,|\, s(1)=1, \; m_{\partial S}(s(t))=m} \exp\left[\beta\int_0^1 dt \sum_{\langle i,j \rangle} \sigma_i s_i(t) \sigma_j s_j(t)\right].
+    \end{equation}
+    Lemma~\ref{lem:fm} allows us to write this bound as
+    \begin{equation}
+        \frac{\sum_{m=0}^{|\partial S|} \exp\left[2\beta(\ell-2k-14m)\right] \pr{m_{\partial S}(s(t)) = m \,|\,s(1)=1}}{\sum_{m=0}^{|\partial S|} \pr{m_{\partial S}(s(t)) = m\,|\,s(1)=1}} \leq \frac{\bra{\sigma'}e^{-\beta H}\ket{\sigma'}}{\bra{\sigma}e^{-\beta H}\ket{\sigma}}.
+    \end{equation}
+    We now evaluate $\pr{m_{\partial S}(s(t)) = m \,|\,s(1)=1}$. At time $t=1$, the number of flips is Poisson distributed with rate $\beta h$; it takes value $k$ with probability $(\beta h)^k e^{-\beta h}/k!$. Hence, $\pr{s_i(1)=1} = e^{-\beta h} \sum_{k=0}^\infty \frac{(\beta h)^{2k}}{(2k)!} = e^{-\beta h} \cosh(\beta h)$ for a single spin. If $m$ spins flip at least once out of a total of $|\partial S|$ spins, we have
+    \begin{equation}
+    \begin{split}
+        \pr{m_{\partial S}(s(t)) = m \; \mathrm{and} \; s(1)=1}
+        &= \binom{|\partial S|}{m} \lr{e^{-\beta h} \sum_{k=1}^\infty \frac{(\beta h)^{2k}}{(2k)!}}^m \lr{e^{-\beta h}}^{|\partial S| - m} \\
+        &= e^{-\beta h |\partial S|} \binom{|\partial S|}{m} \lr{\cosh(\beta h)-1}^m.
+    \end{split}
+    \end{equation}
+    This gives
+    \begin{equation}
+        \pr{m_{\partial S}(s(t)) = m \,|\,s(1)=1} = \frac{\binom{|\partial S|}{m} \lr{\cosh(\beta h)-1}^m}{\lr{\cosh(\beta h)}^{|\partial S|}}
+    \end{equation}
+    and hence
+    \begin{equation}
+        \sum_{m=0}^{|\partial S|} \exp\left[2\beta(\ell-2k-14m)\right] \frac{\binom{|\partial S|}{m} \lr{\cosh(\beta h)-1}^m}{\lr{\cosh(\beta h)}^{|\partial S|}} \leq \frac{\bra{\sigma'}e^{-\beta H}\ket{\sigma'}}{\bra{\sigma}e^{-\beta H}\ket{\sigma}}.
+    \end{equation}
+    Evaluating the sum, and repeating the analysis for the upper bound, gives
+    \begin{equation}
+    \begin{split}
+        \lr{\sech(\beta h) + e^{-a \beta}\lr{1 - \sech(\beta h)}}^{|\partial S|} &\leq \frac{\bra{\sigma'}e^{-\beta H}\ket{\sigma'}}{\bra{\sigma}e^{-\beta H}\ket{\sigma}} e^{-2\beta(\ell-2k)} \\
+        &\leq \lr{\sech(\beta h) + e^{a \beta}\lr{1 - \sech(\beta h)}}^{|\partial S|}        
+    \end{split}
+    \end{equation}
+    for $a = 14$. Finally, since $2\sqrt n \leq |\partial S| \leq 2\ell$, and since the lower bound is always less than 1 and the upper bound is always larger than 1, we can loosen the bounds to give
+    \begin{equation}
+        \exp\left[2\beta\lr{\ell\lr{1 + g_{\beta,h}(-14)}-2k}\right] \leq \frac{\bra{\sigma'}e^{-\beta H}\ket{\sigma'}}{\bra{\sigma}e^{-\beta H}\ket{\sigma}} \leq \exp\left[2\beta\lr{\ell\lr{1 + g_{\beta,h}(14)}-2k}\right].
+    \end{equation}
+    for
+    \begin{equation}
+        g_{\beta,h}(a) = a + \frac{1}{\beta}\log\left[1+\sech(\beta h)\lr{e^{-a \beta}-1}\right].
+    \end{equation}
+\end{proof}
+
+The above lemma shows, roughly speaking, that for small enough $h$ and large enough $\beta$, every configuration containing a fault line with few defects corresponds to another configuration with $e^{\Theta(\sqrt n)}$ more support in the Gibbs state. The following lemma then sums over configurations with fault lines and few defects to show that these configurations must be exponentially rare in the Gibbs state, allowing us to form a bottleneck.
+
+\begin{lemma}[Fault line support, all configurations]
+\label{lem:faultsupport}
+    Let $\Pi$ denote the projector onto all configurations $\sigma \in \{\pm 1\}^n$ such that $\sigma$ contains a fault line with at most $k$ defects. Then for thermal state $\rho_\beta$ of the Hamiltonian of~\eqref{eq:tfim} with transverse field strength $h$, if there exists $\kappa > 0$ such that the following inequalities are satisfied
+    \begin{equation}
+        0 \leq h < \frac{1}{\beta}\acosh\lr{\frac{e^\beta\lr{e^{a \beta} - 1}}{e^{\beta(a+1)} - \sqrt{3} e^{2\beta \kappa}}}, \quad \beta \geq \frac{\log(3)}{2(1-2\kappa)} > 0, \quad k \leq \kappa \sqrt n
+    \end{equation}
+    for $a=-14$, then there exists constant $c_0$ such that $\Tr(\Pi \rho_\beta) \leq e^{-c_0 \sqrt n}$.
+\end{lemma}
+\begin{proof}
+Let $\pi$ be a self-avoiding path of length $\ell$ with $j$ defects. Let $\Pi_\pi$ be the projector onto all configurations $\{\sigma\}$ containing $\pi$, and let $\Pi'_\pi$ be the projector onto all configurations $\{\sigma'\}$ such that all the spins on one side of $\pi$ are flipped (as in Lemma~\ref{lem:ratiosupport}). Then Lemma~\ref{lem:ratiosupport} gives
+\begin{equation}
+    \frac{\Tr(\Pi'_\pi \rho_\beta)}{\Tr(\Pi_\pi \rho_\beta)} \geq e^{2\beta(\ell(1+g_{\beta,h}(a)) - 2j)}, \quad a=-14.
+\end{equation}
+Since $\Tr(\Pi'_\pi \rho_\beta) \leq 1$ by normalization,
+\begin{equation}
+    \Tr(\Pi_\pi \rho_\beta) \leq e^{-2\beta(\ell(1+g_{\beta,h}(a)) - 2j)}.
+\end{equation}
+Let $\alpha_\ell$ be the number of self-avoiding lattice paths starting from the origin in $\mathbb{Z}^2$ that have length $\ell$. The number of self-avoiding paths from left to right of length $\ell$ is at most $(\sqrt{n}+1)\alpha_\ell$, and similarly for top to bottom. Since each configuration is orthogonal, the support of the projector $\Pi$ onto all configurations with at most $k$ defects is
+\begin{equation}
+    \Tr(\Pi \rho_\beta) \leq 2\sum_{\ell \geq \sqrt n}\sum_{j=0}^k (\sqrt{n}+1)\alpha_\ell e^{-2\beta(\ell(1+g_{\beta,h}(a)) - 2j)}.
+\end{equation}
+We substitute $\alpha_\ell \leq 3^\ell$ for a planar square lattice to give, for $k = \kappa \sqrt n$,
+\begin{equation}
+    \Tr(\Pi \rho_\beta) \leq \frac{2(\sqrt{n}+1)}{\lr{1-3e^{-2\beta(1+g_{\beta,h}(a))}}\lr{1-e^{-4\beta}}} \exp\left[\sqrt n\lr{\log 3 - 2\beta (1+g_{\beta,h}(a))}\right]\lr{\exp[4\beta \kappa \sqrt n]-e^{-4\beta}}.
+\end{equation}
+The proof is completed by confirming $\log 3 + 2\beta(2\kappa - (1+g_{\beta,h}(a))) < 0$ for the choice of parameters in the lemma statement, i.e.,
+\begin{equation}
+	0 \leq h < \frac{1}{\beta}\acosh\lr{\frac{e^\beta\lr{e^{a \beta} - 1}}{e^{\beta(a+1)} - \sqrt{3} e^{2\beta \kappa}}}
+\end{equation}
+for $\beta \geq \log(3)/(2(1-2\kappa))$ with $a=-14$.
+\end{proof}
+
+So far, we have shown that configurations with fault lines form a bottleneck; in the language of the slow mixing result (Corollary~\ref{cor:slow}), this is the region $B$. We now must show that at constant temperature, there exist two regions $A$ and $C$ with large support in the thermal state such that $A$ and $C$ are further apart than the range of the Lindbladian. Moreover, we must show that traveling between $A$ and $C$ must pass through the bottleneck.
+
+We begin by constructing regions $A$ and $C$ from various paths on the 2D model in the computational basis. First, we require some (slight generalization of) standard properties of these paths~\cite{randall2006slow,levin2017markov}. Recall that a lattice path refers to a collection of edges, where each edge is adjacent to a site on either side of the fault line (as in Fig.~\ref{fig:fault}).
+
+\begin{lemma}[Properties of paths (similar to Lemma 15.17~\cite{levin2017markov})]
+\label{lem:pathprops}
+    For a 2D $\sqrt{n} \times \sqrt{n}$ lattice with configuration $\sigma \in \{\pm 1\}^n$, the following properties hold.
+    \begin{enumerate}
+        \item If in $\sigma$ there is neither an all-plus nor an all-minus crossing from the left to the right side of the lattice, then there is a fault line with no defects from the top to the bottom.
+        \item Let $\Gamma_+$ be a path of lattice sites such that $\sigma_i = 1$ for all $i \in \Gamma_+$, and $\Gamma_+$ starts at site $q$ and ends at a site at the top of the lattice. Similarly define $\Gamma_-$ from $q'$ to the top of the lattice, where $\sigma_i = -1$ for all $i \in \Gamma_-$. Assume $q$ and $q'$ are on the same row of the lattice, and let $\Gamma_{qq'}$ be the horizontal path of sites directly joining $q$ and $q'$. Then there exists a lattice path $\xi$ from the boundary of $\Gamma_{qq'}$ to the top of the lattice such that every edge in $\xi$ is adjacent to two lattice sites with different labels in $\sigma$.
+    \end{enumerate}
+\end{lemma}
+\begin{proof}
+    See Appendix~\ref{app:localtfim}.
+\end{proof}
+
+\begin{corollary}
+\label{cor:defect3}
+    Let $(A, B, C)$ be $c_0$-regions of the $\sqrt n \times \sqrt n$ Ising model. Every $\sigma \in A$ and $\sigma' \in C$ satisfies $|\sigma - \sigma'| \geq c_0\sqrt n - 3$.
+\end{corollary}
+\begin{proof}
+    See Appendix~\ref{app:localtfim}.
+\end{proof}
+
+We now construct regions $A$ and $C$ such that a sufficiently local Gibbs sampler mixes slowly. The following argument is similar to that of~\cite{randall2006slow}, but we use the Feynman-Kac results above to control the effect of the transverse field. 
+
+\begin{lemma}[Bottleneck of 2D transverse field Ising model]
+\label{lem:tfimbottleneck}
+    Let $\rho_\beta$ be the thermal state of the Hamiltonian of~\eqref{eq:tfim} with transverse field strength $h$. For all $R, h, \beta$ satisfying
+    \begin{equation}
+        1 \leq R \leq \frac{\sqrt n}{16}\lr{1 - \frac{\log(3)}{2\beta}}, \; 0 \leq h < \frac{1}{\beta}\acosh\lr{\frac{e^\beta\lr{1 - e^{-14 \beta}}}{\sqrt{3} e^{16\beta R/\sqrt n} - e^{-13 \beta}}}, \; \beta \geq \frac{\log(3)}{2(1-16\ell/\sqrt n)},
+    \end{equation}
+    there exists a constant $c_0$ and orthogonal projectors $\Pi_A, \Pi_C$ and $\Pi_B = I - \Pi_A - \Pi_C$ such that
+    \begin{equation}
+        \Tr(\Pi_A \rho_\beta) \geq \frac{1}{2} - e^{-c_0\sqrt n}, \quad \Tr(\Pi_C \rho_\beta) \geq \frac{1}{2} - e^{-c_0\sqrt n}, \quad \Tr(\Pi_B \rho_\beta) \leq e^{-c_0 \sqrt n}.
+    \end{equation}
+    Moreover, for any operator $O$ acting on any geometrically local $R \times R$ region of qubits,
+    \begin{equation}
+        \Tr(\Pi_A O \Pi_C) = 0.
+    \end{equation}
+\end{lemma}
+
+
+
+
+\begin{proof}
+Let $(A, B, C)$ be $(4R/\sqrt n)$-regions of the Ising model.
+By the first property of Lemma~\ref{lem:pathprops}, all configurations outside $S_+ \cup S_-$ contain a fault line with no defects due to the lack of a monochromatic line either left-to-right or top-to-bottom. Moreover, note that $A$ and $C$ have at least $c_0\sqrt n$ defects on all fault lines and are related by a spin flip symmetry. Consequently, $\Tr[\Pi_A \rho_\beta] = \Tr[\Pi_C \rho_\beta]$ while $\Tr[\Pi_B \rho_\beta] = 1 - 2\Tr[\Pi_A \rho_\beta]$ is given directly by Lemma~\ref{lem:faultsupport} (with $\kappa=8R/\sqrt n$) to be $\Tr[\Pi_B \rho_\beta] = e^{-\Omega(\sqrt n)}$ for parameters
+\begin{equation}
+    0 \leq h < \frac{1}{\beta}\acosh\lr{\frac{e^\beta\lr{e^{a \beta} - 1}}{e^{\beta(a+1)} - \sqrt{3} e^{16\beta R/\sqrt n}}}, \quad \beta \geq \frac{\log(3)}{2(1-16R/\sqrt n)} > 0,
+\end{equation}
+i.e., the regions satisfy $\Tr(\Pi_A \rho_\beta) = \Tr(\Pi_C \rho_\beta) \geq 1/2 - e^{-\Omega(\sqrt n)}$. Here, to obtain valid bounds on $h$, we require $\kappa \leq \frac{1}{2}\lr{1 - \frac{\log(3)}{2\beta}}$, i.e.,
+\begin{equation}
+	R \leq \frac{\sqrt n}{16}\lr{1 - \frac{\log(3)}{2\beta}}
+\end{equation}
+by enforcing the inequality $h \geq 0$. We take $a=-14$ per Lemma~\ref{lem:faultsupport}.
+
+Let $\partial_R S_+$ denote the set of configurations obtained by modifying an $R \times R$ region $\Lambda_R$ of spins of a configuration contained in $S_+$, excluding configurations that remain in $S_+$. (This set denotes the configurations that will be reachable by a local Gibbs sampler in one step.) Let $\sigma \in \partial_R S_+$. We claim that the support of $\partial_R S_+$ is superpolynomially suppressed in $n$. If $\sigma \notin S_-$, then by Lemma~\ref{lem:pathprops} it contains a fault line with no defects and has support at most $e^{-c_0\sqrt n}$ in the Gibbs state. If $\sigma \in S_-$, we wish to show that it still contains a fault line with few defects. Since $S_+ \cap S_- = \varnothing$, the region $\Lambda_R$ must both complete $S_-$ and interrupt $S_+$; it must contain the center of the minus cross, and only modifying spins in $\Lambda_R$ must produce the center of the plus cross. Hence, there exists a path $\Gamma_+$ from the top of $\Lambda_R$ to the top of the lattice such that $\sigma_i = 1$ for all $i \in \Gamma_+$, and similarly for $\Gamma_-$. Since the side length of $\Lambda_R$ is $R$, the second property of Lemma~\ref{lem:pathprops}, there exists a lattice path $\xi$ from the top of $\Lambda_R$ to the top of the lattice such that every edge in $\xi$ is adjacent to two disagreeing spins. Similarly, we can construct a path $\xi'$ from the bottom of $\Lambda_R$ to the bottom of the lattice. By adding at most $2(R+1)$ edges, we can join these paths to prepare a fault line $\pi$ with at most $2(R+1)$ defects. Since $R \geq 1$, we take an upper bound of $4R$ defects. By Lemma~\ref{lem:faultsupport} with $\kappa = 4R/\sqrt n$, this implies $e^{-c_0\sqrt n}$ support of the bottleneck. Moreover, since regions $A$ and $C$ contain no fault lines with at most $4R$ defects, this implies that any operator that only acts nontrivially on the region $\Lambda_R$ satisfies $\Tr(\Pi_C O\Pi_A\sigma\Pi_A)$ for any configuration $\sigma$, producing the last claim of the lemma.
+\end{proof}
+
+The final condition to show to obtain a mixing time lower bound from the bottleneck lemma is \eqref{eq:cacond2}. We use the discretization argument of Lemma~\ref{lem:sigma0} to obtain the necessary bound for the transverse field Ising model; i.e., it suffices to bound $\norm{e^{\Delta \beta H / 2}\Pi_A e^{-\Delta\beta H/2}\Pi_C}$.
+
+\begin{lemma}
+\label{lem:tfimnorm}
+    Let $H$ be the $\sqrt n \times \sqrt n$ 2D transverse field Ising model of \eqref{eq:tfim} with $c_0$-regions $(A,B,C)$. Then for any $\Delta > 0$ such that $\Delta \beta h n \leq 1$, and for sufficiently large $n$ such that $c_0 \sqrt n \geq 6$,
+    \begin{equation}
+        \norm{e^{\Delta \beta H / 2}\Pi_A e^{-\Delta\beta H/2}\Pi_C} \leq 2e^{2\Delta \beta(1+h)n} \lr{\frac{\Delta \beta h n}{2}}^{c_0\sqrt n / 2}.
+    \end{equation}
+\end{lemma}
+\begin{proof}
+    Since $\norm{H} \leq 2n(1+h)$, we have
+    \begin{equation}
+        \norm{e^{\Delta \beta H / 2}\Pi_A e^{-\Delta\beta H/2}\Pi_C} \leq \norm{e^{\Delta \beta H / 2}}\norm{\Pi_A e^{-\Delta\beta H/2}\Pi_C} \leq e^{\Delta \beta n(1+h)}\norm{\Pi_A e^{-\Delta\beta H/2}\Pi_C}.
+    \end{equation}
+    Since $e^{-\Delta \beta H /2}$ has only nonnegative matrix elements, the spectral radius is bounded by
+    \begin{equation}
+    \begin{split}
+        \norm{\Pi_A e^{-\Delta\beta H/2}\Pi_C} &\leq \max_{\sigma \in \{\pm 1\}^n} \sum_{\sigma' \in \{\pm 1\}^n} \bra{\sigma}\Pi_A e^{-\Delta\beta H/2}\Pi_C\ket{\sigma'}\\
+        &= \max_{\sigma \in A} \sum_{\sigma' \in C} \bra{\sigma} e^{-\Delta\beta H/2} \ket{\sigma'}\\
+        &\leq \max_{\sigma \in A} \sum_{\sigma':|\sigma-\sigma'|_H \geq c_0 \sqrt n / 2} \bra{\sigma} e^{-\Delta\beta H/2} \ket{\sigma'},
+    \end{split}
+    \end{equation}
+    where the first inequality follows from the Perron-Frobenius theorem and the second inequality follows from Lemma~\ref{cor:defect3} for all $c_0 \sqrt n \geq 6$. We apply Lemma~\ref{lem:fk} to compute this quantity. Let $\langle \cdot \rangle_{\Delta \beta h /2}$ denote an expectation over independent Poisson processes $s_i(t)$ with rate $\Delta \beta h / 2$ conditioning on $\sigma_is_i(1)=\sigma_i'$ for all $i$. 
+    We obtain for $\sigma, \sigma'$ satisfying $|\sigma-\sigma'|_H \geq c_0 \sqrt n / 2$ that
+    \begin{equation}
+    \begin{split}
+        \bra{\sigma} e^{-\Delta\beta H/2} \ket{\sigma'} &= \lr{\cosh \frac{\Delta \beta h}{2}}^n \lr{\tanh\frac{\Delta \beta h}{2}}^{|\sigma-\sigma'|_H}\left\langle \exp\left[\frac{\Delta\beta}{2} \int_0^1 \sum_{\langle i,j \rangle} \sigma_i \sigma_j s_i(t) s_j(t) \, \dd t\right] \right\rangle_{\Delta \beta h /2},\\
+        &\leq \lr{\cosh \frac{\Delta \beta h}{2}}^n \lr{\tanh\frac{\Delta \beta h}{2}}^{|\sigma-\sigma'|_H} \exp\left[\Delta \beta n\right]\\
+        &\leq \lr{\frac{\Delta \beta h}{2}}^{|\sigma-\sigma'|_H}\exp\left[\Delta \beta (1+h) n\right],
+    \end{split}
+    \end{equation}
+    where the last inequality holds for all $\Delta \beta h/2 \leq 1$. Summing over all bitstrings within Hamming distance $d$, this gives
+    \begin{equation}
+    \begin{split}
+        \norm{\Pi_A e^{-\Delta\beta H/2}\Pi_C} &\leq \sum_{d=c_0 \sqrt n / 2}^n \binom{n}{d}\lr{\frac{\Delta \beta h}{2}}^{d}\exp\left[\Delta \beta (1+h) n\right]\\
+        &\leq 2\exp\left[\Delta \beta (1+h) n\right] \lr{\frac{\Delta \beta h n}{2}}^{c_0\sqrt n / 2},
+    \end{split}
+    \end{equation}
+    where we apply $\Delta \beta h n \leq 1$ to obtain the last inequality. This gives a final bound of
+    \begin{equation}
+        \norm{e^{\Delta \beta H / 2}\Pi_A e^{-\Delta\beta H/2}\Pi_C} \leq 2e^{2\Delta \beta(1+h)n} \lr{\frac{\Delta \beta h n}{2}}^{c_0\sqrt n / 2}.
+    \end{equation}
+\end{proof}
+
+\begin{corollary}
+    Let $H$ be the $\sqrt n \times \sqrt n$ 2D transverse field Ising model of \eqref{eq:tfim} with $c_0$-regions $(A,B,C)$. Let $\sigma_0 = \lr{e^{-\beta H/2} \Pi_A e^{-\beta H/2}}/\Tr(\Pi_A e^{-\beta H})$. Then if $\Tr[\Pi_B e^{-\beta H}] = \exp\left[-\Omega(\sqrt n)\right]$, we have
+    \begin{equation}
+        \Tr[\Pi_C \sigma_0] \leq \exp\left[-\Omega(\sqrt n)\right].
+    \end{equation}
+\end{corollary}
+\begin{proof}
+    This follows directly by applying Lemma~\ref{lem:tfimnorm} with $\Delta=1/n^2$ to Lemma~\ref{lem:sigma0}:
+    \begin{equation}
+    \begin{split}
+        \Tr[\Pi_C \sigma_0] &\leq n^2 \lr{2e^{2\beta(1+h)/n} \lr{\frac{\beta h}{2n}}^{c_0\sqrt n / 2} + \frac{\Tr[\Pi_B e^{-\beta H}]}{\Tr[\Pi_A e^{-\beta H}]}}\\
+        &= \exp\left[-\Omega(\sqrt n)\right],
+    \end{split}
+    \end{equation}
+    where the second line follows from Lemma~\ref{lem:tfimbottleneck}.
+\end{proof}
+
+\begin{corollary}[Slow mixing of the 2D transverse field Ising model]
+\label{cor:slowtfim}
+    Let $\rho_\beta$ be the thermal state of the Hamiltonian of~\eqref{eq:tfim} with transverse field strength $h$. Let $\cL$ be a Lindbladian with fixed point $\cL(\rho_\beta) = 0$ and such that the Kraus operators of channel $e^{\cL t}$ each act nontrivially only on a geometrically local region of at most $R \times R$ qubits, where
+    \begin{equation}
+        1 \leq R \leq \frac{\sqrt n}{16}\lr{1 - \frac{\log(3)}{2\beta}}.
+    \end{equation}
+    Then for parameters
+    \begin{equation}
+        0 \leq h < \frac{1}{\beta}\acosh\lr{\frac{e^\beta\lr{1 - e^{-14 \beta}}}{\sqrt{3} e^{16\beta R/\sqrt n} - e^{-13 \beta}}}, \quad \beta > \frac{\log(3)}{2(1-16R/\sqrt n)},
+    \end{equation}
+    the Gibbs sampler mixes in time
+    \begin{equation}
+        \tmix(\cL) = \exp[\Omega(\sqrt n)].
+    \end{equation}
+    We remark that in the $\beta \to \infty$ limit, this mixing time holds for all $0 \leq h < 1 - O(R/\sqrt n)$.
+\end{corollary}
+\begin{proof}
+    Follows directly from Lemma~\ref{lem:tfimbottleneck} and Corollary~\ref{cor:slow}.
+\end{proof}
+
+Finally, we use Lieb-Robinson bounds to show that the locality assumption on $R$ is satisfied by Gibbs sampling algorithms such as that of~\cite{chen2023efficient}. As shown in Appendix~\ref{app:localtfim}, Lieb-Robinson bounds give the following property for the Gibbs sampler.
+
+\begin{lemma}[Locality of Gibbs sampler of~\cite{chen2023efficient}]
+\label{lem:chen-local}
+Let $\cL$ denote the Lindbladian Gibbs sampler of~\cite{chen2023efficient} with $J$ constant-local jump operators and defined at inverse temperature $\beta$ with respect to a constant-local Hamiltonian on an $r$-dimensional lattice. There exists a channel $\cE$ that satisfies $\norm{\cL - \cE}_\diamond \leq \epsilon$ such that each Kraus operator of $\cE$ acts nontrivially only on a neighborhood of radius $R$ on the lattice, where
+\begin{equation}
+    R = O\lr{(\beta+1) \log \frac{J}{\epsilon}}.
+\end{equation}
+\end{lemma}
+\begin{proof}
+    See Appendix~\ref{app:localtfim}.
+\end{proof}
+
+The proof is omitted from the main text as it consists of standard arguments concerning properties of the CPTP map $e^{\cL t}$ constructed from Lindbladian map $\cL$ (see Appendix~\ref{app:lindblad}) and the following well-known Lieb-Robinson bound (see, e.g.,~\cite{nachtergaele2006lieb,hastings2006spectral,lieb1972finite,hastings2004lieb,haah2021quantum}).
+
+\begin{lemma}[Lieb-Robinson bound]
+Let $H$ be a $k$-local Hamiltonian $H = \sum_Z h_Z$. For any operator $A_X$ acting nontrivially only on region $X$, and for any time $t$ and distance $\ell$, there exists constants $v, \mu > 0$ such that
+\begin{equation}
+    \norm{A_X(t) - A_{X(\ell)}(t)} \leq |X| \norm{A_X} e^{-\mu \ell} \quad \text{for} \quad X(\ell) = \left\{i : d(i, X) \leq v |t| + \ell \right\}.
+\end{equation}
+\end{lemma}
+
+The algorithm of~\cite{chen2023efficient} uses linear combinations of time-evolved jump operators (much like the $A_X$ of the Lieb-Robinson bound) convolved with a Gaussian filter whose variance scales with the inverse temperature. At late times (much larger than $\beta$), the decay of the Gaussian filter suppresses the contributions of distant sites, allowing the Lieb-Robinson light cone to be truncated at time $t\sim \beta$ with small error. This gives the $\beta$-dependence in Lemma~\ref{lem:chen-local}. Although we use~\cite{chen2023efficient} as a concrete example in Lemma~\ref{lem:chen-local}, similar algorithms based on a linear combination of Hamiltonian-simulated terms $e^{-iHt}Ae^{iHt}$ produce similarly quasi-local Lindblad operators when placed on a lattice~\cite{haah2021quantum,rouze2024efficient,gilyen2024quantum}.
+
+Finally, we combine Corollary~\ref{cor:slowtfim} and Lemma~\ref{lem:chen-local} to show that this Gibbs sampler mixes slowly for the 2D transverse field Ising model.
+
+\begin{corollary}[Slow mixing of~\cite{chen2023efficient} for 2D transverse field Ising model]
+    There exist constants $\beta_*, h_*$ such that the mixing time of the Gibbs sampler $\cL$ of~\cite{chen2023efficient} to prepare thermal state $\rho_\beta$ of the 2D transverse field Ising model with constant inverse temperature $\beta > \beta_*$ and constant field strength $0 \leq h < h_*$ satisfies
+    \begin{equation}
+        \tmix(\cL) = \exp[n^{1/2-o(1)}].
+    \end{equation}
+    In particular, as $\beta \to \infty$, $\tmix(\cL) = \exp[n^{1/2-o(1)}]$ for all $0 \leq h < 1 + o(1)$.
+\end{corollary}
+\begin{proof}
+At constant temperature, Lemma~\ref{lem:chen-local} implies that up to diamond error $\epsilon$, the Lindbladian $\cL$ is approximated by a channel with Kraus operators of radius $R$ on the lattice for
+\begin{equation}
+    R = O\lr{\log \frac{J}{\epsilon}}.
+\end{equation}
+For $J$ polynomial in system size, we are able to choose $\epsilon = 2^{-n^{1/2-o(1)}}$ such that $R = o(\sqrt{n})$. Applying the triangle inequality over each time step in the proof of Corollary~\ref{cor:slow}, we obtain a mixing time lower bound of $\tmix(\cL) = \exp[n^{1/2-o(1)}]$ by Lemma~\ref{lem:tfimbottleneck}.
+\end{proof}
+
+
+
+\section*{Note}
+The recent work of~\cite{rakovszky2024bottlenecks}, which appears simultaneously with the v2 arXiv posting of our paper, provides a quantum bottleneck lemma that shares similarities with our results. In particular, they provide a bottleneck lemma that shows that Gibbs samplers with sufficiently local Kraus operators (in the Pauli sense of Definition~\ref{def:local}) mix slowly for Hamiltonians with a linear free energy barrier defined by commuting projectors perturbed by a local non-commuting Hamiltonian.
+
+
+\section*{Acknowledgments}
+The authors thank Eric Anschuetz, Shankar Balasubramanian, Chi-Fang Chen, David Gosset, Aram Harrow and Seth Lloyd for enlightening discussions. We especially thank Tibor Rakovszky for pointing out an error in an earlier version of this manuscript.
+
+\clearpage
+\bibliography{References.bib}
+\bibliographystyle{alpha}
+
+\clearpage
+
+\appendix
+
+\section{Properties of Lindbladian evolution}
+
+\subsection{General Lindbladians}
+\label{app:lindblad}
+We summarize basic properties of CPTP maps from Lindbladian evolution and provide accompanying proofs. Any Lindbladian can be written in the form
+\begin{equation}\label{eq:lb}
+    \cL(\rho) = -i\Big[\sum_j B_j, \rho\Big] + \sum_k L_k \rho L_k^\dagger - \frac{1}{2}\{L_k^\dagger L_k, \rho\}
+\end{equation}
+for Hermitian operators $B_j$. Time evolution $e^{t \cL}$ under the Lindbladian corresponds to $t/\delta t$ applications of the channel $\udt = 1 + \delta t \cL$ in the limit as $\delta t \to 0$. Formally, we see that $\udt$ is a channel by introducing Kraus decomposition
+\begin{equation}
+    \udt(\rho) = \sum_{k \geq 0} M_l \rho M_l^\dagger, \quad M_0 = 1 + \delta t \lr{K-i\sum_j B_j}, \quad K = -\frac{1}{2}\sum_k L_k^\dagger L_k, \quad M_{k \geq 1} = \sqrt{\delta t} L_k
+\end{equation}
+and verifying that
+\begin{equation}
+    \sum_{k \geq 0} M_k^\dagger M_k = 1.
+\end{equation}
+This channel representation is used to show the following fact.
+\begin{lemma}\label{lem:evolve-lindblad-dist}
+Let $\cL$ and $\tilde \cL$ be any two Lindbladians. Then
+\begin{equation}
+    \norm{e^{t \cL} - e^{t \tilde \cL}}_\diamond \leq t \norm{\cL - \tilde \cL}_\diamond.
+\end{equation}
+\end{lemma}
+\begin{proof}
+Consider $j$ applications of corresponding channels $\udt$ and $\tudt$. By the triangle inequality, these satisfy
+\begin{equation}
+\begin{split}
+    \norm{\udt^j - \tudt^j}_\diamond 
+    &= \norm{\udt \cU^{j-1} - \tudt \udt^{j-1} + \tudt \udt^{j-1} - \tudt \tudt^{j-1}}_\diamond \\
+    &\leq \norm{(\udt - \tudt)\udt^{j-1}}_\diamond + \norm{\tudt(\udt^{j-1}-\tudt^{j-1})}_\diamond.
+\end{split}
+\end{equation}
+By submultiplicativity under the diamond norm, we have
+\begin{equation}
+\begin{split}
+    \norm{\udt^j - \tudt^j}_\diamond 
+    &\leq \norm{\udt - \tudt}_\diamond \norm{\udt^{j-1}}_\diamond + \norm{\tudt}_\diamond \norm{\udt^{j-1}-\tudt^{j-1}}_\diamond \\
+    &\leq \norm{\udt - \tudt}_\diamond + \norm{\udt^{j-1}-\tudt^{j-1}}_\diamond.    
+\end{split}
+\end{equation}
+where we used that $\udt$ and $\tudt$ (and their repeated applications) are CPTP maps and hence have unit diamond norm. Repeating the above procedure $j$ times, we obtain
+\begin{equation}
+    \norm{\udt^j - \tudt^j}_\diamond \leq j \norm{\udt - \tudt}_\diamond.
+\end{equation}
+To obtain the claimed statement, we simply choose $j=t/\delta t$ and use the definitions $\udt = 1 + \delta t \cL$ and $\tudt = 1 + \delta t \tilde \cL$:
+\begin{equation}
+    \norm{e^{t \cL} - e^{t \tilde \cL}}_\diamond = \lim_{\delta t \to 0} \norm{\udt^{t/\delta t} - \tudt^{t/\delta t}}_\diamond \leq \frac{t}{\delta t}\norm{\udt - \tudt}_\diamond \leq t \norm{\cL - \tilde \cL}_\diamond.
+\end{equation}
+\end{proof}
+In this work, we are interested in the setting where $\cL$ is a Lindbladian and $\tilde \cL$ is a local approximation of it, i.e., one where $L_k$ and $B_j$ are replaced by local (or quasi-local) operators. In such a setting, $\cL$ and $\tilde \cL$ have the same number of terms $B_j$ and $L_k$. For convenience, we write the next property under this assumption.
+
+\begin{lemma}\label{lem:lindblad-dist}
+Let $\cL$ and $\tilde \cL$ be any two Lindbladians of the form in \eqref{eq:lb}, where both Lindbladians have $m$ operators $B_j$ and $\tilde B_j$, and $m'$ operators $L_k$ and $\tilde L_k$. Then
+\begin{equation}
+    \norm{\cL - \tilde \cL}_\diamond \leq 2 \sum_{j=1}^m \norm{B_j - \tilde B_j} + 5\sum_{k=1}^{m'} \lr{\bnorm{L_k}+\norm{\tilde L_k}}\norm{L_k-\tilde L_k}.
+\end{equation}
+\end{lemma}
+\begin{proof}
+Applying the triangle inequality to the definition of diamond norm (and simplifying by cyclicity of trace), we have
+\begin{equation}
+\begin{split}
+    \norm{\cL - \tilde \cL}_\diamond &\leq \max_\psi \bigg[2\sum_j \norm{(B_j \otimes I) \psi - (\tilde B_j \otimes I) \psi}_1 + \sum_k \norm{(L_k \otimes I) \psi (L_k^\dagger\otimes I) - (\tilde L_k \otimes I) \psi (\tilde L_k^\dagger\otimes I)}_1 \\
+    &\qquad\qquad + \sum_k \norm{(L_k^\dagger L_k \otimes I)\psi - (\tilde L_k^\dagger \tilde L_k \otimes I)\psi}\bigg].
+\end{split}
+\end{equation}
+We note two inequalities that account for the two relevant forms of norms in the above expression. For any $V$ and $\tilde V$, letting $D = V - \tilde V$, we observe that
+\begin{equation}
+    \max_\psi \norm{(V \otimes I) \psi - (\tilde V \otimes I)\psi}_1 = \norm{(D\otimes I)\psi}_1 \leq \norm{D \otimes I} \leq \norm{D}
+\end{equation}
+by H\"older's inequality and the fact that $\psi$ is a density matrix and hence $\norm{\psi}_1 = 1$. Similarly, we have by the triangle inequality and cyclicity of trace,
+\begin{equation}
+\begin{split}
+    \max_\psi \norm{(V\otimes I)\psi (V^\dagger \otimes I) - (\tilde V\otimes I)\psi (\tilde V^\dagger \otimes I)}_1 &\leq \norm{(V\otimes I)\psi(D\otimes I)}_1 + \norm{(\tilde V\otimes I)\psi(D\otimes I)}_1 \\
+    &\qquad + \norm{(D\otimes I)\psi(D\otimes I)}_1.
+\end{split}
+\end{equation}
+Again applying H\"older's inequality, we obtain
+\begin{equation}
+    \max_\psi \norm{(V\otimes I)\psi (V^\dagger \otimes I) - (\tilde V\otimes I)\psi (\tilde V^\dagger \otimes I)}_1 \leq \lr{\bnorm{V} + \norm{\tilde V}}\norm{D} + \norm{D}^2.
+\end{equation}
+Using appropriate choices of $V$ as $B_j$, $L_k$, or $L_k^\dagger L_k$, and the corresponding operator for $\tilde V$, these two inequalities give
+\begin{equation}
+    \norm{\cL - \tilde \cL}_\diamond \leq 2 \sum_{j=1}^m \norm{B_j - \tilde B_j} + \sum_{k=1}^{m'} \lr{\lr{\bnorm{L_k}+\norm{\tilde L_k}}\norm{L_k-\tilde L_k} + \norm{L_k - \tilde L_k}^2 + \norm{L_k^\dagger L_k - \tilde L_k^\dagger \tilde L_k}}.
+\end{equation}
+Finally, we apply the triangle inequality and submultiplicativity to loosen the right hand side. Specifically, we take
+\begin{equation}
+    \norm{L_k - \tilde L_k}^2 \leq \lr{\bnorm{L_k} + \norm{\tilde L_k}}\norm{L_k - \tilde L_k}
+\end{equation}
+and
+\begin{equation}
+    \norm{L_k^\dagger L_k - \tilde L_k^\dagger \tilde L_k} \leq \norm{L_k^\dagger (L_k - \tilde L_k)} + \norm{(L_k^\dagger - \tilde L_k^\dagger) \tilde L_k} \leq \lr{\bnorm{L_k} + \norm{\tilde L_k}} \norm{L_k - \tilde L_k}
+\end{equation}
+to recover the claimed result.
+\end{proof}
+
+\subsection{Lindbladian of~\cite{chen2023efficient}}
+\label{app:chenlindblad}
+We show here useful properties of the Lindbladian of~\cite{chen2023efficient}, which we use as an example for our techniques. The algorithm uses a Lindbladian of the form
+\begin{equation}
+\label{eq:chenlind}
+\begin{split}
+    \cL(\rho) =& -i\Big[\int_{-\infty}^\infty \int_{-\infty}^\infty dt\;dt' \sum_{a=1}^J B_a(t, t'), \rho\Big]\\
+    &\quad + \int_{-\infty}^\infty \int_{-\infty}^\infty d\omega \; dt \sum_{a=1}^J \lr{L_a(\omega, t) \rho L_a(\omega, t)^\dagger - \frac{1}{2}\{L_a(\omega, t)^\dagger L_a(\omega, t), \rho\}},    
+\end{split}
+\end{equation}
+where the operators $B_a(t, t')$ and $L_a(\omega, t)$ are defined in terms of time evolutions of $J$ constant-local jump operators $A_a$:
+\begin{equation}
+\label{eq:chendefs}
+\begin{split}
+    &B_a(t, t') = A_a'(\beta t) b(t, t'), \\ 
+    &A_a' = A_a^\dagger(-\beta t') A_a(\beta t'), \\
+    & b(t, t') = \frac{e^{1/8}}{\pi} \exp\left[-4t'^2 - 2it'\right] \int_{-\infty}^\infty ds \; \frac{\sin(s-t)e^{-2(s-t)^2}}{\cosh(2\pi s)}\\
+    &L_a(\omega, t) = A_a(-t) l(\omega, t),\\
+    &l(\omega, t) = \frac{1}{\sqrt{\beta\sqrt{\pi/2}}}e^{-(\beta \omega+1)^2/2} e^{-t^2/\beta^2}.
+\end{split}
+\end{equation}
+We will prove approximations to $\cL$ that replace operators $L_a$ and $B_a$ with $\tilde L_a$ and $\tilde A_a$, which correspond to truncating the integrals with respect to $t$ at time $t = R\beta$, i.e.,
+\begin{equation}
+\label{eq:lops}
+\begin{split}
+    &\tilde L_a(\omega, t) = \begin{cases}
+        L_a(\omega, t) & |t| \leq R\beta\\
+        0 & |t| > R\beta
+    \end{cases} \\
+    &\tilde B_a(t, t') = \begin{cases}
+        \tilde A_a'(\beta t) & |t| \leq R\\
+        0 & |t| > R
+    \end{cases} \\
+    &\tilde A_a'(0) = \begin{cases}
+        A_a^\dagger(-\beta t') A_a(\beta t') & |t'| \leq R\\
+        0 & |t'| > R
+    \end{cases}    
+\end{split}
+\end{equation}
+
+\begin{lemma}
+\label{lem:chenops}
+The Lindblad operators of \eqref{eq:lops} satisfy
+\begin{equation}
+\begin{split}
+    \norm{\int_{-\infty}^\infty dt \; \lr{L_a(\omega, t) - \tilde L_a(\omega, t)}} &= O\lr{e^{-R^2 -(\beta \omega + 1)^2/2} \beta^{1/2}}\\
+    \norm{\int_{-\infty}^\infty dt \; \tilde L_a(\omega, t)} , \; \norm{\int_{-\infty}^\infty dt \; L_a(\omega, t)} &= O\lr{e^{-(\beta \omega + 1)^2/2}\beta^{1/2}}\\
+    \norm{\int_{-\infty}^\infty \int_{-\infty}^\infty dt \; dt' \; \lr{B_a(t, t') - \tilde B_a(t, t')}} &= O\lr{e^{-2\pi R}}.
+\end{split}
+\end{equation}
+\end{lemma}
+\begin{proof}
+The first line follows from
+\begin{equation}
+\begin{split}
+    \norm{\int_{-\infty}^\infty dt \; l(\omega, t) A_a(-t) - \int_{-R\beta}^{R\beta} dt \; l(\omega, t) A_a(-t)} 
+    &\leq \frac{4e^{-(\beta\omega+1)^2/2}}{\sqrt{\beta\sqrt{\pi/2}}}\norm{\int_{R\beta}^\infty dt \; e^{-t^2/\beta^2}} \\
+    &= O\lr{e^{-R^2-(\beta\omega+1)^2/2}\beta^{1/2}}.    
+\end{split}
+\end{equation}
+The second line is similarly given by
+\begin{equation}
+    \norm{\int_{-\infty}^\infty dt \; L_a(\omega, t)} \leq \int_{-\infty}^\infty dt \; l(\omega, t) \norm{A_a(-t)} \leq \frac{e^{-(\beta\omega+1)^2/2}}{\sqrt{\beta\sqrt{\pi/2}}}\int_{-\infty}^\infty dt \; e^{-t^2/\beta^2} = O\lr{e^{-(\beta\omega+1)^2/2}\beta^{1/2}},
+\end{equation}
+with an almost identical computation for $\tilde L_a$. For the final expression, we rewrite
+\begin{equation}
+    \int_{-\infty}^\infty \int_{-\infty}^\infty dt\; dt'\; B_a(t, t') = \int_{-\infty}^\infty \int_{-\infty}^\infty dt\; dt'\; A_a'(\beta t) b_1(t) b_2(t')
+\end{equation}
+for
+\begin{equation}
+    b_1(t) = \int_{-\infty}^\infty ds \frac{\sin(s-t)e^{-2(s-t)^2}}{\cosh(2\pi s)}, \quad b_2(t') = \frac{e^{1/8}}{\pi} e^{-4t'^2 - 2it'}.
+\end{equation}
+Note that
+\begin{equation}
+    \left|\frac{\sin(s-t)}{\cosh(2\pi s)}\right| \leq 2e^{-2\pi|s|}
+\end{equation}
+and thus
+\begin{equation}
+\begin{split}
+    |b_1(t)| &\leq 2\int_{-\infty}^\infty ds\; \exp\left[-2(s-t)^2 - 2\pi|s|\right] \\
+    &\leq 2\int_{0}^\infty ds\; \exp\left[-2\lr{s-t+\frac{\pi}{2}}^2 + \frac{\pi(\pi-4t)}{2}\right] + 2\int_{-\infty}^0 ds\; \exp\left[-2\lr{s-t-\frac{\pi}{2}}^2 + \frac{\pi(\pi+4t)}{2}\right]\\
+    &\leq \sqrt{\frac{\pi}{2}}e^{\pi^2/2}\left[e^{-2\pi t} \erfc\lr{\frac{\pi - 2t}{\sqrt{2}}} + e^{2\pi t} \erfc\lr{\frac{\pi + 2t}{\sqrt{2}}}\right]\\
+    &\leq \sqrt{2\pi} e^{\pi^2/2} e^{-2\pi |t|}.
+\end{split}
+\end{equation}
+Taking $|b_2(t')| \leq e^{-4t'^2}$ and $\norm{A_a'(\beta t)} = 1$, we bound
+\begin{equation}
+    \norm{\int_{-\infty}^\infty \int_{-\infty}^\infty dt\; dt' \; B_a(t, t') - B_a(t, t')} \leq 4 \sqrt{2\pi} e^{\pi^2/2} \int_R^\infty \int_{-\infty}^\infty dt \; dt' \; e^{-2\pi t} e^{-4t'^2} = O\lr{e^{-2\pi R}}.
+\end{equation}
+\end{proof}
+We combine the above results with Lemma~\ref{lem:lindblad-dist} to obtain the following useful result.
+\begin{theorem}\label{thm:chen-bounds}
+Let $\cL$ be the Lindbladian of~\cite{chen2023efficient} shown in~\eqref{eq:chenlind}, and let $\tilde \cL$ be the Lindbladian with operators $B_a, L_a$ replaced with operators $\tilde B_a, \tilde L_a$ of~\eqref{eq:lops} truncated at time $R\beta$. Then there exists a constant $c$ such that for $R \geq c \log J/\delta$,
+\begin{equation}
+    \norm{\cL - \tilde \cL}_\diamond \leq \delta.
+\end{equation}
+\end{theorem}
+\begin{proof}
+From the triangle inequality and integration over $\omega$,
+\begin{equation}
+\begin{split}
+    \sum_{a=1}^J \norm{\int_{-\infty}^\infty \int_{-\infty}^\infty dt\;dt' \; \lr{B_a(t, t') - \tilde B_a(t, t')}} &= O\lr{J e^{-2\pi R}}\\
+    \sum_{a=1}^J \int_{-\infty}^\infty d\omega \; \lr{\bnorm{L_a(\omega, t)} + \norm{\tilde L_a(\omega, t)}}\norm{L_a(\omega, t) - \tilde L_a(\omega, t)} &= O\lr{J e^{-R^2}}.
+\end{split}
+\end{equation}
+By Lemma~\ref{lem:lindblad-dist}, there exists a constant $c$ such that for $R \geq c \log J/\delta$,
+\begin{equation}
+    \norm{\cL - \tilde \cL}_\diamond = O(\delta).
+\end{equation}
+\end{proof}
+
+
+
+\section{Example bound on operator range of Gibbs sampler}
+\label{app:ex_operator_range_bound}
+
+The sampler of \cite{jiang2024quantum} is a discrete sampler which follows in principle the reject-accept procedure that is standard in Metropolis like procedures. Though we will not detail the algorithm in full, we will note the basic properties that allow us to prove it is a bounded degree operation in the jump operators.
+
+Throughout this section, we assume the Hamiltonian $H$ from which we would like to sample has eigenbasis
+\begin{equation}
+    H = \sum_i E_i \ket{\psi_i}\bra{\psi_i}.
+\end{equation}
+
+The sampler acts on a quantum state with $4$ registers. Let us assume the first three registers have $n, n_2, n_3,$ qubits. The last register will have $1$ qubit. An initial state $\ket{\phi}$ is inputted into the sampler into register $1$ and the remaining three registers are initialized as $\ket{0^{n_2}}\ket{0^{n_3}}\ket{0^{n_4}}$. The algorithm follows the steps below. 
+\begin{itemize}
+    \item Apply quantum phase estimation $\operatorname{QPE}_{1,2}$ to the state in register $1$ outputting the value in register $2$. See below for description of $\operatorname{QPE}$. Then, apply a jump operator $A^a$ followed again by quantum phase estimation $\operatorname{QPE}_{1,3}$ outputting the value now in register $3$. We denote this sequence of unitary operations as $U_C=\operatorname{QPE}_{1,3}A^a\operatorname{QPE}_{1,2}$.
+    \item Let $W$ be a unitary acting on registers $2,3,4$. Measure register $4$ which outputs a binary value. The form of this unitary will not matter for our purposes as all that matters for our purposes is that it does not act on register $1$.
+    \item If the outcome of the measurement above is $0$, then apply $W^\dagger$ and measure again the last qubit.
+    \item If this outcome of this measurement is also equal to $0$, then apply $U_C^\dagger$ to the first three registers.
+\end{itemize}
+
+Let $\operatorname{QPE}_{a,b}$ denote quantum phase estimation on a state in register $a$ and output of the phase estimation procedure in state $b$. The particular form of phase estimation used is stated in \cite{jiang2024quantum}. What is important for us is to note the general property that for a given Hamiltonian $H$, if the state in register $a$ is an eigenstate $\ket{\psi_i}$ of the Hamiltonian, then this procedure does not change the state in the first register:
+\begin{equation}
+    \operatorname{QPE}_{a,b} \ket{\psi_i}\ket{A} = \ket{\psi_i} U(E_i) \ket{A}.
+\end{equation}
+We use the notation $U(E_i)$ to stress that the form of the unitary only depends on the energy of the eigenstate.
+
+Now, let us show that the action of the sampler $\cM$ in \cite{jiang2024quantum} has Kraus operators that are degree $2$ in the jump operators $A_{j \to i}^a$. Assume w.l.o.g. we have a starting state $\ket{\phi}\bra{\phi}$ which is pure. Any mixed state will be a mixture of such pure states so we only need to consider the action of $\cM$ on one of these pure states. We write $\ket{\phi}$ in the eigenbasis of $H$ as
+\begin{equation}
+    \ket{\phi}= \sum_i c_i \ket{\psi_i}
+\end{equation}
+for coefficients $c_i$. The action of $U_C$ is then
+\begin{equation}
+    U_C \ket{\phi} = \sum_i \sum_j  c_i \bra{\psi_j} A^a \ket{\psi_i} \ket{\psi_j}  \otimes U(E_i)\ket{0^{n_2}} \otimes U(E_j)\ket{0^{n_3}} \otimes \ket{0}
+\end{equation}
+
+Upon applying $W$ and measuring to obtain an outcome $O_W \in \{0,1\}$, we get one of two states depending on this value. Let us denote this operation as $M_W$
+\begin{equation}
+    M_W U_C \ket{\phi} = \sum_i \sum_j  c_i c_W(E_i,E_j,O_W) \bra{\psi_j} A^a \ket{\psi_i} \ket{\psi_j}  \otimes \ket{\phi_2(O_W,i)} \otimes \ket{\phi_3(O_W,j)} \otimes \ket{O_W},
+\end{equation}
+where $c_W(E_i,E_j,O_W)$ are coefficients depending on $i,j,$ and the output measurement and $\ket{\phi_2(O_W,i)}$, $\ket{\phi_3(O_W,j)}$ denote the states upon collapse after measurement. This process may be repeated again upon application of $W^\dagger$ and a measurement of the last qubit which we will denote as $O_W'\in \{0,1\}$. Note that the above is still linear in the transitions $\bra{\psi_j} A^a \ket{\psi_i}$ even after this second measurement. Finally if one applies $U_C^\dagger$, we obtain a (potentially mixed) state where the first register spans over states of the form
+\begin{equation}
+   \sum_{i,j,k} c_k \bra{\psi_j} A^a \ket{\psi_i} \bra{\psi_k} (A^a)^\dagger \ket{\psi_j} \ket{\psi_k}
+\end{equation}
+for coefficients $c_k$ which depend on the outcomes of the measurements. Therefore, it is clear to see that the Kraus operators of the sampler $\cM$ can only induce up to two jumps in the jump operators $A^a$.
+
+\section{Omitted proofs for Sec.~\ref{sec:localtfim}}
+\label{app:localtfim}
+
+Here, we provide the proofs omitted in Sec.~\ref{sec:localtfim} of the main text. We begin by showing the linear algebra Facts~\ref{fact:pos} and~\ref{fact:pow}, reproduced here.
+
+\begin{fact}
+    For arbitrary matrices $A, B$ with only nonnegative entries and for diagonal projector $\Pi$,
+    \begin{equation}
+        \tr(A \Pi B) \leq \tr(A B).
+    \end{equation}
+\end{fact}
+\begin{proof}
+    \begin{equation}
+        \tr(A \Pi B) = \sum_{i,j} A_{ij} \Pi_{jj} B_{ji} \leq \sum_{i,j} A_{ij} B_{ji}.
+    \end{equation}
+\end{proof}
+
+\begin{fact}
+    Let $A$ be a PSD matrix such that $A^p$ only has nonnegative entries for all $p \geq 0$, and let $\Pi$ be a diagonal projector. Then, for any $\gamma \geq 1$,
+    \begin{equation}
+    \lr{\Tr\lr{(A \Pi A)^\gamma}}^{1/\gamma} \leq \lr{\Tr(\Pi A^{2\gamma})}^{1/\gamma}.
+    \end{equation}
+\end{fact}
+\begin{proof}
+    \begin{equation}
+    \begin{split}
+        \left[\Tr\lr{(A \Pi A)^\gamma}\right]^{1/\gamma} &= \left[\Tr\lr{(A \Pi A)^{\lfloor\gamma\rfloor} \lr{A \Pi A}^{\gamma - \lfloor \gamma \rfloor}}\right]^{1/\gamma}\\
+        &\leq \left[\Tr\lr{(A \Pi A)^{\lfloor\gamma\rfloor} \lr{A^2}^{\gamma - \lfloor \gamma \rfloor}}\right]^{1/\gamma}\\
+        &= \left[\Tr\lr{(A \Pi A)(A \Pi A)^{\lfloor\gamma\rfloor-1} \lr{A^2}^{\gamma - \lfloor \gamma \rfloor}}\right]^{1/\gamma}\\
+        &\leq \left[\Tr((A \Pi A) (A^2)^{\lfloor \gamma \rfloor - 1} A^{2(\gamma - \lfloor \gamma \rfloor)})\right]^{1/\gamma}\\
+        &= \left[\Tr((A\Pi A) A^{2(\gamma-1)})\right]^{1/\gamma}\\
+        &= \left[\Tr(\Pi A^{2\gamma})\right]^{1/\gamma},
+    \end{split}
+    \end{equation}
+    where the first inequality uses the following facts: (1) $\Tr(M_1 M_2) \leq \Tr(M_1 M_2')$ if $M_1, M_2, M_2'$ are PSD with $M_2 \leq M_2'$, (2) $M_1 \geq M_2$ implies $M_1^p \geq M_2^p$ for $p \in (0, 1]$~\cite{bhatia2013matrix}, and (3) $A\Pi A \leq A$. To prove (1), observe $\Tr((M_2'-M_2)M_1) = \Tr(\sqrt{M_1}(M_2'-M_1)\sqrt{M_1}) \geq 0$. The second inequality follows by repeatedly applying Fact~\ref{fact:pos} to remove projectors one by one from the integer power $\lfloor \gamma \rfloor - 1$.
+\end{proof}
+
+We review the notation used in the main text for the $\sqrt n \times \sqrt n$ transverse field Ising model $H$ defined in~\eqref{eq:tfim}. Let $\sigma \in \{\pm 1\}^n$ be a configuration with a fault line of length $\ell$ and at most $k$ defects. Let $S$ denote the set of spins on one side of the fault line, and let $\partial S$ denote the set of spins adjacent to the fault line. Let $\sigma'$ be a configuration with all spins in $S$ flipped, i.e., $\sigma'_i = (-1)^{1_{i \in S}}\sigma_i$.
+
+For all $i \in [n]$, define $s_i(t) \in \{\pm1\}$ by the spin-flip process
+\begin{equation}
+    s_i(t) = (-1)^{\cN_i(t)}, \quad \cN_i(t) \sim \mathrm{Pois}(\beta h t),
+\end{equation}
+where $\cN_i(t)$ are independent $\mathbb{N}$-valued Poisson processes on the positive half-line with mean $\beta h t$ and rate $\beta h$. Let $s(t)$ denote the full sequence $s_1(t), \dots, s_n(t)$ defined for $t\in[0,1]$. We use $\cD s(t)$ to denote the measure over Poisson processes $s_1(t), \dots, s_n(t)$. Finally, for a given $s(t)$, let $m_{\partial S}(s(t))$ denote the number of spins in $\partial S$ that are flipped in any time $t \in [0, 1]$; i.e.,
+\begin{equation}
+    m_{\partial S}(s(t)) = \left|\{i:i \in \partial S \; \mathrm{and} \; \exists \; t_* \in [0, 1] \; \mathrm{s.t.} \; s_i(t_*) = -1\}\right|.
+\end{equation}
+We show here the proof of Lemma~\ref{lem:fm}, whose statement is reproduced as follows.
+\begin{lemma}
+    The quantity
+    \begin{equation}
+        f_m = \int \cD s(t)\, \delta\lr{m_{\partial S}s(t) - m} \pr{s(t) \,|\, s(1)=1, \; m_{\partial S}(s(t))=m} \exp\left[\beta\int_0^1 dt \sum_{\langle i,j \rangle} \sigma_i s_i(t) \sigma_j s_j(t)\right]
+    \end{equation}
+    satisfies
+    \begin{equation}
+        e^{-8\beta m} f \leq f_m \leq e^{8\beta m} f
+    \end{equation}
+    for some $f$ that is independent of $m$.
+\end{lemma}
+\begin{proof}
+Let $M_{\partial S}$ contain all lattice neighbors $\langle i, j\rangle$ such that $i \in \partial S$ and/or $j \in \partial S$, and let $M_{\partial S}^c$ contain all remaining lattice neighbors. For any $R \subseteq \partial S$, let $M_{\partial S} = M_{\partial S}(R) \cup M_{\partial S}(R)^c$ where $M_{\partial S}(R)$ is the subset of $M_{\partial S}$ with at least one site in $R$, and $M_{\partial s}(R)^c$ is the subset with neither site in $R$.
+
+We use $p_{s_i(t)}$ to denote the probability of a particular time-path $s_i(t)$ defined over $t \in [0, 1]$. For simplicity of notation, we will also write the integral over the measure of paths as a sum.
+
+For normalization factor
+\begin{equation}
+\label{eq:am}
+    A_m = \sum_{\substack{s_i(t):i \notin \partial S\\ s_i(1)=1}} \sum_{\substack{R \subseteq \partial S \\|R| = m}} \sum_{\substack{s_i(t):i\in\partial S, \, i\notin R\\ s_i(1)=1, \, s_i(t)=1}} \sum_{\substack{s_i(t):i \in R\\ s_i(1)=1, \, \exists t_* \in [0,1] \;\text{st}\; s_i(t_*)=-1}} \lr{\prod_{i \notin \partial S} p_{s_i(t)}}\lr{\prod_{i \in R} p_{s_i(t)}} \lr{\prod_{\substack{i \in \partial S\\i \notin R}} p_{s_i(t)}},
+\end{equation}
+we have
+\begin{equation}
+\begin{split}
+    f_m &= \frac{1}{A_m} \sum_{\substack{s_i(t):i \notin \partial S\\ s_i(1)=1}} \lr{\prod_{i \notin \partial S} p_{s_i(t)}} \exp\left[\beta \int_0^1 dt \sum_{\langle i, j \rangle \in M_{\partial S}^c} \sigma_i s_i(t) \sigma_j s_j(t)\right]\\
+    &\quad \times \sum_{\substack{R \subseteq \partial S \\|R| = m}} \sum_{\substack{s_i(t):i\in\partial S, \, i\notin R\\ s_i(1)=1, \, s_i(t)=1}} \lr{\prod_{i \in \partial S, \, i \notin R} p_{s_i(t)}} \exp\left[\beta \int_0^1 dt \sum_{\langle i, j \rangle \in M_{\partial S}(R)^c} \sigma_i s_i(t) \sigma_j s_j(t)\right]\\
+    &\quad \times \sum_{\substack{s_i(t):i \in R\\ s_i(1)=1, \, \exists t_* \in [0,1] \;\text{st}\; s_i(t_*)=-1}} \lr{\prod_{i \in R} p_{s_i(t)}} \exp\left[\beta \int_0^1 dt \sum_{\langle i, j \rangle \in M_{\partial S}(R)} \sigma_i s_i(t) \sigma_j s_j(t)\right].
+\end{split}
+\end{equation}
+Since there are at most $m$ sites in $R$ and each site can have at most 4 neighbors, $|M_{\partial S}(R)| \leq 4m$ and thus for any $s(t)$,
+\begin{equation}
+\label{eq:4mrep}
+    \exp[-4\beta m] \leq \exp\left[\beta \int_0^1 dt \sum_{\langle i, j \rangle \in M_{\partial S}(R)} \sigma_i s_i(t) \sigma_j s_j(t)\right] \leq \exp[4\beta m].
+\end{equation}
+Since the steps for the upper and lower bounds are identical up to the sign of factors of $\beta m$ in the exponential, we only write the upper bound here. We replace the spins in the last exponential with the bounds of~\eqref{eq:4mrep}, and we explicitly write the conditioned choice of $s_i(t)=1$ for sites satisfying both $i \in \partial S, i \notin R$ to obtain
+\begin{equation}
+\begin{split}
+    f_m &\leq \frac{\exp[4\beta m]}{A_m} \sum_{\substack{s_i(t):i \notin \partial S\\ s_i(1)=1}} \lr{\prod_{i \notin \partial S} p_{s_i(t)}} \exp\left[\beta \int_0^1 dt \sum_{\langle i, j \rangle \in M_{\partial S}^c} \sigma_i s_i(t) \sigma_j s_j(t)\right]\\
+    &\quad \times \sum_{\substack{R \subseteq \partial S \\|R| = m}} \exp\left[\beta \int_0^1 dt \sum_{\langle i, j \rangle \in M_{\partial S}(R)^c} \sigma_i \sigma_j \lr{\delta_{i \in \partial S} + \delta_{i \notin \partial S} s_i(t)} \lr{\delta_{j \in \partial S} + \delta_{j \notin \partial S} s_j(t)}\right]\\
+    &\quad \times \sum_{\substack{s_i(t):i\in\partial S, \, i\notin R\\ s_i(1)=1, \, s_i(t)=1}} \lr{\prod_{i \in \partial S, \, i \notin R} p_{s_i(t)}} \sum_{\substack{s_i(t):i \in R\\ s_i(1)=1, \, \exists t_* \in [0,1] \;\text{st}\; s_i(t_*)=-1}} \lr{\prod_{i \in R} p_{s_i(t)}},
+\end{split}
+\end{equation}
+where the membership indicator functions $\delta_{i \in \partial S}$ set $s_i(t)=1$ for all $t$ if $i \in \partial S$, and otherwise use the $s_i(t)$ defined in the first sum. Note that in the second line, the condition $i\in \partial S$ implies that $i \notin R$ due to the sum over $M_{\partial S}(R)^c$. We now substitute summing over $M_{\partial S}(R)^c$ with summing over $M_{\partial S}$ in the second line, incurring an additional $\exp[\pm 4\beta m]$ in the upper and lower bounds due to the inequality of~\eqref{eq:4mrep}:
+\begin{equation}
+\begin{split}
+    f_m &\leq \frac{\exp[8\beta m]}{A_m} \sum_{\substack{s_i(t):i \notin \partial S\\ s_i(1)=1}} \lr{\prod_{i \notin \partial S} p_{s_i(t)}} \exp\left[\beta \int_0^1 dt \sum_{\langle i, j \rangle \in M_{\partial S}^c} \sigma_i s_i(t) \sigma_j s_j(t)\right]\\
+    &\quad \times \exp\left[\beta \int_0^1 dt \sum_{\langle i, j \rangle \in M_{\partial S}} \sigma_i \sigma_j \lr{\delta_{i \in \partial S} + \delta_{i \notin \partial S} s_i(t)} \lr{\delta_{j \in \partial S} + \delta_{j \notin \partial S} s_j(t)}\right]\\
+    &\quad \times \sum_{\substack{R \subseteq \partial S \\|R| = m}} \sum_{\substack{s_i(t):i\in\partial S, \, i\notin R\\ s_i(1)=1, \, s_i(t)=1}} \lr{\prod_{i \in \partial S, \, i \notin R} p_{s_i(t)}} \sum_{\substack{s_i(t):i \in R\\ s_i(1)=1, \, \exists t_* \in [0,1] \;\text{st}\; s_i(t_*)=-1}} \lr{\prod_{i \in R} p_{s_i(t)}}.
+\end{split}
+\end{equation}
+Operationally, this is equivalent to adding the interactions in $M_{\partial S}(R)$, but specifying that the spins in $R$ never flip. Inserting the quantity $A_m$ from~\eqref{eq:am} and performing the same argument for lower bounds, we obtain
+\begin{equation}
+    \exp[-8\beta m] f \leq f_m \leq \exp[8\beta m] f
+\end{equation}
+for $m$-independent quantity
+\begin{equation}
+\begin{split}
+    f &= \lr{{\sum_{\substack{s_i(t):i \notin \partial S\\ s_i(1)=1}} \prod_{i \notin \partial S} p_{s_i(t)}}}^{-1}\sum_{\substack{s_i(t):i \notin \partial S\\ s_i(1)=1}} \lr{\prod_{i \notin \partial S} p_{s_i(t)}} \exp\left[\beta \int_0^1 dt \sum_{\langle i, j \rangle \in M_{\partial S}^c} \sigma_i s_i(t) \sigma_j s_j(t)\right]\\
+    &\quad \times \exp\left[\beta \int_0^1 dt \sum_{\langle i, j \rangle \in M_{\partial S}} \sigma_i \sigma_j \lr{\delta_{i \in \partial S} + \delta_{i \notin \partial S} s_i(t)} \lr{\delta_{j \in \partial S} + \delta_{j \notin \partial S} s_j(t)}\right].
+\end{split}
+\end{equation}
+\end{proof}
+
+
+The remaining proofs are similar to known results, but we include them here for completeness.
+The following lemma and corollary are reproduced from Lemma~\ref{lem:pathprops} and Corollary~\ref{cor:defect3}.
+\begin{lemma}[Properties of paths (similar to Lemma 15.17~\cite{levin2017markov})]
+    For a 2D $\sqrt{n} \times \sqrt{n}$ lattice with configuration $\sigma \in \{\pm 1\}^n$, the following properties hold.
+    \begin{enumerate}
+        \item If in $\sigma$ there is neither an all-plus nor an all-minus crossing from the left to the right side of the lattice, then there is a fault line with no defects from the top to the bottom.
+        \item Let $\Gamma_+$ be a path of lattice sites such that $\sigma_i = 1$ for all $i \in \Gamma_+$, and $\Gamma_+$ starts at site $q$ and ends at a site at the top of the lattice. Similarly define $\Gamma_-$ from $q'$ to the top of the lattice, where $\sigma_i = -1$ for all $i \in \Gamma_-$. Assume $q$ and $q'$ are on the same row of the lattice, and let $\Gamma_{qq'}$ be the horizontal path of sites directly joining $q$ and $q'$. Then there exists a lattice path $\xi$ from the boundary of $\Gamma_{qq'}$ to the top of the lattice such that every edge in $\xi$ is adjacent to two lattice sites with different labels in $\sigma$.
+    \end{enumerate}
+\end{lemma}
+\begin{proof}
+We show the first property (shown in Lemma 2.2 of~\cite{randall2006slow} and Lemma 15.17 of~\cite{levin2017markov}). Let $A$ be the collection of lattice sites that can be reached from the left side by a path of lattice sites of the same label in $\sigma$. Let $A^*$ equal $A$ together with the set of sites that are separated from the right side by $A$. Then the boundary of $A^*$ consists of part of the boundary of the lattice and a fault line.
+
+We show the second property (which is a slightly more general version of Lemma 15.17 of~\cite{levin2017markov}). Let the path $\Gamma_+$ start at $q$ and end at $q_+$, where $\sigma_{q_+} = 1$; similarly let $\Gamma_-$ start at $q'$ and end at $q'_-$, where $\sigma_{q_-}=-1$. Let $A_+$ denote the collection of lattice sites that can be reached from $\Gamma_+$ by a path of lattice sites labeled plus in $\sigma$, and let $A_+^*$ denote the union of $A_+$ with the set of sites separated from the lattice boundary by $A_+$. Moreover, there exists an edge $\xi_1$ adjacent to two sites in $\Gamma_{qq'}$ such that one site is in $A_+^*$ the other site (necessarily minus) is not in $A_+^*$. We proceed inductively from $\xi_1$, choosing the next edge $\xi_j$ to have a lattice site in $A_+^*$ on one side and a lattice site not in $A_+^*$ on the other, until we have reached the lattice boundary. Since the analogous region $A_-^*$ satisfies $q' \in A_-^*$ and $A_+^* \cap A_-^* = \varnothing$, the resulting lattice path $\xi$ must terminate between $q_+$ and $q_-$ on the top boundary.
+\end{proof}
+\begin{corollary}
+    Let $(A, B, C)$ be $c_0$-regions of the $\sqrt n \times \sqrt n$ Ising model. Every $\sigma \in A$ and $\sigma' \in C$ satisfies $|\sigma - \sigma'| \geq c_0\sqrt n - 3$.
+\end{corollary}
+\begin{proof}
+    Since all configurations in $A$ and $C$ have at least $c_0\sqrt n$ defects, it suffices to show that for every path $(\sigma_1, \sigma_2, \dots, \sigma_M)$ from $\sigma_1 \in A$ to $\sigma_M \in C$ such that $|\sigma_i-\sigma_{i+1}|_H = 1$ for all $i$, there exists a configuration $\sigma_j \in B$ containing a fault line with at most 3 defects.
+    Let $\partial S_+$ denote the configurations $\sigma$ such that a single spin flip suffices to prepare configuration $\sigma' \in S_+$. Since $A \subset S_+$ and $C \subset S_-$, there exists some $j$ such that $\sigma_j \in \partial S_+$. We show that $\sigma_j$ has a fault line with at most 3 defects. If $\sigma_j \notin S_-$, then it has either no left-right or top-bottom monochromatic crossing, and Lemma~\ref{lem:pathprops} implies that it has a fault line with no defects. We now address the case where $\sigma_j \in S_-$. Let $q$ be the lattice square such that flipping $\sigma_j(q) \to -\sigma_j(q)$ produces a configuration in $S_+$. By Lemma~\ref{lem:pathprops}, there exists a lattice path $\xi$ from the boundary of $q$ to the top of the lattice such that every edge in $\xi$ is adjacent to two lattice squares with different labels in $\sigma_j$; by symmetry, there exists a similar path $\xi'$ from the boundary of $q$ to the bottom of the lattice. By adding at most the three edges of $q$, these two paths can be concatenated to obtain a fault line with at most three defects.
+\end{proof}
+
+We now bound the locality of the Gibbs sampler via Lieb-Robinson bounds.
+Let $H = \sum_Z h_Z$ be a $k$-local Hamiltonian acting on $n$-qubits. Here, we do not require locality in the geometric sense; each $h_Z$ simply acts on at most $k$ qubits defined by the set $Z$. Between any two sets of qubits $X$ and $Y$ (referred to as regions), define measure of distance
+\begin{equation}
+    d(X, Y) = \min \left| \left\{ Z_i : X \cap Z_1 \neq \phi, \text{ and } Z_i \cap Z_{i+1} \neq \phi, \text{ and } Z_m \cap Y \neq \phi \right\}_{i=1,\dots,m} \right|.
+\end{equation}
+That is, $d$ measures the minimum number of sets of qubits, defined by the interaction sets of the Hamiltonian terms, to go from a qubit in $X$ to a qubit in $Y$. We recall the following standard Lieb-Robinson bound~\cite{nachtergaele2006lieb,hastings2006spectral,lieb1972finite,hastings2004lieb,haah2021quantum}.
+
+\begin{lemma}[Lieb-Robinson bounds]\label{lem:lieb-robinson}
+Let $H$ be a $k$-local Hamiltonian $H = \sum_Z h_Z$. For any operator $A_X$ acting nontrivially only on region $X$, and for any time $t$ and distance $\ell$, there exists constants $v, \mu > 0$ such that
+\begin{equation}
+    \norm{A_X(t) - A_{X(\ell)}(t)} \leq |X| \norm{A_X} e^{-\mu \ell},
+\end{equation}
+where
+\begin{equation}
+    X(\ell) = \left\{i : d(i, X) \leq v |t| + \ell \right\}.
+\end{equation}
+\end{lemma}
+
+The above statement applies to any interaction graph; we require here a lattice.
+
+\begin{corollary}\label{cor:lieb-time}
+Let $H$ be a $k$-local $n$-qubit Hamiltonian for constant $k$ on an $r$-dimensional lattice. For any operator $A(0)$ acting on region $X \subseteq [n]$, there exists an operator $\tilde A(t)$ and a constant $c > 0$ such that for any $\epsilon > 0$,
+\begin{equation}
+    \norm{A(t) - \tilde A(t)} \leq \epsilon |X| \norm{A}
+\end{equation}
+and $\tilde A(t)$ acts nontrivially on region
+\begin{equation}
+    \tilde X = \left\{j : |j-X| \leq c\lr{|t| + \log\frac{1}{\epsilon}}\right\},
+\end{equation}
+where $|j-X|$ denotes the Euclidean distance between $j$ and the nearest point in $X$.
+\end{corollary}
+\begin{proof}
+We choose $\ell = \frac{1}{\mu} \log \frac{1}{\epsilon}$ and apply Lemma~\ref{lem:lieb-robinson} to obtain
+\begin{equation}
+    \norm{A(t) - A_{X(\ell)}(t)} \leq \epsilon |X| \norm{A_X},
+\end{equation}
+where
+\begin{equation}
+    X(\ell) = \left\{i : d(i, X) \leq v |t| + \frac{1}{\mu}\log\frac{1}{\epsilon} \right\}.
+\end{equation}
+We then simplify constants $k, v, \mu$ into $c$ to obtain the desired result.
+\end{proof}
+
+
+We now specialize our analysis to the setting of~\cite{chen2023efficient}, recalling the notation in Appendix~\ref{app:chenlindblad}. By Corollary~\ref{cor:lieb-time}, the operators $\tilde L_a$ and $\tilde B_a$ truncated at time $R\beta$ can be approximated to operator norm error $\delta$ by operators on an $r$-dimensional lattice acting nontrivially only on a neighborhood of radius $O(R\beta + \log 1/\delta)$. To identify the appropriate choice of $R$ and $\delta$, we use Lemma~\ref{lem:chenops}, obtaining bounds on the locality of the Gibbs sampling algorithm of~\cite{chen2023efficient} for lattice Hamiltonians.
+
+\begin{theorem}
+Let $\cL$ denote the Lindbladian Gibbs sampler of~\cite{chen2023efficient} with $J$ constant-local jump operators and defined at inverse temperature $\beta$ with respect to a constant-local Hamiltonian on an $r$-dimensional lattice. There exists a channel $\cE$ that satisfies $\norm{\cL - \cE}_\diamond \leq \epsilon$ such that each Kraus operator of $\cE$ acts nontrivially only on a neighborhood of radius $\ell$ on the lattice, where
+\begin{equation}
+    \ell = O\lr{(\beta+1) \log \frac{J}{\epsilon}}.
+\end{equation}
+\end{theorem}
+\begin{proof}
+We apply Theorem~\ref{thm:chen-bounds}, introducing $\cL$ that integrates the operators $\tilde B_a, \tilde L_a$~\eqref{eq:lops} to time $R\beta$ for $R = c_0 \log J/\epsilon$. Observe that the jump operators are constant-local and of constant operator norm. Each of $J$ operators $\tilde B_a, \tilde L_a$ in $\tilde \cL$ given by
+\begin{equation}
+    \tilde B_a = \int_{-\infty}^\infty \int_{-\infty}^\infty dt \; dt' \; \tilde B_a(t, t'), \quad \tilde L_a = \int_{-\infty}^\infty dt\; l(\omega, t) \tilde L_a(\omega, t)
+\end{equation}
+consist only of operators evolved for time $R\beta$ and can thus each be approximated to error $\xi$ with operators of radius $O(R\beta + \log 1/\xi)$ on the lattice. Let $\cE$ replace each $\tilde B_a, \tilde L_a$ in $\cL$ with the local version, so $\norm{\tilde \cL - \cE}_\diamond = O\lr{J\xi}$. Then by the triangle inequality, taking $\xi = \epsilon/J$ gives
+\begin{equation}
+    \norm{\cL - \cE}_\diamond = O\lr{\epsilon}
+\end{equation}
+for locality $O((\beta+1) \log J/\epsilon)$.
+\end{proof}
+
+\end{document}

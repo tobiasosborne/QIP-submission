@@ -1,0 +1,131 @@
+%!TEX root = main.tex
+\section{Background} \label{sec:prelim}
+
+Throughout, $\log$ denotes the natural logarithm, $\ii = \sqrt{-1}$, and $[k] = \{1, 2, \dots, k\}$.
+$\bigO{\cdot}$, $\bigTheta{\cdot}$, and $\bigOmega{\cdot}$ are big O notation, and we use the notation $f \lesssim g$ to mean $f = \bigO{g}$, and analogously for $\gtrsim$ and $\eqsim$.
+The notation $\bigOt{f}$ denotes $\bigO{f\polylog(f)}$.
+Everywhere, the binary operation $\cdot$ denotes the usual multiplication.
+
+We use the Iverson bracket: $\iver{P} = 1$ if the proposition $P$ is true, and 0 otherwise.
+The complement of a set $S \subset [n]$, $[n]\setminus S$, is denoted $\overline{S}$, and for a vector $v \in \mathbb{C}^n$, $v^S = \prod_{i \in S} v_i$.
+
+\subsection{Linear algebra}
+
+We work in the Hilbert space $\mathbb{C}^{\dims}$ corresponding to a system of $\qubits$ qubits, $\mathbb{C}^2 \otimes \dots \otimes \mathbb{C}^2$, so that $\dims = 2^\qubits$.
+For a matrix $A$, we use $A^\dagger$ to denote its conjugate transpose and $\norm{A}$ to denote its operator norm; for a vector $v$, we use $\norm{v}$ to denote its Euclidean norm.
+We will work with this Hilbert space, often considering it in the basis of (tensor products of) Pauli matrices.
+
+\begin{definition}[Pauli matrices] \label{def:paulis}
+    The Pauli matrices are the following $2 \times 2$ Hermitian matrices.
+    \begin{equation*}
+    \sigma_\id = \begin{pmatrix}
+        1 & 0 \\ 0 & 1
+    \end{pmatrix}, \qquad \sigma_x = \begin{pmatrix}
+        0 & 1 \\
+        1 & 0
+    \end{pmatrix}, \qquad \sigma_y = \begin{pmatrix}
+        0 & -\ii \\
+        \ii & 0
+    \end{pmatrix}, \qquad \sigma_z = \begin{pmatrix}
+        1 & 0\\
+        0& -1
+    \end{pmatrix}.
+    \end{equation*}
+    These matrices are unitary and (consequently) involutory.
+    Further, $\sigma_x \sigma_y = \ii \sigma_z$, $\sigma_y \sigma_z = \ii \sigma_x$, and $\sigma_z \sigma_x = \ii \sigma_y$, so the product of Pauli matrices is a Pauli matrix, possibly up to a factor of $\{\ii, -1, -\ii\}$.
+    The non-identity Pauli matrices are traceless.
+    We also consider tensor products of Pauli matrices, $P_1 \otimes \dots \otimes P_\qubits$ where $P_i \in \{\sigma_\id, \sigma_{x}, \sigma_{y}, \sigma_{z}\}$ for all $i \in [\qubits]$.
+    The set of such products of Pauli matrices, which we denote $\locals$, form an orthogonal basis for the vector space of $2^\qubits \times 2^\qubits$ (complex) Hermitian matrices under the trace inner product.
+    The product of two elements of $\locals$ is an element of $\locals$, possibly up to a factor of $\{\ii, -1, -\ii\}$.
+\end{definition}
+
+We define the following shorthand to be used in \cref{sec:shadow}.
+\begin{definition}[Subset order on Pauli matrices] \label{def:pauli-order}
+    For $P, Q \in \locals$, we say that $P \subseteq Q$ if $P_i \in \{\id, Q_i\}$ for every $i \in [\qubits]$.
+\end{definition}
+
+We now define the support of an operator.
+
+\begin{definition}[Support of an operator]
+    For an operator $P \in \mathbb{C}^{\dims \times \dims}$ on a system of $\qubits$ qubits, its \emph{support}, $\supp(P) \subset [\qubits]$ is the subset of qubits that $P$ acts non-trivially on.
+    That is, $\supp(P)$ is the minimal set of qubits such that $P$ can be written as $P = O_{\supp(P)} \otimes \id_{[n] \setminus \supp(P)}$ for some operator $O$.
+\end{definition}
+
+So, for example, the support of a tensor product of Paulis, $P_1 \otimes \dots \otimes P_\qubits$ are the set of $i \in [\qubits]$ such that $P_i \neq \sigma_\id$.
+
+\begin{definition}[Local Pauli operator]
+    The set of Pauli matrices $P \in \locals$ such that $\abs{\supp(P)} \leq k$ is denoted $\locals_k$.
+\end{definition}
+
+A central object we consider is (nested) commutators of operators.
+
+\begin{definition}[Commutator]\label{def:commutator}
+    Given operators $A , B \in \mathbb{C}^{\dims \times \dims}$, the \emph{commutator} of $A$ and $B$ is defined as $[A,B] = AB - BA$.
+    The \emph{nested commutator} of order $\ell$ is defined recursively as $[A, B]_k = [A, [A, B]_{k-1}]$, with $[A, B]_1 = [A, B]$.
+\end{definition}
+
+Pauli matrices behave straightforwardly under commutation: the commutator of two Pauli matrices is another Pauli matrix up to a scalar.
+
+\subsection{Hamiltonians of interacting systems}
+\label{subsec:hamiltonian-of-interacting-system}
+We begin by defining a Hamiltonian, which encodes the interaction forces between quantum particles in a physical system.
+
+\begin{definition}[Hamiltonian] \label{def:hamiltonian}
+    A \emph{Hamiltonian} is an operator $H \in \mathbb{C}^{\dims \times \dims}$ that we consider as a linear combination of local \emph{terms} $E_a \in \locals$ with associated \emph{coefficients} $\lambda_a$, $H = H(\lambda) = \sum_{a=1}^\terms \lambda_a E_a$.
+    We assume that the $E_a$'s are distinct and non-identity.
+    Throughout, we assume that $\qubits = \bigO{\terms}$.\footnote{
+        This can be assumed without loss by adding ``dummy'' single-qubit terms.
+    }
+    This Hamiltonian is \emph{$\locality$-local} if every term $E_a$ satsifies $\abs{\supp(E_a)} \leq \locality$.
+\end{definition}
+
+As is standard, we assume that the terms are distinct, non-identity Paulis, as this ensures that a Hamiltonian evolution $e^{-\ii H(\lambda) t}$ is uniquely specified by its coefficients for small $t$.
+General $\locality$-local Hamiltonians $H = \sum_{S \subset [\qubits]} \lambda_S h_S$ can be written in the above form by expanding terms $h_S$ into the basis of products of Paulis, inflating the number of terms by at most $4^\locality$.
+Our algorithms depend on a notion of ``local norm'', defined as follows.
+
+\begin{definition}[Local norm of a Hamiltonian] \label{def:local-norm}
+Let $H = H(\lambda) = \sum_{a=1}^\terms \lambda_a E_a$ be a Hamiltonian.
+We define $\lonorm{\lambda}$ and $\ltnorm{\lambda}$ as
+\begin{align*}
+    \lonorm{\lambda} &= \max_{i \in [\qubits]} \sum_{\substack{a \in [\terms] \\ \supp(E_a) \ni i}} \abs{\lambda_a},
+    & \ltnorm{\lambda} &= \max_{i \in [\qubits]} \parens[\Big]{\sum_{\substack{a \in [\terms] \\ \supp(E_a) \ni i}} \abs{\lambda_a}^2 }^{\frac12}. \\
+\intertext{We can also write these norms directly in terms of the Hamiltonian terms:}
+    \lonorm{\lambda} &= \max_{i \in [\qubits]} \sum_{\substack{a \in [\terms] \\ \supp(E_a) \ni i}} \norm{\lambda_aE_a},
+    & \ltnorm{\lambda} &= \max_{i \in [\qubits]} \frac{1}{\sqrt{\dims}}\fnorm[\Big]{\sum_{\substack{a \in [\terms] \\ \supp(E_a) \ni i}} \lambda_aE_a}.
+\end{align*}
+Notice that $\ltnorm{\lambda} \leq \lonorm{\lambda}$.
+We will sometimes abuse notation and write $\lonorm{H} = \lonorm{\lambda}$ and $\ltnorm{H} = \ltnorm{\lambda}$, though this will cause no ambiguity because $H$ and $\lambda$ are in one-to-one correspondence.
+\end{definition}
+
+The quantity $\lonorm{H}$ is commonly referred to as ``one-spin energy'', represented as $g$ or $J$ in the literature~\cite{akl16,alhambra22}.
+Throughout, we assume we have a Hamiltonian where $\lonorm{\lambda}$ is bounded by, say, a constant.
+This encompasses a wide range of Hamiltonians, including:
+\begin{itemize}
+    \item geometrically local Hamiltonians, where qubits are arranged on a lattice of constant dimension like $\mathbb{Z}^3$ and terms must be spatially local with respect to the lattice;
+    \item geometrically local Hamiltonians with power law decay (see \cref{def:power-law-Ham}), where a term $E_a$ need not be spatially local but the associated coefficient $\lambda_a$ decays with the diameter of $\supp(E_a)$;
+    \item and low-intersection Hamiltonians (see \cref{def:low-insersection-ham}), where the number of terms that intersect with any given term is bounded by a constant.
+\end{itemize}
+
+Our algorithm will also depend on a kind of ``local 0-norm'', which we call \emph{effective sparsity}.
+\begin{definition}[Effective sparsity of a Hamiltonian] \label{def:eff-sparse}
+For a Hamiltonian $H = \sum_{a = 1}^m \lambda_a E_a$, we define $H^{\leq \eps}$ to be obtained from $H$ by replacing each $\lambda_a$ with
+\[
+\lambda_a^{\leq \eps} = \begin{cases}
+-\eps &\text{ if } \lambda_a \leq -\eps \\
+\lambda_a &\text{ if } -\eps \leq \lambda_a \leq \eps \\
+\eps &\text{ if } \lambda_a \geq \eps 
+\end{cases}
+\]
+In other words, we clip all of the coefficients with magnitude larger than $\eps$.
+Then the \emph{effective sparsity} of $H$ is the parameter
+\begin{align*}
+\sparse_\eps = \max(1 , \ltnorm{H^{\leq \eps}}^2/\eps^2) = \max\parens[\Big]{1, \sum_{a=1}^\terms \min(1, \lambda_a^2/\eps^2) } \,.
+\end{align*}
+\end{definition}
+To see why this is a proxy for sparsity, note that when $H$ has at most $k$ terms interacting with any given site, then $\sparse_\eps \leq k$ for all $\eps$.
+Further, for a Hamiltonian $H(\lambda)$ with effective sparsity $\sparse_\eps$, there must be some $\lambda'$ with at most $\sparse_\eps \qubits$ non-zero entries such that $\infnorm{\lambda' - \lambda} \leq \eps$.
+More generally, $\sparse_\eps$ is non-decreasing as $\eps \to 0$, converging to the true local sparsity of $H$, and
+\begin{align}
+    \sparse_{\eps/C} \leq C^2 \sparse_\eps
+\end{align}
+for $C > 1$.

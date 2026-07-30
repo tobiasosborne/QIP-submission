@@ -1,0 +1,335 @@
+%!TEX root = main.tex
+
+\section{Algorithm}
+
+Now we can state our main theorem for learning an unknown Hamiltonian from its time evolution.
+
+\begin{theorem} \label{thm:main}
+    Let $H = \sum_{a = 1}^m \lambda_a E_a$ be some $\locality$-local Hamiltonian where the terms $E_a \in \locals_\locality$ are known but the coefficients $\lambda_a$ are unknown.\footnote{
+        In the setting of structure learning, we think of the $E_a$'s as the set of terms which could possibly appear, e.g.\ all Paulis with support size at most $\locality$.
+        With this choice of terms, most of the corresponding $\lambda_a$'s will be zero.
+    }
+    Let $\eps, \delta \in (0, 1)$ be error parameters.
+    Suppose we know a bound on local one-norm $\degree$ (\cref{def:local-norm}), $\lonorm{H} \leq \degree$, and a bound on effective sparsity $\sparse$ (\cref{def:eff-sparse}), $\sparse_\eps \leq \sparse$. 
+    Then we can run \cref{algo:strap}, and it satisfies the following properties for $c$ a sufficiently large universal constant:
+    \begin{enumerate}
+        \item \textup{(Accuracy)} with probability $1 - \delta$, it returns estimates $\wh{\lambda}$ such that $\norm{\lambda - \wh{\lambda}}_{\infty} \leq \eps$;
+        \item \textup{(Evolution time)} it applies $e^{-\ii Ht}$ for a total evolution time of $\bigO{\frac{\locality^{c \locality}\sparse }{\eps}\log \frac{n}{\delta}}$;
+        \item \textup{(Time resolution)} it only ever applies $e^{-\ii Ht}$ for $t \geq (\max(1, \frac{\degree}{\sqrt{\sparse}}) \sparse \locality^{c \locality})^{-1}$;
+        \item \textup{(Classical overhead)} it has a classical overhead of $\bigO{\terms \sparse^2 \locality^{c \locality}\log\frac{1}{\eps}\log(\frac{\qubits}{\delta}\log\frac{1}{\eps})}$ (naive version) or
+        $\bigO{\qubits^2 \sparse^3 \locality^{c \locality} \log\frac{1}{\eps}\log\parens[\big]{\frac{\qubits}{\delta}\log\frac{1}{\eps}}}$ (structure learning version);
+        \item \textup{(Number of experiments)} it runs $\bigO{\locality^{c \locality}\sparse^2\log\frac{1}{\eps}\log(\frac{\qubits}{\delta}\log\frac{1}{\eps})}$ quantum circuits, all of which take the form given in \cref{fig:the-circuit}.
+    \end{enumerate}
+\end{theorem}
+
+As discussed in \cref{rmk:sparsity}, the output is given in the form of a list of non-zero coefficients $\wh{\lambda}$ and we will show that this list has at most $\bigO{ne^{7\locality}\sparse}$ elements.
+We can further guarantee that the support of $\wh{\lambda}$ is contained in the support of $\lambda$ by rounding all terms of $\wh{\lambda}$ smaller than $\eps$ to zero; this worsens the accuracy guarantee by only a constant factor.
+This gives the version of the accuracy guarantee in \cref{thm:main-informal}.
+
+\begin{remark}[Access to time evolutions]
+    For simplicity, we assume that we are given the ability to apply $e^{-\ii Ht}$ for any $t \geq 0$.
+    However, we only need it for one choice of $t$, the one given in \cref{algo:strap}.
+    Further, our algorithm works for any $t' < t$: instead of applying $e^{-\ii Ht}$, one can apply $e^{-\ii H t'}$ $\floor{t/t'}$ times in a row, only affecting the analysis by constant factors.
+\end{remark}
+
+\begin{remark}[Dependence on locality]
+    We did not attempt to optimize the dependence on $\locality$ in the above theorem, and instead aimed to give a statement in the broadest generality possible.  \cref{lem:main} is the only source of the $\locality^\locality$ dependence.  As discussed in \cref{rem:locality}, we believe the dependence on $\locality^\locality$ can be improved to $\exp(\locality)$ if we define $\sparse_{\eps}$ to bound the $L^1$ effective sparsity instead of the $L^2$ effective sparsity and throughout the algorithm, we measure the closeness of our intermediate estimates in $L^1$-local norm instead of $L^2$-local norm.
+\end{remark}
+
+\begin{remark}[Tolerance to SPAM error]
+    Our algorithm still works, even when the measurement probabilities of every quantum circuit is perturbed by error, e.g.\ error in state preparation and measurement.
+    In \cref{algo:strap}, because of the requirements of \cref{algo:shadow} and \cref{algo:structure-query}, we only require estimates to be correct to $\eta_j s_j t e^{-3\locality} \gtrsim \sparse^2 \locality^{c\locality}$ in iteration $j$.
+    This is the error we can tolerate.
+\end{remark}
+
+\subsection{Proof of the main theorem}
+
+We prove the main theorem by bootstrapping \cref{thm:structure} to iteratively refine our estimate for the coefficients.
+
+\begin{mdframed}
+\begin{algorithm}[Learning a Hamiltonian from real-time evolution]
+    \label{algo:strap}\mbox{}
+    \begin{description}
+    \item[Input:] Accuracy and failure probability parameters $\eps, \delta \in (0, 1)$, oracle access to $e^{-\ii Ht}$
+    \item[Input:]  Local $L^1$ bound $\degree$, effective sparsity bound $\sparse$, locality parameter $\locality$
+    \item[Output:] Estimate $\wh{\lambda}$ for $\lambda$ such that with probability at least $1-\delta$, $\norm{\lambda - \wh{\lambda}}_{\infty} \leq \eps$.
+    \item[Operation:]\mbox{}
+    \begin{algorithmic}[1]
+        \State Let $T \leftarrow \floor{\log_2(1/\eps)}$;
+        \State Let $t \gets (500 \max(1, \frac{\degree}{\sqrt{\sparse}}) \sparse \locality^{2C \locality})^{-1}$ for $C$ a sufficiently large constant;
+        \State Let $\lambda^{(0)} \gets (0,0,\dots,0)$;
+        \For{$j$ from $0$ to $T$}
+            \Comment{We will maintain a $\lambda^{(j)}$ such that $\infnorm{\lambda^{(j)} - \lambda} \leq 2^{-j}$}
+            \State Let $\delta_j \leftarrow \delta/(2(T+1-j))^2$;
+            \Comment{$\delta_j$ is the failure probability of iteration $j$}
+            \State Let $\eta_j \leftarrow 2^{-j}$;
+            \Comment{$\eta_j$ is the desired error in iteration $j$}
+            \State Let $s_j \gets \floor{\frac{1}{\eta_j}\max(1, \frac{\degree}{\sqrt{\sparse}})}$;
+            \State Let $H_j = \sum_{a} \lambda_a^{(j)} E_a$;
+            \For{$a$ from $1$ to $\terms$} \label{line:shadow-version}
+                \State Let $P_a \in \locals_1$ be some 1-local Pauli that anticommutes with $E_a$;
+                \State Let $Q_a \leftarrow \frac{\ii}{2}[P_a,E_a] = \ii P_a E_a$;
+            \EndFor
+            \State Use a shadow oracle (\cref{lem:shadows}) to produce estimates $\wh{\lambda}^{(j+1)} \in [-1,1]^\terms$ to $\mu^{(j)} \in [-1,1]^\terms$, where
+            \[
+                \mu_a^{(j)} = \frac{1}{2\dims}\tr\parens*{P_a \parens[\big]{e^{-\ii H t} e^{\ii H_j t}}^{s_j} Q_a \parens[\big]{e^{-\ii H_j t} e^{\ii H t}}^{s_j}},
+            \]
+            satisfying $\infnorm{\wh{\lambda}^{(j+1)} - \mu^{(j)}} \leq \frac{\eta_j s_jt}{20}$ with probability $\geq 1-\delta_j$;
+            \State Set $\lambda^{(j+1)} \gets \lambda^{(j)} + \frac{1}{s_jt}\wh{\lambda}^{(j+1)}$;
+            \ForAll{coefficients $\lambda_a^{(j+1)}$ with $|\lambda_a^{(j+1)}| \leq \frac{\eta_{j}}{4}$}
+                \State Set $\lambda_a^{(j+1)} \gets 0$;
+                \Comment{Round small coefficients to zero to reduce $\lonorm{\lambda^{(j+1)}}$}
+            \EndFor
+        \EndFor
+        \State \Output $\wh{\lambda} = \lambda^{(T+1)}$.
+    \end{algorithmic}
+    \item[Modification for structure learning:] Instead of \cref{line:shadow-version} and the preceding for loop, run \cref{algo:structure} with parameters 
+            \begin{align*}
+                Z \leftarrow \parens[\big]{e^{-\ii H t} e^{\ii H_j t}}^{s_j}, \locality, \eps \leftarrow \frac{\eta_{j} s_j t}{10}, \delta \leftarrow \delta_j
+            \end{align*}
+        and let $\wh{\lambda}^{(j+1)}$ be the resulting output.
+    \end{description}
+\end{algorithm}
+\end{mdframed}
+
+\begin{proof}
+We analyze \cref{algo:strap}.
+We maintain the invariants that, after every iteration,
+\begin{enumerate}[label=(\alph*)]
+    \item $\norm{\lambda^{(j)} - \lambda}_{\infty} \leq \eta_{j}$;
+    \item $\lonorm{H_{j}} \leq 2\degree$;
+    \item $\ltnorm{H_{j} - H} \leq 4 \eta_{j} \sqrt{\sparse}$;
+\end{enumerate}
+where $H_{j} = \sum_a \lambda_a^{(j)} E_a$.
+Note that (b) and (c) hold for $j = 0$ by assumption, with (c) holding because $\ltnorm{H} = \sqrt{\sparse_1} \leq \sqrt{\sparse}$.
+To show that the invariants hold for larger $j$, we observe that the following statement about the $j$th iteration implies all three of them for $j+1$.
+\begin{align} \label{eq:boot-master}
+    \infnorm[\Big]{\frac{1}{s_jt}\wh{\lambda}^{(j+1)} - (\lambda - \lambda^{(j)})} \leq \frac{\eta_j}{10} = \frac{\eta_{j+1}}{5}.
+\end{align}
+This equation implies (a), $\infnorm{\lambda^{(j+1)} - \lambda} \leq \eta_{j+1}$.
+Specifically, $\lambda^{(j+1)}$ is first set to $\lambda^{(j)} + \frac{1}{s_jt}\wh{\lambda}^{(j+1)}$, so that $\infnorm{\lambda^{(j+1)} - \lambda} \leq \eta_{j+1}/5$ before rounding, and the rounding only changes any coefficient by $\eta_j / 4 = \eta_{j+1}/2$.
+It also implies (b), $\lonorm{H_{j+1}} \leq 2\degree$, since the rounding step ensures $\abs{\lambda_a^{(j+1)}} \leq 2\abs{\lambda_a} $ entrywise: if $\lambda_a^{(j+1)}$ was not rounded, then $\abs{\lambda_a} \geq \abs{\lambda_a^{(j+1)}} - \eta_{j+1}/5 \geq \eta_{j+1}(1/2 - 1/5)$.
+Consequently,
+\begin{align*}
+    \abs{\lambda_a^{(j+1)}} \leq \abs{\lambda_a} + \abs{\lambda_a^{(j+1)} - \lambda_a} \leq \abs{\lambda_a} + \eta_{j+1}/5 \leq 2\abs{\lambda_a}.
+\end{align*}
+Finally, \eqref{eq:boot-master} implies (c).
+We observe that the coefficients of $\frac{1}{\eta_{j+1}}(H_{j+1} - H)$ are smaller in magnitude than the corresponding coefficients of $\frac{4}{\eps}H^{\leq \eps/4}$:
+\[
+    \frac{1}{\eta_{j+1}}\abs{\lambda_a^{(j+1)} - \lambda_a} \leq \min(1, 4\abs{\lambda_a}/\eps).
+\]
+The bound of 1 follows from (a) and the other bound uses $\eps/2 \leq \eta_{j+1}$ and $\abs{\lambda_a^{(j+1)}} \leq 2\abs{\lambda_a}$.
+Thus,
+\[
+\ltnorm{H_{j+1} - H} \leq \frac{4\eta_{j+1}}{\eps} \ltnorm{H^{\leq \eps/4}} \leq \eta_{j+1}\sqrt{\sparse_{\eps/4}} \leq 4\eta_{j+1}\sqrt{\sparse}.
+\]
+We have shown that we can complete the proof, provided \eqref{eq:boot-master} holds.
+It remains to analyze the $\wh{\lambda}^{(j+1)}$ we receive from \cref{line:shadow-version} and from the structure learning modification, to show \eqref{eq:boot-master} from the inductive hypotheses (in fact we will only need to use (b) and (c) from the inductive hypotheses).
+
+For both, we use \cref{lem:main}.
+We first verify that the assumptions of \cref{lem:main} are satisfied for $H \gets H$, $H_0 \leftarrow H_j$, $P \in \locals_1$, $\degree \leftarrow 2\degree$, and $\eta \leftarrow 4 \eta_j \sqrt{\sparse}$.
+Invariants (b), $\lonorm{H_j} \leq 2\degree$, and (c), $\ltnorm{H - H_j} \leq  4\eta_j \sqrt{\sparse}$, imply the desired norm assumptions.
+Also, by definition,
+\[
+    t = \frac{1}{500 \max(1, \frac{\degree}{\sqrt{\sparse}}) \sparse \locality^{2C \locality}} < \frac{1}{500\degree \locality^C} \text{ and }
+    s_jt \leq \frac{1}{500 \sparse \locality^{2C \locality} \eta_j} \leq \frac{1}{ 500 \sqrt{\sparse} \eta_j},
+\]
+so all assumptions are satisfied, and thus we conclude that for $P \in P_1$,
+\[
+    \parens[\big]{e^{-\ii H_j t} e^{\ii H t}}^{s_j} P \parens[\big]{e^{-\ii H t} e^{\ii H_j t}}^{s_j}
+    = P + \ii s_j t[H -H_j, P] + E,
+\]
+where 
+\begin{align} \label{eq:main-e-bd}
+    \fnorm{E} &\leq (8\eta_j \sqrt{\sparse} s_j t^2 \degree + 16\eta_j^2 \sparse s_j^2t^2)\locality^{C \locality} \fnorm{P}
+    \leq (\eta_j s_jt)\locality^{-C \locality} \fnorm{P}/20 \,.
+\end{align}
+First, we consider the un-modified algorithm.
+In this version, the $\mu_a^{(j)}$ defined satisfies
+\begin{align*}
+    \mu_a^{(j)} &= \frac{1}{2\dims}\tr\parens*{P_a \parens[\big]{e^{-\ii H t} e^{\ii H_j t}}^{s_j} Q_a \parens[\big]{e^{-\ii H_j t} e^{\ii H t}}^{s_j}}, \\
+    &= \frac{1}{2\dims}\tr\parens*{Q_a (P_a + \ii s_j t[H-H_j, P_a] + E)} \\
+    &= \frac{1}{2\dims}\parens[\Big]{\tr\parens{Q_a P_a} + \ii s_j t \sum_{b=1}^\terms(\lambda_b - \lambda_b^{(j)})\tr\parens{Q_a[E_b, P_a]} + \tr\parens{Q_a E}} \\
+    &= s_jt(\lambda_a - \lambda_a^{(j)}) + \frac{1}{\dims}\tr\parens{Q_a E},
+\end{align*}
+where the last line uses that $Q_a = \ii E_a P_a$, so that $\frac{1}{2\dims}\tr(\ii Q_a [E_b, P_a])$ is 1 when $a = b$ and 0 otherwise.
+This gives us \eqref{eq:boot-master}:
+\begin{align*}
+    \abs[\Big]{\frac{1}{s_j t}\wh{\lambda}_a^{j+1} - (\lambda_a - \lambda_a^{(j)})}
+    \leq \frac{\eta_j}{20} + \abs[\Big]{\frac{1}{s_jt}\mu_a^{(j)} - (\lambda - \lambda^{(j)})}
+    \leq \frac{\eta_j}{20} + \frac{1}{s_jt\dims}\fnorm{Q_a}\fnorm{E}
+    \leq \frac{\eta_j}{10}.
+\end{align*}
+As for the modified, structure learning algorithm, \eqref{eq:boot-master} holds directly by the consequence of \cref{thm:structure}, where $\hat{H} \gets s_jt(H - H_j)$ and we take $\eps \leftarrow 0.1\eta_{j+1}s_jt$ and $\delta \gets \delta_j$.
+The assumptions for \cref{thm:structure} are satisfied by the above application of \cref{lem:main}, in particular \eqref{eq:main-e-bd}, so it returns a $\wh{\lambda}^{(j+1)}$ such that, with probability $1 - \delta_j$,
+\[
+\infnorm[\Big]{\frac{1}{s_jt}\wh{\lambda}^{(j+1)} - (\lambda - \lambda^{(j)})} \leq \frac{0.1\eta_{j+1}s_jt}{s_jt} = \frac{\eta_j}{10} \,,
+\]
+as desired.
+This shows that for both versions of the algorithm, the output is correct, in that the output $\wh{\lambda}$ satisfies $\infnorm{\wh{\lambda} - \lambda} \leq \eta_{T+1} \leq \eps$, provided the shadow oracle or structure learning oracle never fails.
+The total probability of failure is $\sum_{j=0}^T \delta_j \leq \delta$, by union bound.
+
+Finally, we analyze the running time and resources used by the algorithm.
+In both versions, the unknown Hamiltonian is always applied for $t$ time, making the time resolution $t = (500 \max(1, \frac{\degree}{\sqrt{\sparse}}) \sparse \locality^{2C \locality})^{-1}$.
+Further, quantum resources are only consumed by the shadow oracle and structure learning algorithm, respectively, and the classical running time is also dominated by the classical costs of these subroutines.
+
+The original version of the algorithm runs \cref{lem:shadows} with $\eps \gets \frac{\eta_j s_jt}{20}$, $\delta \gets \delta_j$, $\locality \gets 1$, and $\locality' \gets \locality$, requiring
+\begin{align} \label{eq:alg-application-count}
+    \bigO[\Big]{
+        \frac{e^{3\locality}}{(\eta_j s_jt)^2}\log\frac{\qubits}{\delta_j}
+    } = \bigO[\Big]{
+        \sparse^2 \locality^{5C\locality} \log\frac{\qubits(T+1-j)}{\delta}
+    }
+\end{align}
+applications of $Z \gets (e^{-\ii Ht}e^{\ii H_jt})^{s_j}$, which requires $ts_j$ evolution time of the unknown Hamiltonian $H$, interleaved with evolution by the known Hamiltonian $H_j$.
+Summing over $j$, this gives a total evolution time of
+\begin{align*}
+    \bigO[\Big]{
+        \sum_{j=0}^T s_j t\frac{e^{3\locality}}{(\eta_j s_jt)^2}\log\frac{\qubits}{\delta_j}
+    } = \bigO[\Big]{
+        \sum_{j=0}^T \frac{\sparse \locality^{3C\locality}}{\eta_j} \log\frac{\qubits}{\delta_j}
+    } = \bigO[\Big]{
+        \frac{\sparse \locality^{3C\locality}}{\eps} \log\frac{\qubits}{\delta}
+    }.
+\end{align*}
+The number of experiments in iteration $j$ is \eqref{eq:alg-application-count}, since $Z$ is applied once per experiment.
+Summing over $j$, this gives a bound of $\bigO{\locality^{5 C\locality}\sparse^2\log\frac{1}{\eps}\log(\frac{\qubits}{\delta}\log\frac{1}{\eps})}$ on the number of experiments.
+The classical computation time is dominated by the cost of the queries, of which there are $\terms$ per iteration, with each one costing $\locality$ times the number of experiments.
+This gives a running time bound of $\bigO{\terms \sparse^2 \locality^{6 C\locality}\log\frac{1}{\eps}\log(\frac{\qubits}{\delta}\log\frac{1}{\eps})}$.
+
+With the structure learning modification, the quantum resources are almost entirely analogous.
+By \cref{thm:structure}, the number of applications of $Z$, which is still $(e^{-\ii Ht}e^{\ii H_jt})^{s_j}$, is
+\begin{align*}
+    \bigO[\Big]{
+        \frac{e^{8\locality}}{(\eta_j s_jt)^2}\log\frac{\qubits}{\delta_j}
+    },
+\end{align*}
+giving identical bounds of $\bigO{\frac{\sparse \locality^{3C\locality}}{\eps} \log\frac{\qubits}{\delta}}$ and $\bigO{\locality^{5 C\locality}\sparse^2\log\frac{1}{\eps}\log(\frac{\qubits}{\delta}\log\frac{1}{\eps})}$ on the total time evolution and number of experiments, respectively.
+The only thing that changes is the classical running time, which in iteration $j$ is now $\bigO{\qubits^2 \sparse' e^{7\locality}}$ times the number of experiments where $\sparse'$ is the effective $\frac{\eta_js_jt}{20}$-sparsity of $s_j t(H_j - H)$ (which is the Hamiltonian we are applying \cref{thm:structure} to).  Since $\ltnorm{H_{j} - H} \leq 4 \eta_{j} \sqrt{\sparse}$, this implies $\sparse' \leq \bigO{\sparse}$.  This gives us a final bound of
+\begin{equation*}
+    \bigO[\Big]{\qubits^2 \sparse^3 \locality^{6C \locality} \log\frac{1}{\eps}\log\parens[\big]{\frac{\qubits}{\delta}\log\frac{1}{\eps}}}.
+\end{equation*}
+Finally, by \cref{thm:structure}, the sparsity of the output is $\bigO{ne^{7\locality}\sparse}$.
+\end{proof}
+
+We now apply our result to learn Hamiltonians drawn from a particular class.
+
+\subsection{Application to local Hamiltonians on bounded-degree graphs}
+
+We consider the following class of Hamiltonians.
+
+\begin{definition}[Low-intersection Hamiltonian~\cite{hkt24}]
+\label{def:low-insersection-ham}
+    For a $\locality$-local Hamiltonian $H = \sum_{a=1}^\terms \lambda_a E_a$ with $\terms$ terms on a system of $\qubits$ qubits, fix a parameter $\realdeg$.
+    Let the \emph{dual interaction graph} $\graph$ be an undirected graph with vertices labeled by the $a \in [\terms]$ such that $\lambda_a \neq 0$, with an edge between $a, b \in [\terms]$ if and only if
+    \begin{align*}
+        \supp(E_a) \cap \supp(E_b) \neq \varnothing.
+    \end{align*}
+    We say that $H$ is \emph{low-intersection}\footnote{Also called a ``low-interaction''~\cite{htfs23} or ``sparsely interacting''~\cite{gcc24} Hamiltonian.} with respect to parameter $\realdeg$ if every vertex in $\graph$ has degree at most $\realdeg$.
+\end{definition}
+
+
+\begin{corollary}
+    Let $H = \sum_{a=1}^\terms \lambda_a E_a$ be a $\locality$-local low-intersection Hamiltonian, possibly with unknown graph.
+    Suppose we know $\locality$, $\realdeg$ and suppose $\locality = \bigO{1}$.
+    Then we can find some $\hat{\lambda}$ such that $\infnorm{\hat{\lambda} - \lambda} < \eps$ with probability $\geq 1-\delta$ using 
+    \begin{enumerate}[label=\textup{(\alph*)}]
+        \item $\bigO{\frac{\realdeg}{\eps}\log\frac{\qubits}{\delta}}$ total time evolution;
+        \item $\bigOmega{1/\realdeg^{1.5}}$ time resolution;
+        \item $\bigOt{\realdeg^2\terms\log\frac{1}{\eps}\log\frac{\qubits}{\delta}}$ classical runtime if we know the terms $E_a$ in advance, and $\bigOt{\qubits^2 \realdeg^3\log\frac{1}{\eps}\log\frac{\qubits}{\delta}}$ if we don't;
+        \item $\bigOt{\realdeg^2\log\frac{1}{\eps}\log\frac{\qubits}{\delta}}$ many experiments.
+    \end{enumerate}
+\end{corollary}
+\begin{proof}
+A low-intersection Hamiltonian $H$ satisfies $\lonorm{H} \leq \realdeg$.
+Furthermore, there are at most $\realdeg$ non-zero terms supported on any given site $i \in [\qubits]$, so the effective sparsity for any $\eps$ is at most $\sparse_{\eps} \leq \realdeg$.
+The desired statement now follows immediately from \cref{thm:main}.
+\end{proof}
+
+\subsection{Application to Hamiltonians exhibiting power law decay}
+
+We now consider Hamiltonians with long-range interactions.
+In particular, unlike the previous setting, we allow all interactions to have non-zero strength, provided that this strength decays polynomially with the distance of the interaction.
+\begin{definition}[Hamiltonians with power law interactions]
+\label{def:power-law-Ham}
+    Consider a system of $\qubits$ qubits on a $d$-dimensional lattice.
+    For a $\locality$-local Hamiltonian $H = \sum_{a=1}^\terms \lambda_a E_a$ with $\terms$ terms, fix a parameter $\alpha > 0$.
+    We say that $H$ exhibits \emph{$\alpha$-power law decay} if, for every $i, j \in [\qubits]$,
+    \begin{align*}
+        \sum_{\substack{a \in [\terms] \\ \{i,j\} \in \supp(E_a)}} \abs{\lambda_a} \leq \frac{1}{\max(1,\operatorname{dist}(i,j))^\alpha},
+    \end{align*}
+    where $\operatorname{dist}(i,j)$ is the length of the shortest path between $i$ and $j$ on the lattice.
+\end{definition}
+We specialize to lattices here for simplicity, but our results easily extend to the generalization of power law decay to other graphs~\cite{hastings10a,Hastings10}.
+
+\begin{lemma}\label{lem:power-law-sparsity}
+    Let $H$ be a Hamiltonian on a $d$-dimensional lattice with $\alpha$-power law decay for $\alpha > d$.
+    Then its effective sparsity satisfies
+    \begin{align*}
+        \sparse_\eps \leq 2^{d\locality + 1}/(\eps(\alpha - d))^{d\locality/(d\locality+(\alpha-d))} \,.
+    \end{align*}
+\end{lemma}
+\begin{proof}
+For a set $S \subset [\qubits]$, let $\text{diam}(S)$ denote the diameter of $S$ on the lattice graph.
+Fix a qubit $i \in [\qubits]$, and let $R$ be a number that we fix later.
+Consider the set of terms supported on $i$, and partition them into two sets: $\mathcal{A}_i$ denotes the terms $E_a$ such that $i \in \supp(E_a)$ and $\diam(\supp(E_a)) > R$, and $\mathcal{B}_i$ denotes the terms $E_a$ such that $i \in \supp(E_a)$ and $\text{diam}(\supp(E_a)) \leq R$.
+Then
+\begin{align*}
+    \sum_{\substack{a \in [\terms] \\ i \in \supp(E_a)}} \min(1, \abs{\lambda_a}/\eps)
+    &= \sum_{E_a \in \mathcal{A}_i} \min(1, \abs{\lambda_a}/\eps) + \sum_{E_a \in \mathcal{B}_i}  \min(1, \abs{\lambda_a}/\eps) \\
+    &\leq \sum_{E_a \in \mathcal{A}_i} \abs{\lambda_a}/\eps + \abs{\mathcal{B}_i}\,.
+\end{align*}
+We now bound the two parts, using that the number of $j$ such that $\operatorname{dist}(i, j) = \ell$ is at most $2^d \binom{d+\ell-1}{d-1} \leq 2^d\ell^{d-1}$.
+First,
+\[
+    \sum_{E_a \in \mathcal{A}_i} \abs{\lambda_a}
+    \leq \sum_{j : \operatorname{dist}(i,j) > R}\frac{1}{\operatorname{dist}(i,j)^{\alpha}}
+    \leq \sum_{\ell > R}^{\infty} \frac{2^d\ell^{d-1}}{\ell^{\alpha}}
+    \leq 2^d\int_{\floor{R}}^{\infty} x^{d-1-\alpha} \diff x
+    \leq \frac{2^dR^{d-\alpha}}{\alpha - d} \,. 
+\]
+Second,
+\[
+    \abs{\mathcal{B}_i} \leq (2R)^{d \locality} \,.
+\]
+Thus,
+\begin{align*}
+    \sum_{\substack{a \in [\terms] \\ i \in \supp(E_a)}} \min(1, \abs{\lambda_a}/\eps)
+    &\leq \frac{2^dR^{d-\alpha}}{\eps(\alpha - d)} + (2R)^{d \locality}\,.
+\end{align*}
+We choose $R$ to balance these terms.
+\begin{align*}
+    R = \parens[\big]{2^{d(\locality-1)}\eps(\alpha - d)}^{-1/(d(\locality-1)+\alpha)}
+\end{align*}
+This gives a final bound of
+\begin{multline*}
+    \sparse_{\eps}
+    = \max_{i \in [\qubits]} \sum_{\substack{a \in [\terms] \\ i \in \supp(E_a)}} \min(1, \abs{\lambda_a}^2/\eps^2)
+    \leq \max_{i \in [\qubits]} \sum_{\substack{a \in [\terms] \\ i \in \supp(E_a)}} \min(1, \abs{\lambda_a}/\eps) \\
+    \leq 2 \cdot 2^{d\locality} \parens[\big]{2^{d(\locality-1)}\eps(\alpha - d)}^{-d\locality/(d(\locality-1)+\alpha)}
+    \leq 2^{d\locality + 1}/(\eps(\alpha - d))^{-d\locality/(d\locality+(\alpha-d))} \qedhere
+\end{multline*}
+\end{proof}
+
+\begin{corollary} \label{cor:power-law}
+    Let $H = \sum_{a=1}^\terms \lambda_a E_a$ be a $\locality$-local Hamiltonian on a $d$-dimensional lattice with $\alpha$-power law decay.    Suppose we know $d, \locality, \alpha$, and suppose $d,\locality = \bigO{1}$ and $\alpha > d$ with $\alpha - d = \bigOmega{1}$.
+    Let
+    \[
+        \kappa = \frac{d\locality}{d\locality + (\alpha-d)} \,.
+    \]
+    Then we can find some $\hat{\lambda}$ such that $\infnorm{\hat{\lambda} - \lambda} < \eps$ with probability $\geq 1-\delta$ using 
+    \begin{enumerate}[label=\textup{(\alph*)}]
+    \item $\bigO{\frac{1}{\eps^{1 + \kappa}}\log\frac{\qubits}{\delta}}$ total time evolution;
+    \item $\bigOmega{\eps^{\kappa}}$ time resolution;
+    \item $\bigOt{\frac{\qubits^2}{\eps^{3\kappa}}\log\frac{1}{\delta}}$ classical runtime;
+    \item $\bigOt{\frac{1}{\eps^{2\kappa}}\log\frac{\qubits}{\delta}}$ many experiments.
+    \end{enumerate}
+\end{corollary}
+\begin{remark}
+The exponent, $1 + \kappa$ is at most 2 for all choices of $\alpha$.
+As $\alpha$ increases, and the power law decay becomes stronger, $\kappa$ goes to $0$.
+This recovers Heisenberg scaling in the limit.
+\end{remark}
+\begin{proof}
+By assumption, we have $\lonorm{H} \leq 1$ and \cref{lem:power-law-sparsity} tells us that $\sparse_{\eps} \lesssim 1/\eps^{\kappa}$.  Now we can apply \cref{thm:main} and immediately get the desired bounds.
+\end{proof}

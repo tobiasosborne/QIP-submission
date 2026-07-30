@@ -1,0 +1,135 @@
+In this section, we formally prove~\Cref{thm:trace-dist-tomography-intro}, that our debiased Keyl's estimator can learn a rank-$r$ quantum state to trace distance $\epsilon$, using $O(rd/\epsilon^2)$ copies of $\rho$. Our bound matches the upper bound from Corollary~1.4 of~\cite{OW16}, and the lower bound from Theorem 1.1 of \cite{SSW25}. 
+
+\begin{theorem}[\Cref{thm:trace-dist-tomography-intro} restated]
+    \label{thm:trace-dist-tomography-main}
+    Let $\rho$ be a rank-$r$ quantum state, and $\widehat{\brho}$ be the output of the debiased Keyl's algorithm when run on $\rho^{\otimes n}$. Then $\dtr(\rho, \widehat{\brho}) \leq \epsilon$ with high probability when $n = O(rd/\epsilon^2)$.
+\end{theorem}
+
+Before we prove the main theorem of this section, we prove a bound on the variance of our estimator $\widehat{\brho}$.
+\begin{lemma}[Variance of $\widehat{\brho}$]
+    \label{lem:var-brho}
+    Let $\rho$ be a quantum state, and $\widehat{\brho}$ be the output of the debiased Keyl's algorithm when run on $\rho^{\otimes n}$. Then
+    \begin{equation*}
+        \Var[\widehat{\brho}] = \E \norm{ \widehat{\brho}-\rho}_2^2 \leq \frac{2d}{n} + \frac{d^2 \cdot \E \ell(\blambda)}{n^2}.
+    \end{equation*}
+\end{lemma}
+
+\begin{proof}
+    Since $\widehat{\brho}$ is unbiased, we have
+    \begin{equation}
+        \label{eq:variance-unbiased}
+        \E \norm{ \widehat{\brho}-\rho}_2^2 = \E \tr\big( ( \widehat{\brho}-\rho)^2 \big) = \E \mathrm{tr}\big(\widehat{\brho}^2\big) - \E \tr(\rho^2) = \E \mathrm{tr} \big(\widehat{\brho}^2\big) - \tr(\rho^2).
+    \end{equation}
+    We use our expression for the second moment from~\Cref{thm:var} to write
+    \begin{align*}
+        \E \mathrm{tr}\big(\widehat{\brho}^2\big)
+        &= \E \tr\left(\widehat{\brho} \otimes \widehat{\brho} \cdot \swap\right) \\
+        &= \tr\left(\E [\widehat{\brho} \otimes \widehat{\brho}] \cdot \swap\right) \\
+        &= \frac{n-1}{n}\tr\left(\rho\otimes \rho \cdot \swap\right) + \frac{1}{n} \tr\left(\rho \otimes I + I \otimes \rho\right) + \frac{\E \ell(\blambda)}{n^2} \cdot \tr(I\otimes I) - \tr(\mathrm{Lower}_{\rho} \cdot \swap) \\
+        &\leq \tr(\rho^2) + \frac{2d}{n} + \frac{d^2 \cdot \E \ell(\blambda)}{n^2}.
+    \end{align*}
+    In the last step, we are able to drop $\tr(\mathrm{Lower}_{\rho} \cdot \swap)$, since $\mathrm{Lower}_\rho$ is a positive linear combination of terms of the form $(P \otimes P)\cdot \swap$, and since $\tr( (P \otimes P) \cdot \swap \cdot \swap) = \tr( P \otimes P) = \tr(P)^2$. 
+    Plugging this back into \Cref{eq:variance-unbiased} completes the proof.
+\end{proof}
+We are now ready to prove the main result of this section.
+\begin{proof}[Proof of~\Cref{thm:trace-dist-tomography-main}]
+    Since $\rho$ has rank $r$, the Young tableau $\blambda$ that we obtain from weak Schur sampling will have at most $r$ nonempty rows (see \Cref{WSS_rank_r_comment}). Let us decompose $\widehat{\brho}$ as
+    \begin{equation*}
+        \widehat{\brho}
+        = \bU \cdot \widehat{\balpha}_{>0} \cdot \bU^{\dagger}
+        + \bU \cdot \widehat{\balpha}_{=0} \cdot \bU^{\dagger} = \widehat{\brho}_{>0} + \widehat{\brho}_{=0},
+    \end{equation*}
+    where
+    \begin{equation*}
+        \widehat{\balpha}_{>0} \coloneq \sum_{i=1}^{\ell(\blambda)} \widehat{\balpha}_i \ketbra{i} = \sum_{i, \blambda_i > 0} \widehat{\balpha}_i \ketbra{i}, \quad
+        \widehat{\balpha}_{=0} \coloneq \sum_{i=\ell(\blambda)+1}^{d} \widehat{\balpha}_i \ketbra{i} = \sum_{i, \blambda_i = 0} \widehat{\balpha}_i \ketbra{i}.
+    \end{equation*}
+    In words, we split $\widehat{\brho}$ into the state we obtain from the top $\ell(\blambda)$ eigenvalues (that correspond to nonempty rows of the Young diagram $\blambda$), plus the state from the bottom $d - \ell(\blambda)$ eigenvalues (that correspond to the empty rows of $\blambda$). Observe that $\widehat{\balpha}_i = -\frac{\ell(\blambda)}{n}$ for all $i > \ell(\blambda)$, and thus
+    \begin{equation*}
+        \widehat{\brho}_{=0} = \bU \cdot \Big(-\frac{\ell(\blambda)}{n}\sum_{i=\ell(\blambda)+1}^d \ketbra{i}\Big)\cdot \bU^{\dagger}
+        = -\frac{\ell(\blambda)}{n} \cdot \bPi_{=0},
+    \end{equation*}
+    where $\bPi_{=0}$ is some projector of rank $d-\ell(\blambda)$.  By the triangle inequality, 
+    \begin{equation}\label{td_triangle_ineq}
+        \E \norm{ \widehat{\brho} - \rho}_1 \leq \E \norm{\widehat{\brho}_{>0} - \rho}_1 + \E \norm{\widehat{\brho}_{=0}}_1.
+    \end{equation}
+    First, since $\widehat{\brho}_{=0} = -\frac{\ell(\blambda)}{n} \cdot \bPi_{=0}$ and $\ell(\blambda) \leq r$:
+    \begin{equation}\label{td_rho_>r}
+        \norm{ \widehat{\brho}_{=0}}_1 = \frac{\ell(\blambda)}{n} \cdot (d-\ell(\blambda)) \leq \frac{rd}{n}. 
+    \end{equation}
+    Next, by Cauchy-Schwarz and Jensen's inequality:
+    \begin{equation*}
+        \norm{\widehat{\brho}_{>0} - \rho}_1 \leq \sqrt{2r} \cdot  \E \norm{\widehat{\brho}_{>0} - \rho}_2  \leq \sqrt{2r} \cdot \sqrt{ \E \norm{\widehat{\brho}_{>0} - \rho}_2^2}.
+    \end{equation*}
+    Then, we have
+    \begin{equation*}
+        \E \norm{\widehat{\brho}_{>0} - \rho}_2^2
+        = \E \norm{ (\widehat{\brho}-\rho) - \widehat{\brho}_{=0}}_2^2 
+        = \E \norm{ \widehat{\brho}-\rho}_2^2 - 2\E \tr ((\widehat{\brho}-\rho) \widehat{\brho}_{=0}) + \E \norm{ \widehat{\brho}_{=0}}_2^2.
+    \end{equation*}
+    We expand the second term as follows
+    \begin{align*}
+        2\E \tr ((\widehat{\brho}-\rho) \widehat{\brho}_{=0})
+        &= 2\E \tr (\widehat{\brho}_{>0} + \widehat{\brho}_{=0} -\rho) \widehat{\brho}_{=0}) \\
+        &=2 \E \tr (\widehat{\brho}_{>0} \cdot \widehat{\brho}_{=0}) + 2\E \norm{\widehat{\brho}_{=0}}_2^2 -  2\E \tr ( \rho \cdot \widehat{\brho}_{=0}) \\
+        &=2 \E \norm{\widehat{\brho}_{=0}}_2^2 - 2 \E \tr ( \rho \cdot \widehat{\brho}_{=0}),
+    \end{align*}
+    where we have used the fact that $\tr( \widehat{\brho}_{>0} \cdot \widehat{\brho}_{=0}) = \tr( \widehat{\balpha}_{>0} \cdot \widehat{\balpha}_{=0}) = 0$, as $\widehat{\balpha}_{>0}$ and $\widehat{\balpha}_{=0}$ are supported on complementary subsets of computational basis vectors. Thus $\E \norm{\widehat{\brho}_{>0} - \rho}_2^2$ becomes
+    \begin{equation*}
+        \E \norm{\widehat{\brho}_{>0} - \rho}_2^2
+        = \E \norm{ \widehat{\brho}-\rho}_2^2 + 2\E \tr ( \rho \cdot \widehat{\brho}_{=0}) - \E \norm{ \widehat{\brho}_{=0}}_2^2
+        \leq \E \norm{ \widehat{\brho}-\rho}_2^2 + 2\E \tr ( \rho \cdot \widehat{\brho}_{=0}).
+    \end{equation*}
+    Then, since $\ell(\blambda)$ is always at most $r$,~\Cref{lem:var-brho} implies that
+    \begin{equation*}
+        \E \norm{ \widehat{\brho}-\rho}_2^2  \leq \frac{2d}{n} + \frac{rd^2}{n^2}.
+    \end{equation*}
+    Moreover, 
+    \begin{equation*}
+        \tr ( \rho \cdot \widehat{\brho}_{=0}) = -\frac{\ell(\blambda)}{n} \cdot \tr ( \rho \cdot \bPi_{=0}) \leq 0.
+    \end{equation*}
+    Thus,
+    \begin{equation}\label{td_rho_<=r}
+    \E \norm{\widehat{\brho}_{>0} - \rho}_2^2 \leq \frac{2d}{n} + \frac{rd^2}{n^2}.
+    \end{equation}
+    Plugging~\Cref{td_rho_>r,td_rho_<=r} into~\Cref{td_triangle_ineq}, we get
+    \begin{equation*}
+        \E \norm{\widehat{\brho} - \rho}_1 \leq \sqrt{ \frac{4rd}{n} + \frac{2r^2d^2}{n^2} } + \frac{rd}{n},
+    \end{equation*}
+    which is $O(\epsilon)$ when $n = O(rd/\epsilon^2)$.\qedhere
+    
+\end{proof}
+
+\paragraph{Alternative proof using Young diagram statistics.} There is another way of proving~\Cref{thm:trace-dist-tomography-main} without relying on our second moment calculation. Let $\widehat{\brho}' = \bU \cdot \widehat{\balpha}' \cdot \bU^{\dagger}$ be the member of the family of unbiased estimators that uses the rank-$r$ box donation transformation from~\Cref{def:rank-k-box-donation}. The spectrum of $\widehat{\brho}'$ satisfies
+\begin{equation*}
+    \widehat{\balpha}'_i = \begin{cases}
+        \frac{\blambda_i + d - 2i + 1}{n} & i \leq r \\
+        -\frac{r}{n} & i \in \{r+1, \dots, d\}.
+    \end{cases}
+\end{equation*}
+We will obtain a slightly weaker bound for the variance of $\widehat{\brho}$ as follows: $\Var[\widehat{\brho}] \leq \Var[\widehat{\brho}']\leq \frac{2d}{n} + \frac{rd^2}{n^2}$. We proved the first inequality in~\Cref{lem:og-estimator-has-min-variance}, and for the second inequality, we write
+\begin{align}
+    \Var[\widehat{\brho}']
+    &= \E\mathrm{tr}(\widehat{\brho}'^2) - p_2(\alpha) \tag{\Cref{eq:variance-unbiased}} \\
+    &= \E\left[\sum_{i=1}^{d} \widehat{\balpha}'^2_i\right] - p_2(\alpha) \nonumber \\
+    &= \E\left[\sum_{i=1}^r \frac{(\blambda_i + (d-2i+1))^2}{n^2}\right] + \sum_{i=r+1}^d \frac{(-r)^2}{n^2} - p_2(\alpha) \label{eq:var-using-p2}
+\end{align}
+The first term is related to the second moment of the row lengths of the Young diagram random variable $\blambda$. Fortunately, these moments can be computed using \emph{Kerov's algebra of observables of diagrams}~\cite{Wri16}. In particular, the following member of this algebra captures the second moment of a Young diagram $\lambda$:
+\begin{equation*}
+    p_2^*(\lambda)
+    = \sum_{i=1}^{d} \left(\left(\lambda_i - i + \frac{1}{2}\right)^2 - \left(-i + \frac{1}{2}\right)^2\right)
+    = \sum_{i=1}^{d} \left(\lambda_i^2 - \lambda_i(2i - 1)\right).
+\end{equation*}
+Proposition 2.34 of~\cite{OW15} computes the expectation of this polynomial to be
+\begin{equation}
+    \label{eq:p2-star}
+    \E[p_2^*(\blambda)] = n(n-1)p_2(\alpha).
+\end{equation}
+We conclude that
+\begin{align*}
+    (\ref{eq:var-using-p2}) \leq{}&\frac{1}{n^2} \E\left[\sum_{i=1}^d\left(\blambda_i^2 - \blambda_i(2i - 1)\right)\right] + \frac{1}{n^2} \E\left[\sum_{i=1}^r \blambda_i(2d - 2i + 1)\right] + \frac{1}{n^2}\sum_{i=1}^r (d - 2i + 1)^2 + \frac{r^2d}{n^2} - p_2(\alpha) \\
+    \leq{}& \frac{1}{n^2} \cdot \E[p_2^*(\blambda)] + \frac{2d}{n^2}\E\left[\sum_{i=1}^r \blambda_i\right] + \frac{rd^2}{n^2} + \frac{r^2d}{n^2} - p_2(\alpha) \\
+    \leq{}& \frac{2d}{n} + \frac{rd^2}{n^2} \tag{\Cref{eq:p2-star}, $\sum_{i=1}^r \blambda_i = n$}.
+\end{align*}
+Given the variance bound, we can prove the statement of~\Cref{thm:trace-dist-tomography-main} using the same proof.
+

@@ -1,0 +1,91 @@
+\section{Lower Bounds}\label{sec:lower-bounds}
+In this section, we prove query lower bounds for various unitary learning tasks.
+In \cref{subsec:lower-bounds-dimenstionality-etc}, we prove lower bounds for learning low-Pauli-dimensional and Pauli-sparse unitaries, as well as quantum juntas.  
+In \cref{subsec:lower-bounds-composition}, we discuss lower bounds for learning unitaries that can be expressed as the composition of near-Clifford unitaries and shallow circuits.
+
+\subsection{Lower Bounds for Pauli Dimensionality, Sparsity, and Quantum Juntas}
+\label{subsec:lower-bounds-dimenstionality-etc}
+We prove lower bounds for learning quantum $k$-juntas, $s$-Pauli-sparse, and $k$-Pauli dimensional unitary channels. 
+Our lower bounds leverage \cite[Theorem 1.2]{haah2023query}, which showed that $\Omega(d^2/\eps)$ queries are necessary to learn $d \times d$ unitary matrices, along with padding arguments.
+These lower bounds establish the query optimality of our \cref{cor:pauli-dimension-bootstrap} and \cref{cor:optimal-junta}. For sparsity, we prove an $\Omega(s/\eps)$ lower bound, so a gap remains between that and our $O(s^2/\eps^2)$ upper bound in \cref{thm:learning-sparsity}.
+
+\begin{lemma}[{\cite[Theorem 1.2]{haah2023query}}]\label{lem:unitary-lowerbound}
+Let $\calA$ be an algorithm that, for an unknown unitary
+$U \in \C^{d \times d}$ accessible through black box oracles that implement $U$, $U^\dagger$, $cU = \ketbra{0}{0} \otimes I_d + \ketbra{1}{1} \otimes U$,
+and $cU^\dagger = \ketbra{0}{0} \otimes I_d + \ketbra{1}{1} \otimes U^\dagger$, can output a classical description of a unitary $V$
+such that $\distdiamond(U, V) < \eps < \frac{1}{8}$ with probability $\geq \frac{2}{3}$.
+Then $\calA$ must use $\Omega(d^2/\eps)$ oracle queries.
+\end{lemma}
+
+\begin{theorem}\label{thm:junta-lowerbound}
+    Let $\calA$ be an algorithm that, for an unknown $k$-junta
+    $U \in \C^{2^n \times 2^n}$ accessible through black box oracles that implement $U$, $U^\dagger$, $cU = \ketbra{0}{0} \otimes I_d + \ketbra{1}{1} \otimes U$,
+    and $cU^\dagger = \ketbra{0}{0} \otimes I_d + \ketbra{1}{1} \otimes U^\dagger$, can output a classical description of a unitary $V$
+    such that $\distdiamond(U, V) < \eps < \frac{1}{8}$ with probability $\geq \frac{2}{3}$.
+    Then $\calA$ must use $\Omega(4^k/\eps)$ oracle queries.
+\end{theorem}
+\begin{proof}
+    It's clear from \cref{lem:unitary-lowerbound} that the set of unitaries on $k$-qubits requires $\Omega(4^k/\eps)$ queries.
+    If we take those unitaries and create a set of $n$-qubit unitaries by padding $I^{\otimes n-k}$ to the first (or last) register, then we get a set of $k$-junta.
+    Learning this set of $k$-junta using $o(4^k/\eps)$ queries would contradict \cref{lem:unitary-lowerbound}, as querying $I^{\otimes n-k} \otimes U$ is just as easy as querying $U$ (modulo the $n-k$ extra ancilla qubits).
+\end{proof}
+
+\begin{corollary}\label{cor:dimension-lowerbound}
+    Let $\calA$ be an algorithm that, for an unknown $k$-Pauli dimensional unitary
+    $U \in \C^{2^n \times 2^n}$ accessible through black box oracles that implement $U$, $U^\dagger$, $cU = \ketbra{0}{0} \otimes I_d + \ketbra{1}{1} \otimes U$,
+    and $cU^\dagger = \ketbra{0}{0} \otimes I_d + \ketbra{1}{1} \otimes U^\dagger$, can output a classical description of a unitary $V$
+    such that $\distdiamond(U, V) < \eps < \frac{1}{8}$ with probability $\geq \frac{2}{3}$.
+    Then $\calA$ must use $\Omega(2^k/\eps)$ oracle queries.
+\end{corollary}
+\begin{proof}
+    Every $k$-junta is $2k$-Pauli dimensional, so an algorithm for $2k$-Pauli dimensional unitaries that runs in time $o(2^{(2k)}/\eps) = o(4^k/\eps)$ would violate \cref{thm:junta-lowerbound}.
+\end{proof}
+
+We can also show an $\Omega(s/\eps)$ lower bound for Pauli sparsity.
+
+\begin{corollary}
+\label{cor:pauli-sparsity-LB}
+    Let $\calA$ be an algorithm that, for an unknown $s$-Pauli sparse unitary
+    $U \in \C^{2^n \times 2^n}$ accessible through black box oracles that implement $U$, $U^\dagger$, $cU = \ketbra{0}{0} \otimes I_d + \ketbra{1}{1} \otimes U$,
+    and $cU^\dagger = \ketbra{0}{0} \otimes I_d + \ketbra{1}{1} \otimes U^\dagger$, can output a classical description of a unitary $V$
+    such that $\distdiamond(U, V) < \eps < \frac{1}{8}$ with probability $\geq \frac{2}{3}$.
+    Then $\calA$ must use $\Omega(s/\eps)$ oracle queries.
+\end{corollary}
+\begin{proof}
+    For $s = 2^k$ for some integer $k$, we can see that the set of $k$-Pauli dimensional unitary channels requires $\Omega(2^k/\eps) = \Omega(s/\eps)$ queries.
+    As a $k$-Pauli dimensional unitary channel is also $2^k$-Pauli sparse, the lower bound follows.
+\end{proof}
+
+
+
+\subsection{Lower Bounds for the Composition of Shallow and Near-Clifford Circuits}
+\label{subsec:lower-bounds-composition}
+
+We now prove lower bounds for learning compositions of near-Clifford circuits with shallow circuits. 
+An $\Omega(2^t)$ dependence in the query complexity of \cref{thm:learn-magic-heirarchy} is unavoidable in general, since unitary channels with Clifford nullity $2t$ form a strict superset of quantum $t$-juntas, and thus the lower bound of \cref{thm:junta-lowerbound} applies. 
+However, it remains open whether the same lower bound holds in the more restricted setting of Clifford circuits augmented with $t$ single-qubit non-Clifford gates. 
+This situation is analogous to the state-learning lower bounds discussed in \cite{grewal2023efficient}.
+
+We also give a short proof that $\exp(\exp(\Omega(d)))$ query complexity is necessary even when inverse queries are allowed. 
+This follows from the lower bound of \cite{bennet1997strengths} for Grover search via a padding argument. 
+The corresponding non-padded argument appears in \cite[Proposition 3]{huang2024shallow}, which shows a weaker $\Omega(\exp(n))$ lower bound for $d = O(\log n)$.
+
+\begin{lemma}
+    Circuits of depth $d$ require $\exp(\exp(\Omega(d)))$ queries to learn to diamond distance $\eps < 1$ with constant success probability.
+\end{lemma}
+\begin{proof}
+    The multi-controlled Toffoli gate with $k$ control qubits has been shown to be implemented by circuits using depth $d = O(\log k)$.\footnote{This is equivalent to the statement that $\mathsf{QAC^0} \subset \mathsf{QNC}^1$.}
+    This multi-controlled Toffoli can be used to build the following family of unitary channels $\{U_y\}_{y \in \{0, 1\}^k}$ on $k$-qubits using two extra layers of Pauli $X$ gates:
+    \[ U_y\ket{x} = \begin{cases}
+        (-1)\ket{x} & x=y\\
+        \ket{x} & x\neq y
+    \end{cases}\]
+    meaning that this gate can also be implemented in depth $d = O(\log k)$.
+    Deciding if an unknown $k$-qubit unitary channel is the $k$-qubit identity matrix or one of $U_y$ (for all $y \in \{0, 1\}^k$) is equivalent to computing the AND function on $2^k$ bits.
+    This provably requires $\Omega(2^{k/2}) = 2^{\exp(\Omega(d))}$ queries to achieve constant success probability \cite{bennet1997strengths}.
+    
+    Each $U_y$ is maximally far from identity in diamond distance (i.e., $\distdiamond(I^{\otimes k}, U_y) = 2$) by reducing to distinguishing the $k+1$-qubit state $\ket{\psi_y} \coloneqq \frac{\ket{y} + \ket{y \oplus 0\dots0 1}}{\sqrt{2}} = I^{\otimes k} \ket{\psi_y}$ from the orthogonal state $\frac{-\ket{y} + \ket{y \oplus 0\dots0 1}}{\sqrt{2}} = U_y \ket{\psi_y}$.
+    Therefore, learning to diamond distance strictly less than $1$ allows one to distinguish the identity channel from the $U_y$.
+    It follows that such an algorithm must use $\exp(\exp(\Omega(d)))$ queries even with inverse-access, as $U_y = U_y^\dagger$ and $I = I^\dagger$.
+\end{proof}
+

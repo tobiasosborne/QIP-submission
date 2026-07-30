@@ -1,0 +1,162 @@
+\section{Background}
+
+\subsection{Notation}
+
+The set of integers $\{1, \ldots, n\}$ is denoted by $[n]$. For a matrix $M$, $\|M\|$ is its operator (spectral) norm, $\|M\|_F$ its Frobenius norm, and $\|M\|_1$ its trace norm. Identity matrices are denoted by $\I$, whose dimension will be evident from context. For a vector $v \in \C^d$, $\|v\|$ is its usual $2$-norm and $\diag(v) \in \C^{d \times d}$ is the matrix with $v$ on the diagonal. Random variables are denoted by boldface symbols. Unless the base is specified, $\log(x)$ denotes the natural logarithm of $x > 0$.
+
+\subsection{Linear algebra}
+
+We regularly employ standard matrix factorizations such as the eigendecomposition, singular value decomposition (SVD), etc. One particularly important decomposition for Majorana covariance matrices is the normal form of a skew-symmetric matrix.
+
+\begin{claim}[Normal form for skew-symmetric matrices]\label{claim:normal_form}
+    Let $A \in \R^{2n \times 2n}$ be skew-symmetric, i.e., $A = -A^\T$. There exists an orthogonal matrix $W \in \Orth(2n)$ and nonnegative vector $\lambda \in \R^{n}_{\geq 0}$ such that
+    \begin{equation}
+        A = W \begin{pmatrix}
+            0 & \diag(\lambda)\\
+            -\diag(\lambda) & 0
+        \end{pmatrix} W^\T.
+    \end{equation}
+    This decomposition can be computed in $\O(n^3)$ time.
+\end{claim}
+
+\begin{proof}
+    The existence of this form is standard up to permutations, e.g., see \cite{horn2012matrix}. Specialized algorithms exist to compute it~\cite{bunch1982note}, although it suffices to recognize that for real skew-symmetric matrices, the real Schur decomposition coincides with this normal form (up to a permutation). 
+\end{proof}
+
+We also frequently round our estimated matrices to nearby ones with the appropriate structure (projector, unitary, etc). In operator norm, this incurs only a constant-factor amplification of the error.
+
+\begin{claim}[Rounded matrix error]\label{claim:matrix_rounding_lemma}
+    Let $A, B$ be two matrices of the conformable dimensions. Let $A = X \Sigma(A) Y^\dagger$ be the SVD of $A$ and $\Sigma(B)$ the matrix of singular values of $B$. Define $A^\star \coloneqq X \Sigma(B) Y^\dagger$. Then
+    \begin{equation}
+        \|A^\star - B\| \leq 2\|A - B\|.
+    \end{equation}
+\end{claim}
+
+\begin{proof}
+    By triangle inequality,
+    \begin{equation}
+        \|A^\star - B\| \leq \|A^\star - A\| + \|A - B\| = \|\Sigma(B) - \Sigma(A)\| + \|A - B\|
+    \end{equation}
+    where $\|\Sigma(B) - \Sigma(A)\| = \max_j |\sigma_j(A) - \sigma_j(B)|$. The claim follows from Weyl's inequality~\cite{horn2012matrix}:
+    \begin{equation*}
+        |\sigma_j(A) - \sigma_j(B)| \leq \|A - B\| \quad \forall j. \qedhere
+    \end{equation*}
+\end{proof}
+
+\subsection{Concentration inequalities}
+
+Concentration inequalities are invaluable tools for bounding sample complexities. We will only require two standard results.
+
+\begin{proposition}[{Hoeffding~\cite[Theorem 2]{hoeffding1963probability}}]\label{prop:hoeffding}
+    Let $\bm{x}_1, \ldots, \bm{x}_N$ be a sequence of independent, real random variables such that $|\bm{x}_\ell| \leq b$ almost surely for some fixed $b \geq 0$. Then for all $t \geq 0$,
+    \begin{equation}
+        \Pr\l( \l| \sum_{\ell=1}^N (\bm{x}_\ell - \E[\bm{x}_\ell]) \r| \geq t \r) \leq 2 \exp\l( \frac{-t^2/2}{Nb^2} \r).
+    \end{equation}
+\end{proposition}
+
+\begin{proposition}[{Matrix Bernstein~\cite[Theorem 1.4]{tropp2012user}}]\label{prop:matrix_bernstein}
+    Let $\bm{X}_1, \ldots, \bm{X}_N$ be a sequence of independent, random $n \times n$ Hermitian matrices. Suppose that each random matrix obeys
+    \begin{equation}
+        \E[\bm{X}_\ell] = 0 \text{ and } \|\bm{X}_\ell\| \leq B \text{ almost surely}
+    \end{equation}
+    for some fixed $B \geq 0$. Then for all $t \geq 0$,
+    \begin{equation}\label{eq:bernstein}
+        \Pr\l( \l\| \sum_{\ell=1}^N \bm{X}_\ell \r\| \geq t \r) \leq 2n \exp\l( \frac{-t^2/2}{\sigma^2 + Bt/3} \r), \text{ where } \sigma^2 \coloneqq \l\| \sum_{\ell=1}^N \E[\bm{X}_\ell^2] \r\|.
+    \end{equation}
+\end{proposition}
+
+\subsection{Fermions}
+
+A basic primer on fermions was provided in \cref{para:fermion_primer}. Here we record some more technical facts.
+
+\begin{claim}[One-body transformations]
+    For any state $\ket{\psi}$ with $1$-RDM $\rdm$ and covariance matrix $\covmat$, it holds that:
+    \begin{enumerate}
+        \item $U \rdm U^\dagger$ is the $1$-RDM of $\pas(U) \ket{\psi}$;
+    
+        \item $Q \covmat Q^\T$ is the covariance matrix of $\act(Q) \ket{\psi}$.
+    \end{enumerate}
+    In particular, $\diag(1^\eta \, 0^{n-\eta})$ is the $1$-RDM of $\ket{1^\eta \, 0^{n-\eta}}$ and
+    \begin{equation}
+        J \coloneqq \begin{pmatrix}
+            0 & \I\\
+            -\I & 0
+        \end{pmatrix} \in \R^{2n \times 2n}
+    \end{equation}
+    is the covariance matrix of $\ket{\vac{n}}$.
+\end{claim}
+
+This naturally applies to any mixed state as well. Note that $J$ is the canonical symplectic form, i.e., $\Sp(2n, \R) \coloneqq \{S \in \R^{2n \times 2n} : S J S^\T = J\}$, agreeing with the fact that passive FLOs leave the vacuum invariant.
+
+\begin{proposition}[{FLO stability bound~\cite[Lemma 6]{oszmaniec2022fermion}}]\label{prop:FLO_stability}
+    Let $Q, R \in \Orth(2n)$. It holds that
+    \begin{equation}\label{eq:FLO_stability}
+        \diamdist(\act(Q), \act(R)) \leq n \|Q - R\|.
+    \end{equation}
+\end{proposition}
+
+Note that the original statement from \cite{oszmaniec2022fermion} refers to $\SO(2n)$, but the claim is true over all of $\Orth(2n)$ as well. To see this, recall the coset $\Orth^{-}(2n) = \{R \in \Orth(2n) : \det(R) = -1\}$. First suppose $Q, R \in \Orth^{-}(2n)$. It is a standard fact that $\Orth^{-}(2n) = X \cdot \SO(2n)$ for any $X \in \Orth^{-}(2n)$. This implies that there exist $Q', R' \in \SO(2n)$ such that $Q = XQ'$, $R = XR'$. Take $X = \diag(1, -1, \ldots, -1)$ which represents the FLO $\act(X) = \gamma_1$. If \cref{eq:FLO_stability} holds for $Q', R' \in \SO(2n)$, then by unitary invariance of both the diamond and operator norms, it also holds for $Q, R \in \Orth^{-}(2n)$. Second, if instead $Q \in \SO(2n)$ and $R \in \Orth^{-}(2n)$, then the inequality holds trivially. Indeed, $\det(Q^\T R) = -1$ implies that $n\|Q - R\| = n\|\I - Q^\T R\| = 2n$. But the diamond distance is always at most $1$.
+
+Note that for passive FLOs $\pas(U), \pas(V)$, the bound can be expressed as $n\|U - V\|$ because of the unitary similarity
+\begin{equation}
+    \begin{pmatrix}
+        \Re A & -\Im A\\
+        \Im A & \Re A
+    \end{pmatrix} = \Omega^\T \begin{pmatrix}
+        A^* & 0\\
+        0 & A
+    \end{pmatrix} \Omega^*, \quad \text{where } \Omega = \frac{1}{\sqrt{2}} \begin{pmatrix}
+            \I & i\I\\
+            \I & -i\I
+        \end{pmatrix},
+\end{equation}
+for any $A \in \C^{n \times n}$. The factor of $n$ can be sharpened when we restrict to a fixed number sector, analogous to the bosonic case~\cite{arkhipov2015bosonsampling}.
+
+\begin{claim}[Passive FLO stability bound]\label{claim:passive_FLO_stability}
+    Let $U, V \in \U(n)$. It holds that
+    \begin{equation}
+        \max_{\ket{\psi} \in \wedge^\eta \C^n} \trdist(\pas(U) \ket{\psi}, \pas(V) \ket{\psi}) \leq \eta \phdist(U, V).
+    \end{equation}
+\end{claim}
+
+\begin{proof}
+    Because $\ket{\psi} \in \wedge^\eta \C^n$ is already antisymmetrized, we can write $\pas(U) \ket{\psi} = U^{\otimes \eta} \ket{\psi}$. Hence
+    \begin{equation}
+        \trdist(\pas(U) \ket{\psi}, \pas(V) \ket{\psi}) = \sqrt{1 - |\ev{(U^\dagger V)^{\otimes \eta}}{\psi}|^2} \leq \min_{\theta \in \R} \| (U^{\otimes \eta} - e^{i\theta} V^{\otimes \eta}) \ket{\psi} \|.
+    \end{equation}
+    By the max--min inequality and telescoping through tensor products,
+    \begin{align}
+        \max_{\ket{\psi} \in \wedge^\eta \C^n} \trdist(\pas(U) \ket{\psi}, \pas(V) \ket{\psi}) &\leq \min_{\theta \in \R} \max_{\ket{\psi} \in \wedge^\eta \C^n} \| (U^{\otimes \eta} - e^{i\theta} V^{\otimes \eta}) \ket{\psi} \| \notag\\
+        &\leq \min_{\theta \in \R} \|U^{\otimes \eta} - e^{i\theta} V^{\otimes \eta}\|\\
+        &\leq \min_{\theta \in \R} \eta \|U - e^{i\theta/\eta} V\| = \eta \phdist(U, V). \qedhere
+    \end{align}
+\end{proof}
+
+\begin{claim}[FLO gate complexity]\label{claim:FLO_gate_complexity}
+    Any FLO on $n$ modes can be decomposed into at most $\O(n^2)$ elementary two-mode gates, plus at most $1$ ``reflection gate'' $\gamma_1$. The algorithm that computes this decomposition runs in time $\O(n^3)$.
+\end{claim}
+
+\begin{proof}
+    Constructive algorithms were first given by \cite{kivlichan2018quantum,jiang2018quantum}, although the fundamental idea dates back to conventional optics~\cite{reck1994experimental}. For completeness, we provide a sketch of the proof. Consider the active case, where without loss of generality we can assume $W \in \SO(2n)$ (because any $W' \in \Ominus(2n)$ can be written as $W' = XW$ with $\act(X) = \gamma_1$). We take the QR factorization of $W = QR$, where $Q$ is orthogonal and $R$ is triangular. This can be computed systematically by Givens rotation eliminations in $\O(n^3)$ time~\cite{horn2012matrix};~that is, we determine $Q = G_L \cdots G_2 G_1$ where $G_\ell$ are Givens rotations between two adjacent rows and $L \leq \binom{2n}{2}$. Additionally, since $W$ is orthogonal, so too must $R$;~this forces $R$ to be diagonal.
+
+    Suppose the Givens rotation $G$ rotates rows $q, q+1$ by angle $\theta$. The desired transformation
+    \begin{equation}
+        \act(G)^\dagger \gamma_p \act(G) =
+        \begin{cases}
+            \cos(\theta) \gamma_q - \sin(\theta) \gamma_{q+1} & \text{if } p = q,\\
+            \sin(\theta) \gamma_q + \cos(\theta) \gamma_{q+1} & \text{if } p = q + 1,\\
+            \gamma_p & \text{else}.
+        \end{cases}
+    \end{equation}
+    can be achieved with $\act(G) = e^{-\frac{\theta}{2} \gamma_p \gamma_{p+1}}$. Meanwhile since $R$ is diagonal and orthogonal, its diagonal entries can only be $\pm 1$ so $\act(R)^\dagger \gamma_p \act(R) = \pm \gamma_p$. These signs can be implemented by gates of the form $\gamma_p \gamma_q = i e^{-\frac{\pi}{2} \gamma_p \gamma_q}$, of which there are at most $n$ (see \cite[Supplementary Note 4]{zhao2024group}). Use the homomorphism $\act(W) = \act(G_L) \cdots \act(G_2) \act(G_1) \act(R)$ to conclude the gate complexity.
+    
+    For passive FLOs we can restrict to passive elementary gates because the transformation
+    \begin{equation}
+        \pas(G)^\dagger a_p \pas(G) = \begin{cases}
+            \cos(\theta) a_q - \sin(\theta) a_{q+1} & \text{if } p = q,\\
+            \sin(\theta) a_q + \cos(\theta) a_{q+1} & \text{if } p = q + 1,\\
+            a_p & \text{else}.
+        \end{cases}
+    \end{equation}
+    can be achieved with $\pas(G) = e^{-\theta (a_q^\dagger a_{q+1} - a_{q+1}^\dagger a_q)}$. Also note that in this $\U(n)$-representation, the diagonal transformation $R = \diag(e^{i\alpha_1}, e^{i\alpha_2}, \ldots, e^{i\alpha_n})$ is easily implemented via $e^{-i \alpha_q a_q^\dagger a_q} a_p e^{i \alpha_q a_q^\dagger a_q} = e^{i\alpha_q \delta_{pq}} a_p$.
+\end{proof}

@@ -1,0 +1,814 @@
+\section{Active FLO algorithm}\label{sec:active_alg}
+
+Now we turn to active FLOs. Most of the discussion is devoted to the base tomography algorithm;~bootstrapping to Heisenberg scaling will be relatively straightforward, given the previous discussion.
+
+\subsection{Learning from the vacuum}
+
+Let $\act(Q)$ be the unknown FLO and $\covmat$ the covariance matrix of $\act(Q) \ket{\vac{n}}$. In \cref{sec:gaussian_state_tomo}, we show that there is an algorithm $\gausstomo$ that can learn $\covmat$ to within $\delta_{\acttext}$ error using $\Ot(n^2 / \delta_{\acttext}^2)$ copies. Recall that $\covmat = QJQ^\T$ where
+\begin{equation}
+    J = \begin{pmatrix}
+        0 & \I\\
+        -\I & 0
+    \end{pmatrix}
+\end{equation}
+is the covariance matrix of the vacuum. Then from the normal form of an estimate to $\covmat$, we can extract an approximation of $Q$, modulo some unknown passive FLO. The following lemma shows that the error on $\covmat$ directly translates to an error on $Q$ under the appropriate quotient distance.
+
+\begin{lemma}\label{lem:FLO_error_from_covmat}
+    Let $Q_1, Q_2 \in \Orth(2n)$. Set $\covmat_1 = Q_1 J Q_1^\T$ and $\covmat_2 = Q_2 J Q_2^\T$. Then
+    \begin{equation}
+        \min_{R \in \USp{2n}} \|Q_1 - Q_2 R\| \leq \|\covmat_1 - \covmat_2\|.
+    \end{equation}
+\end{lemma}
+
+\begin{proof}
+    For convenience, we diagonalize the covariance matrices:
+    \begin{equation}\label{eq:covmat_diagonalization}
+        \covmat_1 = U_1 D U_1^\dagger, \quad \text{where } U_1 = Q_1 \Omega^\T, \ \Omega \coloneqq \frac{1}{\sqrt{2}} \begin{pmatrix}
+            \I & i\I\\
+            \I & -i\I
+        \end{pmatrix}, \text{ and } D = \begin{pmatrix}
+            i\I & 0\\
+            0 & -i\I
+        \end{pmatrix},
+    \end{equation}
+    and similarly $\covmat_2 = U_2 D U_2^\dagger$ with $U_2 = Q_2 \Omega^\T$. By unitary invariance of the operator norm, we have
+    \begin{equation}
+        \|\covmat_1 - \covmat_2\| = \|U_1^\dagger (\covmat_1 - \covmat_2) U_2\| = \|DW - WD\|
+    \end{equation}
+    where $W \coloneqq U_1^\dagger U_2$. Expressing
+    \begin{equation}
+        W = \begin{pmatrix}
+            W_{11} & W_{12}\\
+            W_{21} & W_{22}
+        \end{pmatrix},
+    \end{equation}
+    we get
+    \begin{equation}\label{eq:DW_commutator_bound}
+    \begin{split}
+        \|\covmat_1 - \covmat_2\| &= \|DW - WD\|\\
+        &= \l\| \begin{pmatrix}
+            W_{11} & W_{12}\\
+            -W_{21} & -W_{22}
+        \end{pmatrix} - \begin{pmatrix}
+            W_{11} & -W_{12}\\
+            W_{21} & -W_{22}
+        \end{pmatrix} \r\|\\
+        &= \l\| \begin{pmatrix}
+            0 & 2 W_{12}\\
+            -2 W_{21} & 0
+        \end{pmatrix} \r\|\\
+        &= 2 \max\{\|W_{12}\|, \|W_{21}\|\}.
+    \end{split}
+    \end{equation}
+    In fact, from the structure of $W = \Omega^* (Q_1^\T Q_2) \Omega^\T$, we have $W_{21} = W_{12}^*$, hence $\|\covmat - \covmat'\| = 2 \|W_{12}\|$. This can be seen by direct calculation:
+    \begin{equation}\label{eq:W_symmetry}
+    \begin{split}
+        W &= \Omega^* \underbrace{\begin{pmatrix}
+            A & B\\
+            C & D
+        \end{pmatrix}}_{Q_1^\T Q_2} \Omega^\T\\
+        &= \frac{1}{2} \begin{pmatrix}
+            (A + D) + i(B - C) & (A - D) - i(B + C)\\
+            (A - D) + i(B + C) & (A + D) - i(B - C)
+        \end{pmatrix}\\
+        &= \begin{pmatrix}
+            W_{11} & W_{12}\\
+            W_{12}^* & W_{11}^*
+        \end{pmatrix}.
+    \end{split}
+    \end{equation}
+    Furthermore, the singular values of the blocks $W_{11}, W_{12}$ are tightly related. This can be seen from the CSD of $W \in \U(2n)$, which states that there exist unitaries $X_1, X_2, Y_1, Y_2 \in \U(n)$ such that~\cite{horn2012matrix}:
+    \begin{equation}\label{eq:csd_W}
+        \begin{pmatrix}
+            X_1 & 0\\
+            0 & X_2
+        \end{pmatrix}
+        \begin{pmatrix}
+            W_{11} & W_{12}\\
+            W_{21} & W_{22}
+        \end{pmatrix}
+        \begin{pmatrix}
+            Y_1^\dagger & 0\\
+            0 & Y_2^\dagger
+        \end{pmatrix} = \begin{pmatrix}
+            C & S\\
+            -S & C
+        \end{pmatrix}.
+    \end{equation}
+    Here, $C$ is a diagonal matrix containing the singular values of $W_{11}$ in non-increasing order and $S = \sqrt{\I - C^2}$ contains the singular values of $W_{12}$ (in reverse order). Note that the singular values of the blocks all lie within $[0, 1]$ due to unitarity.
+    
+    Next we compare this to $\|Q_1 - Q_2 R\|$ for some $R \in \USp{2n}$. It is useful to express
+    \begin{equation}
+    \begin{split}
+        \|Q_1 - Q_2 R\| &= \|\I - Q_1^\T Q_2 R\|\\
+        &= \|\I - W \Omega^* R \Omega^\T\|\\
+        &= \l\|\I - W \begin{pmatrix}
+            V^* & 0\\
+            0 & V
+        \end{pmatrix} \r\|,
+    \end{split}
+    \end{equation}
+    where the final line comes from parametrizing
+    \begin{equation}
+        R = \begin{pmatrix}
+            \Re V & -\Im V\\
+            \Im V & \Re V
+        \end{pmatrix}
+    \end{equation}
+    for some $V \in \U(n)$ and conjugating it with $\Omega^* (\cdot) \Omega^\T$ (the calculation is analogous to \cref{eq:W_symmetry}). Take the left polar decomposition of $W_{11}$:
+    \begin{equation}
+        W_{11} = HZ, \text{ where } H \coloneqq \sqrt{W_{11} W_{11}^\dagger}, \ Z \in \U(n).
+    \end{equation}
+    The minimum over all $V \in \U(n)$ is at most the value at any particular point, so we can get an upper bound by evaluating the norm at $V = Z^\T$:
+    \begin{equation}
+    \begin{split}
+        \min_{R \in \USp{2n}} \|Q - Q'R\| &= \min_{V \in \U(n)} \l\|\I - W \begin{pmatrix}
+            V^* & 0\\
+            0 & V
+        \end{pmatrix} \r\|\\
+        &\leq \l\|\I - W \begin{pmatrix}
+            Z^\dagger & 0\\
+            0 & Z^\T
+        \end{pmatrix} \r\|\\
+        &= \l\| \begin{pmatrix}
+            \I - W_{11} Z^\dagger & W_{12} Z^\T\\
+            W_{12}^* Z^\dagger & \I - W_{11}^* Z^\T
+        \end{pmatrix} \r\|\\
+        &= \l\| \begin{pmatrix}
+            \I - H & W_{12} Z^\T\\
+            W_{12}^* Z^\dagger & \I - H^*
+        \end{pmatrix} \r\|.
+    \end{split}
+    \end{equation}
+    We proceed by triangle inequality, splitting the matrix into its diagonal and off-diagonal blocks. For the diagonal blocks, since $H$ is Hermitian, $H^* = H^\T$ has the same spectrum. Thus it suffices to consider the norm of $\I - H$. By construction, the eigenvalues of $H$ are the singular values of $W_{11}$, so from the CSD we have that $0 \preceq H \preceq \I$ and hence
+    \begin{equation}
+    \begin{split}
+        \|\I - H\| &= 1 - \sigma_{\min}(H)\\
+        &= 1 - \ev{C}{n}\\
+        &= 1 - \sqrt{1 - \ev{S}{1}^2}\\
+        &\leq \ev{S}{1}^2 = \|W_{12}\|^2.
+    \end{split}
+    \end{equation}
+    Meanwhile, the off-diagonal blocks clearly have operator norm $\|W_{12}\|$. Altogether, combining these facts with \cref{eq:DW_commutator_bound} we get
+    \begin{equation}
+    \begin{split}
+        \min_{R \in \USp{2n}} \|Q_1 - Q_2 R\| &\leq \l\| \begin{pmatrix}
+            \I - H & W_{12} Z\\
+            W_{12}^* Z^* & \I - H^*
+        \end{pmatrix} \r\|\\
+        &\leq \l\| \begin{pmatrix}
+            \I - H & 0\\
+            0 & \I - H^*
+        \end{pmatrix} \r\| + \l\| \begin{pmatrix}
+            0 & W_{12} Z\\
+            W_{12}^* Z^* & 0
+        \end{pmatrix} \r\|\\
+        &\leq \|W_{12}\|^2 + \|W_{12}\|\\
+        &\leq 2 \|W_{12}\|\\
+        &= \|\covmat_1 - \covmat_2\|,
+    \end{split}
+    \end{equation}
+    which is what we had set out to prove.
+\end{proof}
+
+\begin{corollary}\label{cor:vacuum_learning_error}
+    Let $\delta_{\acttext}, \eta_{\acttext} \in (0, 1)$. There is an algorithm that uses $N_{\acttext} = \l\lceil \frac{32 n^2 \log(4n/\eta_{\acttext})}{\delta_{\acttext}^2} \r\rceil$ queries to $\act(Q)$ and outputs an orthogonal matrix $\widehat{\bm{Q}}_{\acttext}$ with the following guarantee:
+    \begin{equation}
+        \exists Q_{\pastext} \in \USp{2n} : \|\widehat{\bm{Q}}_{\acttext} Q_{\pastext} - Q\| \leq \delta_{\acttext},
+    \end{equation}
+    except with probability at most $\eta_{\acttext}$.
+\end{corollary}
+
+\begin{proof}
+    The algorithm is $\gausstomo(\act(Q) \ket{\vac{n}}, N_{\acttext})$ from \cref{alg:gauss} except we output the orthogonal matrix $\bm{W}$ directly. The number of copies follows from \cref{thm:intermediate_covmat,claim:matrix_rounding_lemma}, and \cref{lem:FLO_error_from_covmat} converts the covariance matrix error to orthogonal matrix error.
+\end{proof}
+
+\subsection{Learning the passive remainder}
+
+Let $\widehat{\bm{Q}}_{\mathrm{act}}$ be the output of \cref{cor:vacuum_learning_error}. Consider the factorization $Q = \bm{Q}_{\acttext} \bm{Q}_{\pastext}$ where
+\begin{equation}\label{eq:Qpas_defn}
+    \bm{Q}_{\pastext} \coloneqq \argmin_{R \in \USp{2n}} \|\widehat{\bm{Q}}_{\mathrm{act}} R - Q\|.
+\end{equation}
+Such a factorization always exists, for example as a consequence of the Bloch--Messiah decomposition~\cite{bloch1962canonical}. Then, defining $\bm{Z} \coloneqq \widehat{\bm{Q}}_{\acttext}^\T \bm{Q}_{\acttext}$, it follows that
+\begin{equation}
+    \act(\widehat{\bm{Q}}_{\acttext}^\T) \act(Q) = \act(\bm{Z}) \act(\bm{Q}_{\pastext})
+\end{equation}
+with $\|\bm{Z} - \I\| \leq \delta_{\acttext}$ except with probability $\eta_{\acttext}$. For the remainder of this section we will condition on this high probability event, so we drop the boldface type on those quantities.
+
+Let $U \in \U(n)$ such that $\act(Q_{\pastext}) = \pas(U)$. If it were the case that $Z = \I$, we could have directly applied the passive FLO analysis using the states $\pas(U) \ket{1_j}$ without modification. Unfortunately, $\act(Z)$ is a non-trivial active perturbation, meaning it induces leakage into different particle-number sectors. Hence our prior error analysis from \cref{sec:passive_alg} does not entirely hold. Our high-level goal will be to determine what $\delta_{\acttext}$ suffices to control this symmetry-breaking perturbation.
+
+To begin, let us define the states which will serve as inputs to the passive FLO algorithm:
+\begin{equation}\label{eq:active_perturbed_probe_states}
+    \ket{\psi_j} \coloneqq \act(\widehat{Q}_{\acttext}^\T) \act(Q) \ket{1_j} = \act(Z) \pas(U) \ket{1_j}.
+\end{equation}
+Denote their $1$-RDMs as $\rdm_j$. Because $\ket{\psi_j}$ is no longer Slater, $\rdm_j$ is not an exact rank-$1$ projector onto the $j$th column of $U$. Nonetheless, we will show that it is $\delta_{\acttext}$-close to $\op{u_j}{u_j}$. In order to prove this, we first introduce a convenient mapping from covariance matrices to RDMs. This mapping is applicable to any quantum state, in contrast to the result of \cref{prop:rdm_to_covmat} which is only valid for number-conserving states.
+
+% \begin{lemma}\label{lem:rdm_perturbation_bounds}
+%     Suppose $\|Z - \I\| \leq \delta_{\acttext} < 1$. Let $\rdm_j$ be the $1$-RDM of the state $\ket{\psi_j}$ defined in \cref{eq:active_perturbed_probe_states} with eigenvalues $\lambda_1(\rdm_j) \geq \cdots \geq \lambda_n(\rdm_j)$ in non-increasing order. Also let $\ket{\widetilde{u}_j}$ be the eigenvector corresponding to $\lambda_1(\rdm_j)$ and $\ket{u_j} \coloneqq U\ket{j}$ the $j$th column of $U$. The following bounds hold:
+%     \begin{align}
+%         1 - \delta_{\acttext} \leq \lambda_1(\rdm_j) &\leq 1,\\
+%         0 \leq \lambda_k(\rdm_j) &\leq \delta_{\acttext} \quad \forall k \geq 2,\\
+%         \min_{\theta \in \R} \|\ket{\widetilde{u}_j} - e^{i\theta} \ket{u_j}\| &\leq \frac{\sqrt{2} \delta_{\acttext}}{1 - \delta_{\acttext}}.
+%     \end{align}
+% \end{lemma}
+
+% \begin{proof}
+%     Let us write
+%     \begin{equation}
+%         \rdm_j = P_j + E_j
+%     \end{equation}
+%     where $P_j = \op{u_j}{u_j}$ and $E_j = \rdm_j - P_j$. We will show below in \cref{cor:E_bound} that $\|E_j\| \leq \delta_{\acttext}$ for all $j$. From this, the advertised result follows relatively straightforwardly. The first two bounds can be deduced from Weyl's inequality~\cite{horn2012matrix}:
+%     \begin{equation}
+%         |\lambda_k(\rdm_j) - \lambda_k(P_j)| \leq \|E_j\|.
+%     \end{equation}
+%     But $\lambda_k(P_j) = 1$ if $k = 1$ and $0$ otherwise. We get the further tightening to  $\lambda_1(\rdm_j) \leq 1$ and $\lambda_k(\rdm_j) \geq 0$ by observing that $0 \preceq \rdm_j \preceq \I$ is true for all states~\cite{}.
+
+%     The third bound can be deduced from the Davis--Kahan theorem~\cite{horn2012matrix}. Writing
+%     \begin{equation}
+%         \ket{\widetilde{u}_j} = e^{i\theta} c \ket{u_j} + s \ket{w_j}
+%     \end{equation}
+%     where $\theta \in \R$ is some phase, $c, s \geq 0$ with $c^2 + s^2 = 1$, and $\ip{w_j}{u_j} = 0$, then
+%     \begin{equation}
+%         s \leq \frac{\|E_j\|}{\lambda_1(\rdm_j) - \lambda_2(P_j)}.
+%     \end{equation}
+%     But $\lambda_1(\rdm_j) \geq 1 - \|E_j\|$ and $\lambda_2(P_j) = 0$, so
+%     \begin{equation}
+%     \begin{split}
+%         \|\ket{\widetilde{u}_j} - e^{i\theta} \ket{u_j}\| &= \|e^{i\theta} (c-1) \ket{u_j} + s\ket{w_j}\|\\
+%         &= \sqrt{(c-1)^2 + s^2}\\
+%         &= \sqrt{2(1-c)}\\
+%         &= \sqrt{2(1 - \sqrt{1 - s^2})}\\
+%         &\leq \sqrt{2s^2} = \sqrt{2} s \leq \frac{\sqrt{2} \|E_j\|}{1 - \|E_j\|}.
+%     \end{split}
+%     \end{equation}
+%     Substituting $\|E_j\| \leq \delta_{\acttext}$ from \cref{cor:E_bound} furnishes the claim.
+% \end{proof}
+
+\begin{claim}\label{claim:covmat_to_rdm}
+    Let $\rho$ be an $n$-mode state with $1$-RDM $\rdm$ and covariance matrix $\covmat$. Then $\rdm = \frac{1}{2} (\I + T(\covmat))$, where $T : \R^{2n \times 2n} \to \C^{n \times n}$ is the linear mapping
+    \begin{equation}
+        T : \begin{pmatrix}
+            A & B\\
+            C & D
+        \end{pmatrix} \mapsto \frac{B - C + i(A + D)}{2}.
+    \end{equation}
+    Furthermore, the induced spectral norm of $T$ is
+    \begin{equation}
+        \|T\|_{\infty\to\infty} \coloneqq \sup_{\|X\| \neq 0} \frac{\|T(X)\|}{\|X\|} = 1.
+    \end{equation}
+\end{claim}
+
+\begin{proof}
+    Recall the relation between annihilation/creation operators and Majorana operators:
+    \begin{equation}
+        a_j = \frac{\gamma_j - i\gamma_{j+n}}{2}, \quad a_j^\dagger = \frac{\gamma_j + i\gamma_{j+n}}{2}.
+    \end{equation}
+    Also recall that the covariance matrix entries are
+    \begin{equation}
+        \covmat_{j,k} = -i \tr(\gamma_j \gamma_k \rho) + i\delta_{jk}.
+    \end{equation}
+    Thus we can write the $1$-RDM as
+    \begin{equation}
+    \begin{split}
+        \rdm_{jk} &= \tr(a_j^\dagger a_k \rho)\\
+        &= \frac{1}{4} \l( \tr(\gamma_j \gamma_k \rho) + \tr(\gamma_{j+n} \gamma_{k+n} \rho) + i\tr(\gamma_{j+n} \gamma_k \rho) - i\tr(\gamma_j \gamma_{k+n} \rho) \r)\\
+        &= \frac{1}{4} \l( 2\delta_{jk} + i\covmat_{j,k} + i\covmat_{j+n,k+n} - \covmat_{j+n,k} + \covmat_{j,k+n} \r).
+    \end{split}
+    \end{equation}
+    Equivalently in block matrix form, if we write
+    \begin{equation}
+        \covmat = \begin{pmatrix}
+            \covmat_{11} & \covmat_{12}\\
+            \covmat_{21} & \covmat_{22}
+        \end{pmatrix}
+    \end{equation}
+    with each block an $n \times n$ real matrix, then
+    \begin{equation}
+        \rdm = \frac{\I + \frac{1}{2}(\covmat_{12} - \covmat_{21}) + \frac{i}{2}(\covmat_{11} + \covmat_{22})}{2} = \frac{\I + T(\covmat)}{2}.
+    \end{equation}
+    
+    To compute the induced norm of $T$, observe that we can write
+    \begin{equation}
+        T(X) = i P X P^\dagger, \quad \text{where } P \coloneqq \frac{1}{\sqrt{2}} \begin{pmatrix}
+            \I & i\I
+        \end{pmatrix} \in \C^{n \times 2n}.
+    \end{equation}
+    Since $PP^\dagger = \I$, $\|P\| = 1$. Hence $\|T(X)\| \leq \|P\|^2 \|X\| = \|X\|$. For the reverse direction, consider $X = \diag(\I, \I)$. Then $T(X) = i\I$ attains $\|T(X)\| = \|X\|$.
+\end{proof}
+
+With this, we can bound the distance between the RDMs of any two states which are FLO-rotated from some common initial state. Again, this result holds for generic initial states.
+
+\begin{lemma}\label{lem:rdm_from_covmat_rotation}
+    Fix an $n$-mode state $\sigma$. Let $Q_1, Q_2 \in \Orth(2n)$ and define $\rho_1 \coloneqq \act(Q_1) \sigma \act(Q_1)^\dagger$, $\rho_2 \coloneqq \act(Q_2) \sigma \act(Q_2)^\dagger$. Let $\rdm(\rho_1), \rdm(\rho_2)$ be their respective $1$-RDMs. Then
+    \begin{equation}
+        \|\rdm(\rho_1) - \rdm(\rho_2)\| \leq \|Q_1 - Q_2\|.
+    \end{equation}
+\end{lemma}
+
+\begin{proof}
+    Let $\covmat(\sigma)$ be the covariance matrix of $\sigma$. By \cref{claim:covmat_to_rdm}, we have $\rdm(\rho_1) = \frac{1}{2}(\I + T(Q_1 \covmat(\sigma) Q_1^\T))$ and $\rdm(\rho_2) = \frac{1}{2}(\I + T(Q_2 \covmat(\sigma) Q_2^\T))$. Set $W \coloneqq Q_1^\T Q_2$. Using linearity of $T$ and the fact that $\|T\|_{\infty\to\infty} = 1$, we get
+    \begin{align}
+        \|\rdm(\rho) - \rdm(\rho')\| &= \frac{1}{2} \|T(Q_1 \covmat(\sigma) Q_1^\T - Q_2 \covmat(\sigma) Q_2^\T)\| \notag\\
+        &\leq \frac{1}{2} \|T\|_{\infty\to\infty} \|Q_1 \covmat(\sigma) Q_1^\T - Q_2 \covmat(\sigma) Q_2^\T\| \notag\\
+        &= \frac{1}{2} \|\covmat(\sigma) - W \covmat(\sigma) W^\T\|\\
+        &= \frac{1}{2} \|\covmat(\sigma)(\I - W^\T) + (\I - W) \covmat(\sigma) W^\T\| \notag\\
+        &\leq \|\I - W\| = \|Q_1 - Q_2\|. \qedhere
+    \end{align}
+\end{proof}
+
+As a special case, we get the desired bound between $\rdm_j$ and $\op{u_j}{u_j}$.
+
+\begin{corollary}\label{cor:E_bound}
+    Let $Z \in \SO(2n)$ and $U \in \U(n)$. For the states $\ket{\psi_j} = \act(Z) \pas(U) \ket{1_j}$ it holds that
+    \begin{equation}
+        \| \rdm_j - \op{u_j}{u_j} \| \leq \|Z - \I\|,
+    \end{equation}
+    where $\rdm_j$ is the $1$-RDM of $\ket{\psi_j}$ and $\ket{u_j} = U \ket{j}$.
+\end{corollary}
+
+\begin{proof}
+    Apply \cref{lem:rdm_from_covmat_rotation} with $\sigma = \pas(U) \op{1_j}{1_j} \pas(U)^\dagger$, $Q_1 = Z$, and $Q_2 = \I$.
+\end{proof}
+
+At this point, we can execute the error analysis for learning $U$ (aka, $Q_{\pastext}$). For each $j \in [n]$, let $\overline{\bm{\rdm}}_j$ be the averaged estimate for $\rdm_j$. Suppose we have the uniform guarantee:
+\begin{equation}\label{eq:perturbed_rdm_shadows_guarantee}
+    \| \overline{\bm{\rdm}}_j - \rdm_j \| \leq \delta_{\pastext} \quad \text{except with probability } \eta_{\pastext},
+\end{equation}
+for some $\delta_{\pastext}, 
+\eta_{\pastext} \in (0, 1)$. It remains to determine the sufficient number $N_{\pastext}$ of copies of $\ket{\psi_j}$ to achieve this;~we will address this aspect later in \cref{sec:Un_shadows_redux} (see \cref{cor:stage2_copy_complexity}). For now, the intuition is that as long as $\delta_{\acttext}$ is small enough, the copy complexity compared to the passive case is nearly unchanged.
+
+Supposing that the guarantee holds, the analogue of \cref{prop:phaseless_alg} is as follows.
+
+\begin{lemma}\label{lem:phaseless_act_learner}
+    Let $\overline{\bm{\rdm}}_1, \ldots, \overline{\bm{\rdm}}_n$ be as in \cref{eq:perturbed_rdm_shadows_guarantee}. Take their top eigenvectors $\ket{\widehat{\bm{u}}_j}$ and concatenate them into the columns of a matrix $\widehat{\bm{U}} \in \C^{n \times n}$. If we construct the unitary matrix $\bm{U}^\star \coloneqq \bm{X} \bm{Y}^\dagger$, where $\widehat{\bm{U}} = \bm{X} \bm{\Sigma} \bm{Y}^\dagger$ is the SVD of $\widehat{\bm{U}}$, then except with probability at most $n \eta_{\pastext}$,
+    \begin{equation}\label{eq:phaseless_error_bound_active}
+        \min_{\Theta \in \diag(\R^n)} \|\bm{U}^\star - U e^{i\Theta}\| \leq 4\sqrt{2n}(\delta_{\pastext} + \delta_{\acttext}),
+    \end{equation}
+    where $\delta_{\acttext}$ is the error from \cref{cor:vacuum_learning_error}.
+\end{lemma}
+
+\begin{proof}
+    We condition on the event in \cref{eq:perturbed_rdm_shadows_guarantee}, which occurs for all $j \in [n]$ except with probability at most $n \eta_{\pastext}$ by a union bound. Use \cref{claim:matrix_rounding_lemma} to assert that
+    \begin{equation}
+    \begin{split}
+        \|\op{\widehat{\bm{u}}_j}{\widehat{\bm{u}}_j} - \op{u_j}{u_j}\| &\leq 2\|\overline{\bm{\rdm}}_j - \op{u_j}{u_j}\|\\
+        &\leq 2(\|\overline{\bm{\rdm}}_j - \rdm_j\| + \|\rdm_j - \op{u_j}{u_j}\|)\\
+        &\leq 2(\delta_{\pastext} + \delta_{\acttext}).
+    \end{split}
+    \end{equation}
+    It is straightforward to convert this to a Euclidean distance between the vectors:
+    \begin{equation}
+    \begin{split}
+        \min_{\theta \in \R} \| \ket{\widehat{\bm{u}}_j} - e^{i\theta} \ket{u_j} \| &= \sqrt{2 - 2 |\ip{\widehat{\bm{u}}_j}{u_j}|}\\
+        &\leq \sqrt{2(1 - |\ip{\widehat{\bm{u}}_j}{u_j}|^2)}\\
+        &= \frac{\sqrt{2}}{2} \|\op{\widehat{\bm{u}}_j}{\widehat{\bm{u}}_j} - \op{u_j}{u_j}\|_1\\
+        &\leq \sqrt{2} \|\op{\widehat{\bm{u}}_j}{\widehat{\bm{u}}_j} - \op{u_j}{u_j}\|\\
+        &\leq 2\sqrt{2} (\delta_{\pastext} + \delta_{\acttext}).
+    \end{split}
+    \end{equation}
+    Hence there exists some diagonal real matrix $\Theta$ such that
+    \begin{equation}\label{eq:unitary_fro_bound}
+        \|\widehat{\bm{U}} - U e^{i\Theta}\| \leq \|\widehat{\bm{U}} - Ue^{i\Theta}\|_F \leq 2\sqrt{2n} (\delta_{\pastext} + \delta_{\acttext}),
+    \end{equation}
+    from which \cref{eq:phaseless_error_bound_active} follows by another application of \cref{claim:matrix_rounding_lemma}.
+\end{proof}
+
+\begin{remark}
+    The astute reader may recognize that we use a lossy conversion from operator norm to Frobenius norm in \cref{eq:unitary_fro_bound}, which pays a factor of $\sqrt{n}$. In contrast, the analogous proof of \cite[Theorem 2.1]{haah2023query} (see \cref{prop:col_phase_fix}) uses the random matrix theory of isotropic errors to achieve an $n$-independent bound. Unfortunately, it is challenging to obtain such a bound here because $Z$ breaks that isotropy in the $\C^n$-space. Moreover, we will show in \cref{thm:rdm_var_arb} that taking $\delta_{\acttext} \sim 1/\sqrt{n}$ is already required in order to control the $\U(n)$-shadows variance.
+\end{remark}
+
+Recall that the passive algorithm recovers the column phases using the Fourier transform trick from \cref{prop:col_phase_fix}. We apply the same here, using the states
+\begin{equation}
+    \ket{\widetilde{\psi}_j} \coloneqq \act(\widehat{Q}_{\acttext}^\T) \act(Q) \pas(F)^\dagger \ket{1_j} = \act(Z) \pas(UF^\dagger) \ket{1_j},
+\end{equation}
+where $F \in \U(n)$ is the discrete Fourier transform.  Note that the presence of $\act(Z)$ causes no fundamental obstruction, as the success of the trick only relies on an error bound of the form \cref{eq:phaseless_error_bound_active}.
+
+\begin{theorem}\label{thm:stage_2_alg}
+    Let $\varepsilon_{\pastext} \leq \frac{1}{8}$. Suppose $\delta_{\pastext}, \delta_{\acttext} > 0$ are such that
+    \begin{equation}
+        4\sqrt{2n}(\delta_{\pastext} + \delta_{\acttext}) \leq \varepsilon_{\pastext}.
+    \end{equation}
+    Then given estimates for the $1$-RDMs of all $2n$ states $\ket{\psi_j}$ and $\ket{\widetilde{\psi}_j}$, each obeying \cref{eq:perturbed_rdm_shadows_guarantee}, we can output a unitary matrix $\bm{U}^\sharp$ such that $\phdist(\bm{U}^\sharp, U) \leq 25\varepsilon_{\pastext}$ with probability at least $1 - 2n\eta_{\pastext}$.
+\end{theorem}
+
+\begin{proof}
+    The proof is identical to \cref{prop:col_phase_fix}, using \cref{lem:phaseless_act_learner} as the base ``up to column phases'' algorithm.
+\end{proof}
+
+\subsection{$\U(n)$-shadows beyond number symmetry}\label{sec:Un_shadows_redux}
+
+\cite{low2022classical} originally described the $\U(n)$-shadows protocol within a fixed particle number subspace. This restriction is of course meaningful, but it turns out to be not necessary. The purpose of this subsection is to show how the method extends to arbitrary states, regardless of number symmetry. This is crucial for our analysis, because the probe states $\ket{\psi_j}$ and $\ket{\widetilde{\psi}_j}$ do not have such symmetry.
+
+The key fact about classical shadows is that the learnability of observables is ultimately state-agnostic. There is a simple sufficient criterion to check:~whether or not the observable $O$ is orthogonal to the kernel of the measurement channel $\mathcal{M}$. Indeed, recall that classical shadow estimators are of the form $\tr(O\mathcal{M}^{-1}(\bm{\sigma}))$, where $\bm{\sigma}$ is the postmeasurement state obeying $\E[\bm{\sigma}] = \mathcal{M}(\rho)$ for input state $\rho$. But $\mathcal{M}$ is self-adjoint, so this is equal to $\tr(\mathcal{M}^{-1}(O) \bm{\sigma})$. If $O \in \ker(\mathcal{M})$, then the pseudoinverse returns $0$ and so the shadows protocol cannot learn $\tr(O\rho)$ for any $\rho$. More generally, if $O$ has any support in $\ker(\mathcal{M})$, then that component is killed and we cannot recover the associated information. Conversely, however, if $O \in \ker(\mathcal{M})^\perp$ then  $\E[\tr(O\mathcal{M}^{-1}(\bm{\sigma}))] = \tr(O \rho)$ for \emph{all} states $\rho$.
+
+With this in mind, we can show that the estimator from \cref{prop:low_shadow_rdm} is capable of learning the fermionic $1$-RDM of any state, regardless of any symmetry it obeys.
+
+\begin{claim}\label{claim:generalized_Un_shadow}
+    The estimator from \cref{prop:low_shadow_rdm} continues to obey $\E[\widehat{\bm{\rdm}}] = \rdm$ for \emph{any} quantum state $\rho$, provided that we generalize the definition of $E(b)$ to
+    \begin{equation}
+        E(b) \coloneqq (n + 1) \diag(b) - |b| \I,
+    \end{equation}
+    where $|b|$ is the Hamming weight of $b \in \{0, 1\}^n$.
+\end{claim}
+
+\begin{proof}
+    As alluded to above, this follows from a more general property of classical shadows. Recall that the $\U(n)$-shadow channel $\mathcal{M}$ is an average over two basic operations:~rotation by the group $\pas(\U(n))$ and projection into the number basis $\{0, 1\}^n$. Both are block-diagonal in the number basis, which implies that $\mathcal{M}$ admits the orthogonal decomposition
+    \begin{equation}
+        \mathcal{M} = \bigoplus_{k=0}^n \mathcal{M}_k.
+    \end{equation}
+    In the case that $\rho$ lies entirely in one particular number sector, say $k$, then all postmeasurement states $\bm{\sigma} = \pas(\bm{V})^\dagger \op{\bm{b}}{\bm{b}} \pas(\bm{V})$ also lie in that subspace. Hence $\mathcal{M}^{-1}(\bm{\sigma}) = \mathcal{M}_k^{-1}(\bm{\sigma})$ and we recover the familiar estimator from \cref{prop:low_shadow_rdm}:
+    \begin{equation}\label{eq:rdm_shadow_decomp}
+    \begin{split}
+        \widehat{\bm{\rdm}}_{ij} &\coloneqq \tr(a_i^\dagger a_j \mathcal{M}^{-1}(\bm{\sigma}))\\
+        &= \tr(a_i^\dagger a_j \mathcal{M}_\eta^{-1}(\bm{\sigma}))\\
+        &= [\bm{V}^\dagger ((n+1) \diag(\bm{b}) - k \I) \bm{V}]_{ij}.
+    \end{split}
+    \end{equation}
+    Now consider arbitrary $\rho$;~each instance of $\bm{\sigma}$ still lies in some $|\bm{b}|$-number sector, although $|\bm{b}|$ itself is now a random variable. Therefore $\mathcal{M}^{-1}(\bm{\sigma}) = \mathcal{M}_{|\bm{b}|}^{-1}(\bm{\sigma})$ so replacing $k \to |\bm{b}|$ in \cref{eq:rdm_shadow_decomp} shows the claim.
+\end{proof}
+
+\subsubsection{Perturbed RDM estimation}
+
+The first modification of the analysis concerns the columnwise estimates of $U$. We re-analyze the application of matrix Bernstein for the states $\ket{\psi_j}$ and $\ket{\widetilde{\psi}_j}$, which are of the form $\act(Z) \ket{\phi}$ for an arbitrary single-particle Slater determinant $\ket{\phi}$. It will be useful to work with $Z$ in the ladder operator (rather than Majorana) representation. This is standard fare for working with Bogoliubov transformations, but for completeness we show how to derive it from the Majorana representation in \cref{sec:bogoliubov}.
+
+\begin{claim}\label{claim:FLO_bogoliubov}
+    Let $Z \in \Orth(2n)$. The FLO transformation by $Z$ on annihilation operators $a_1, \ldots, a_n$ can be expressed as
+    \begin{equation}
+        \act(Z)^\dagger a_j \act(Z) = \sum_{k=1}^n \l( \alpha_{jk} a_k + \beta_{jk}^* a_k^\dagger \r),
+    \end{equation}
+    where $\alpha, \beta \in \C^{n \times n}$ are such that
+    \begin{equation}\label{eq:fgu_to_bogo}
+        \begin{pmatrix}
+            \alpha & \beta^*\\
+            \beta & \alpha^*
+        \end{pmatrix} = \Omega Z \Omega^\dagger, \quad \text{where } \Omega = \frac{1}{\sqrt{2}} \begin{pmatrix}
+            \I & i\I\\
+            \I & -i\I
+        \end{pmatrix}.
+    \end{equation}
+\end{claim}
+
+The matrix variances are bounded as follows.
+
+\begin{theorem}\label{thm:rdm_var_arb}
+     Let $\ket{\psi} = \act(Z) \ket{\phi}$ where $Z \in \SO(2n)$ and $\ket{\phi}$ is a single-particle Slater determinant. Let $\widehat{\bm{\rdm}}_1, \ldots, \widehat{\bm{\rdm}}_N$ be i.i.d.~copies of its $\U(n)$-shadow estimate $\widehat{\bm{\rdm}} = \bm{V}^\dagger E(\bm{b}) \bm{V}$, and define $\bm{X}_\ell \coloneqq \frac{1}{N}(\widehat{\bm{\rdm}}_\ell - \rdm)$ where $\rdm$ is the $1$-RDM of $\ket{\psi}$. Suppose that $\|Z - \I\| \leq \frac{c}{\sqrt{n}}$ for some $0 < c < 1$. Then the parameters for the matrix Bernstein inequality (\cref{prop:matrix_bernstein}) applied to the sequence $(\bm{X}_\ell)_{\ell \in [N]}$ can be taken as
+     \begin{equation}
+         B = \frac{n + 1}{N} \quad \text{and} \quad \sigma^2 \leq \frac{C_1 n + C_2}{N},
+     \end{equation}
+     where $C_1 = 2(\sqrt{2 + 7c^2 + c^4} + 1) + c^2$ and $C_2 = 5 + 8c^2 + c^4$.
+\end{theorem}
+
+\begin{proof}
+    The norm bound $B$ is the same as in \cref{lem:rdm_bounds} because it still holds that $\|\rdm\| \leq 1$ and $\|\widehat{\bm{\rdm}}\| = \|E(\bm{b})\| = \max\{n+1-|\bm{b}|, |\bm{b}|\} \leq n$.
+    
+    For the variance, recall \cref{eq:E(b)_derivation} except replacing $\eta$ with $|\bm{b}|$:
+    \begin{equation}
+        E(\bm{b})^2 = (n + 1 - 2|\bm{b}|) E(\bm{b}) + |\bm{b}|(n+1-|\bm{b}|) \I.
+    \end{equation}
+    Then since $\widehat{\bm{\rdm}}^2 = \bm{V}^\dagger E(\bm{b})^2 \bm{V}$, we have
+    \begin{equation}\label{eq:sigma_bound_perturb}
+    \begin{split}
+        \sigma^2 &= \l\| \sum_{\ell=1}^N \E[\bm{X}_\ell^2] \r\| = \frac{1}{N} \l\| {\E[\widehat{\bm{\rdm}}^2] - \rdm^2} \r\|\\
+        &= \frac{1}{N} \l\| {\E[(n+1-2|\bm{b}|) \widehat{\bm{\rdm}} + |\bm{b}|(n+1-|\bm{b}|) \I] - \rdm^2} \r\|\\
+        &= \frac{1}{N} \l\| {(n+1) \rdm - 2 \E[|\bm{b}| \widehat{\bm{\rdm}}] + \l( (n+1) \E|\bm{b}| -\E|\bm{b}|^2 \r) \I - \rdm^2} \r\|.
+    \end{split}
+    \end{equation}
+    In contrast to the number-conserving case, $|\bm{b}|$ is now a random variable, so we need to control its first two moments. These are simply the moments of the particle number operator $\Num \coloneqq \sum_{j=1}^n a_j^\dagger a_j$ with respect to the fixed state $\ket{\psi}$, as the random measurement bases $\bm{V}$ commute with $\Num$. We defer this calculation to \cref{lem:num_op_moment_bounds} below, where we show that
+    \begin{align}
+        \ev{\Num}{\psi} &\leq 1 + \|\beta\|_F^2, \label{eq:num_bound}\\
+        \ev{\Num^2}{\psi} &\leq 2 + 7\|\beta\|_F^2 + \|\beta\|_F^4, \label{eq:num2_bound}
+    \end{align}
+    where $\beta \in \C^{n \times n}$ is given by the representation of $Z$ described in \cref{claim:FLO_bogoliubov}.
+    
+    To bound the norm of $\beta$ in terms of $\delta_{\acttext} \geq \|Z - \I\|$, observe that
+    \begin{equation}
+        \|\beta\| = \l\| \begin{pmatrix}
+            0 & 0\\
+            \beta & 0
+        \end{pmatrix} \r\| = \l\| \begin{pmatrix}
+            0 & 0\\
+            0 & \I
+        \end{pmatrix} \begin{pmatrix}
+            \alpha - \I & \beta^*\\
+            \beta & \alpha^* - \I
+        \end{pmatrix} \begin{pmatrix}
+            \I & 0\\
+            0 & 0
+        \end{pmatrix} \r\| \leq \| \Omega Z \Omega^\dagger - \I\|.
+    \end{equation}
+    Hence the Frobenius norm obeys $\|\beta\|_F^2 \leq n \delta_{\acttext}^2$ and so
+    \begin{align}
+        \E|\bm{b}| &= \ev{\Num}{\psi} \leq 1 + n\delta_{\acttext}^2,\\
+        \E|\bm{b}|^2 &= \ev{\Num^2}{\psi} \leq 2 + 7n\delta_{\acttext}^2 + n^2\delta_{\acttext}^4.
+    \end{align}
+    A crude triangle inequality suffices to get an estimate of \cref{eq:sigma_bound_perturb}:
+    \begin{equation}
+        N\sigma^2 \leq (n+2) + 2 \|{\E[|\bm{b}| \widehat{\bm{\rdm}}]}\| + (n+1) \E|\bm{b}| + \E|\bm{b}|^2.
+    \end{equation}
+    To handle the cross term we apply Cauchy--Schwarz for expectations:
+    \begin{equation}
+    \begin{split}
+        \|{\E[|\bm{b}| \widehat{\bm{\rdm}}]}\| &= \max_{v \in \mathbb{S}^{n-1}} \l| {\E[|\bm{b}| \ev{\widehat{\bm{\rdm}}}{v}]} \r|\\
+        &\leq \max_{v \in \mathbb{S}^{n-1}} \l( \sqrt{\E|\bm{b}|^2} \sqrt{\E[\ev{\widehat{\bm{\rdm}}}{v}^2]} \r)\\
+        &\leq \sqrt{\E|\bm{b}|^2} \sqrt{\E\|\widehat{\bm{\rdm}}\|^2}\\
+        &\leq n \sqrt{\E|\bm{b}|^2}.
+    \end{split}
+    \end{equation}
+    The advertised bound for $\sigma^2$ follows from setting $\delta_{\acttext} = \frac{c}{\sqrt{n}}$ and some elementary algebra.
+\end{proof}
+
+Thus, provided that we execute the first-stage learning (\cref{cor:vacuum_learning_error}) with error $\delta_{\acttext} = \O(1/\sqrt{n})$, the number of copies to estimate the RDM of $\act(Z) \ket{\phi}$ is nearly the same as that for $\ket{\phi}$ itself. This establishes the size of $N$ sufficient to guarantee the event in \cref{eq:perturbed_rdm_shadows_guarantee}.
+
+\begin{corollary}\label{cor:stage2_copy_complexity}
+    Let $\ket{\psi} = \act(Z) \ket{\phi}$, $\rdm$, and $(\widehat{\bm{\rdm}}_\ell)_{\ell \in [N]}$ be as in \cref{thm:rdm_var_arb}. Fix $\delta_{\pastext}, \eta_{\pastext} \in (0, 1)$. Except with probability $\eta_{\pastext}$, it holds that
+    \begin{equation}
+        \|\overline{\bm{\rdm}} - \rdm\| \leq \delta_{\pastext}, \quad \text{where } \overline{\bm{\rdm}} \coloneqq \frac{1}{N} \sum_{\ell=1}^N \widehat{\bm{\rdm}}_\ell,
+    \end{equation}
+    provided that
+    \begin{equation}
+        N \geq \frac{(C_1' n + C_2') \log(2n/\eta_{\pastext})}{\delta_{\pastext}^2}.
+    \end{equation}
+    The constants above can be taken as $C_i' = 2(C_i + \frac{1}{3})$ where $C_1, C_2$ are also from \cref{thm:rdm_var_arb}.
+\end{corollary}
+
+\begin{proof}
+    Follows from applying \cref{thm:rdm_var_arb} to \cref{prop:matrix_bernstein}.
+\end{proof}
+
+The remainder of this subsection is devoted to proving the claimed bounds on $\ev{\Num}{\psi}$ and $\ev{\Num^2}{\psi}$ from \cref{eq:num_bound,eq:num2_bound}. We will need the following formulation of Wick's theorem due to Lieb~\cite{lieb1968theorem} (see also \cite{bertsch2012symmetry,hu2014matrix} for more modern treatments and generalizations).
+
+\begin{proposition}[Wick's theorem]\label{prop:wick}
+    Let $\ket{\psi}$ be a fermionic Gaussian state and $b_1, \ldots, b_m$ any sequence of single-mode operators, i.e.,
+    \begin{equation}
+        b_j = \sum_{k=1}^n \l( A_{jk} a_k + B_{jk} a_k^\dagger \r)
+    \end{equation}
+    for arbitrary complex coefficients $A_{jk}, B_{jk} \in \C$. Define the skew-symmetric matrix $S \in \C^{m \times m}$ whose entries are the two-point correlators:
+    \begin{equation}
+        S_{pq} \coloneqq \begin{cases}
+        \ev{b_p b_q}{\psi} & \text{if } p < q,\\
+        -S_{qp} & \text{if } p > q,\\
+        0 & \text{if } p = q.
+        \end{cases}
+    \end{equation}
+    Then the many-body correlator is the Pfaffian of $S$:
+    \begin{equation}
+        \ev{b_1 \cdots b_m}{\psi} = \pf(S).
+    \end{equation}
+\end{proposition}
+
+To form the associated $S$ matrix, we need to establish the relevant two-point correlators. It will be convenient to view the FLO $\act(Z)$ as rotating the modes, while taking the state in Wick's theorem as $\ket{\phi}$.
+
+\begin{claim}\label{claim:two-pt-corr}
+    Let $\ket{\phi}$ be a Slater determinant. Let $Z \in \Orth(2n)$ with $\alpha, \beta \in \C^{n \times n}$ as in \cref{claim:FLO_bogoliubov}. Define the quasi-particle operators
+    \begin{equation}
+        b_j \coloneqq \act(Z)^\dagger a_j \act(Z), \quad b_j^\dagger = \act(Z)^\dagger a_j^\dagger \act(Z)
+    \end{equation}
+    for each $j \in [n]$. Then
+    \begin{subequations}\label{eq:bbs}
+    \begin{align}
+        \ev{b_j^\dagger b_k}{\phi} &= [ \alpha^* C \alpha^\T + \beta (\I - C^\T) \beta^\dagger ]_{jk}, \label{eq:b^b}\\
+        \ev{b_j^\dagger b_k^\dagger}{\phi} &= [ \alpha^* C \beta^\T + \beta (\I - C^\T) \alpha^\dagger ]_{jk}, \label{eq:b^b^}\\
+        \ev{b_j b_k^\dagger}{\phi} &= [ \I - \alpha C^\T \alpha^\dagger - \beta^* (\I - C) \beta^\T ]_{jk}, \label{eq:bb^}\\
+        \ev{b_j b_k}{\phi} &= [\beta^* C \alpha^\T + \alpha (\I - C^\T) \beta^\dagger]_{jk}, \label{eq:bb}
+    \end{align}
+    \end{subequations}
+    where $C_{pq} \coloneqq \ev{a_p^\dagger a_q}{\phi}$ is the $1$-RDM of $\ket{\phi}$.
+\end{claim}
+
+\begin{proof}
+    First, we establish \cref{eq:b^b}:
+    \begin{equation}
+    \begin{split}
+        \ev{b_j^\dagger b_k}{\phi} &= \sum_{p,q=1}^n \ev{\l( \alpha_{jp}^* a_p^\dagger + \beta_{jp} a_p \r) \l( \alpha_{kq} a_q + \beta_{kq}^* a_q^\dagger \r)}{\phi}\\
+        &= \sum_{p,q=1}^n \ev{\l( \alpha_{jp}^* \alpha_{kq} a_p^\dagger a_q + \beta_{jp} \beta_{kq}^* a_p a_q^\dagger \r)}{\phi}\\
+        &= \sum_{p,q=1}^n \l( \alpha_{jp}^* \alpha_{kq} \ev{a_p^\dagger a_q}{\phi} + \beta_{jp} \beta_{kq}^* (\delta_{pq} - \ev{a_q^\dagger a_p}{\phi}) \r)\\
+        &= [ \alpha^* C \alpha^\T + \beta (\I - C^\T) \beta^\dagger ]_{jk},
+    \end{split}
+    \end{equation}
+    where we used the fact that $\ev{a_p a_q}{\phi} = \ev{a_p^\dagger a_q^\dagger}{\phi} = 0$ on the second line and the CAR $a_p a_q^\dagger + a_q^\dagger a_p = \delta_{pq}$ on the third. Then the derivation for \cref{eq:b^b^} is analogous, merely swapping the roles of $\alpha$ and $\beta$ acting on the right. Finally, \cref{eq:bb^} is a consequence of the identity $\ev{b_j b_k^\dagger}{\phi} = \delta_{jk} - \ev{b_k^\dagger b_j}{\phi}$ (the $b_j$'s obey the same CAR because anticommutators are unitarily invariant), and \cref{eq:bb} follows from $\ev{b_j b_k}{\phi} = \ev{b_k^\dagger b_j^\dagger}{\phi}^*$ (also recall that $C$ is Hermitian).
+\end{proof}
+
+We are now ready to prove the claim from \cref{eq:num_bound,eq:num2_bound}.
+
+\begin{lemma}\label{lem:num_op_moment_bounds}
+    Let $\ket{\psi} = \act(Z) \ket{\phi}$ where $Z \in \Orth(2n)$ and $\ket{\phi}$ is a single-particle Slater determinant. It holds that
+    \begin{align}
+        \ev{\Num}{\psi} &\leq 1 + \|\beta\|_F^2, \label{eq:num_bound_rep}\\
+        \ev{\Num^2}{\psi} &\leq 2 + 7\|\beta\|_F^2 + \|\beta\|_F^4, \label{eq:num2_bound_rep}
+    \end{align}
+    where $\beta \in \C^{n \times n}$ is as in \cref{claim:FLO_bogoliubov}.
+\end{lemma}
+
+\begin{proof}
+    We begin with the first moment. Define $b_j$ as in \cref{claim:two-pt-corr}. Using \cref{eq:b^b}, we get
+    \begin{equation}
+    \begin{split}
+        \ev{\Num}{\psi} &= \sum_{j=1}^n \ev{a_j^\dagger a_j}{\psi}\\
+        &= \sum_{j=1}^n \ev{b_j^\dagger b_j}{\phi}\\
+        &= \tr(\alpha^* C \alpha^\T + \beta (\I - C^\T) \beta^\dagger).
+    \end{split}
+    \end{equation}
+    We simplify this via the following facts. First, unitarity of $\Omega Z \Omega^\dagger$ implies that $\alpha^\T \alpha^* + \beta^\T \beta^* = \I$. Second, $\tr(C) = 1$ because $\ket{\phi}$ is a single-particle state. Finally, because both $\beta^\T \beta^*$ and $C$ are PSD, $\tr(\beta^\T \beta^* C) \geq 0$. Altogether, these imply that
+    \begin{equation}
+    \begin{split}
+        \ev{\Num}{\psi} &= \tr((\alpha^\T \alpha^* + \beta^\T \beta^*) C) - 2 \tr(\beta^\T \beta^* C) + \|\beta\|_F^2\\
+        &\leq 1 + \|\beta\|_F^2,
+    \end{split}
+    \end{equation}
+    which is \cref{eq:num_bound_rep}.
+
+    Next we consider the second moment. For each term in $\Num^2 = \sum_{j,k=1}^n a_j^\dagger a_j a_k^\dagger a_k$, we apply Wick's theorem (\cref{prop:wick}). Recall that the Pfaffian of a $4 \times 4$ matrix $S$ is $\pf(S) = S_{12} S_{34} - S_{13} S_{24} + S_{14} S_{23}$. Hence with \cref{eq:bbs},
+    \begin{equation}
+    \begin{split}
+        \ev{a_j^\dagger a_j a_k^\dagger a_k}{\psi} &= \ev{b_j^\dagger b_j b_k^\dagger b_k}{\phi}\\
+        &= \ev{b_j^\dagger b_j}{\phi} \ev{b_k^\dagger b_k}{\phi} - \ev{b_j^\dagger b_k^\dagger}{\phi} \ev{b_j b_k}{\phi} + \ev{b_j^\dagger b_k}{\phi} \ev{b_j b_k^\dagger}{\phi}\\
+        &= \ev{b_j^\dagger b_j}{\phi} \ev{b_k^\dagger b_k}{\phi}\\
+        &\hphantom{=~} - [ \alpha^* C \beta^\T + \beta (\I - C^\T) \alpha^\dagger ]_{jk} [\beta^* C \alpha^\T + \alpha (\I - C^\T) \beta^\dagger]_{jk}\\
+        &\hphantom{=~} + [ \alpha^* C \alpha^\T + \beta (\I - C^\T) \beta^\dagger ]_{jk} [ \I - \alpha C^\T \alpha^\dagger - \beta^* (\I - C) \beta^\T ]_{jk}.
+    \end{split}
+    \end{equation}
+    Now sum each term from Wick's theorem over $j$ and $k$. The first simply yields $\ev{\Num}{\psi}^2$. The second is
+    \begin{equation}
+    \begin{split}
+        &\hphantom{=~} \sum_{j,k=1}^n [ \alpha^* C \beta^\T + \beta (\I - C^\T) \alpha^\dagger ]_{jk} [\beta^* C \alpha^\T + \alpha (\I - C^\T) \beta^\dagger]_{jk}\\
+        &= \sum_{j,k=1}^n [ \alpha^* C \beta^\T + \beta (\I - C^\T) \alpha^\dagger ]_{jk} [\beta C^* \alpha^\dagger + \alpha^* (\I - C^\dagger) \beta^\T]_{jk}^*\\
+        &= \sum_{j,k=1}^n [ \alpha^* C \beta^\T + \beta (\I - C^\T) \alpha^\dagger ]_{jk} [ \beta C^\T \alpha^\dagger + \alpha^* \beta^\T - \alpha^* C \beta^\T ]_{jk}^*\\
+        &= -\sum_{j,k=1}^n [ \alpha^* C \beta^\T + \beta (\I - C^\T) \alpha^\dagger ]_{jk} [ \alpha^* C \beta^\T + \beta (\I - C^\T) \alpha^\dagger - \alpha^* \beta^\T - \beta \alpha^\dagger ]_{jk}^*\\
+        &= -\|\alpha^* C \beta^\T + \beta (\I - C^\T) \alpha^\dagger\|_F^2,
+    \end{split}
+    \end{equation}
+    where on the last line we used that $\alpha^* \beta^\T + \beta \alpha^\dagger = 0$ due to unitarity of $\Omega Z \Omega^\dagger$. The third term from Wick's theorem is
+    \begin{equation}
+    \begin{split}
+        &\hphantom{=~} \sum_{j,k=1}^n [ \alpha^* C \alpha^\T + \beta (\I - C^\T) \beta^\dagger ]_{jk} [ \I - \alpha C^\T \alpha^\dagger - \beta^* (\I - C) \beta^\T ]_{jk}\\
+        &= \sum_{j,k=1}^n [ \alpha^* C \alpha^\T + \beta (\I - C^\T) \beta^\dagger ]_{jk} [ \I - \alpha^* C^\dagger \alpha^\T - \beta (\I - C^*) \beta^\dagger ]_{jk}^*\\
+        &= \tr(\alpha^* C \alpha^\T + \beta (\I - C^\T) \beta^\dagger) - \|\alpha^* C \alpha^\T + \beta (\I - C^\T) \beta^\dagger\|_F^2\\
+        &= \ev{\Num}{\psi} - \|\alpha^* C \alpha^\T + \beta (\I - C^\T) \beta^\dagger\|_F^2.
+    \end{split}
+    \end{equation}
+    We collect these results to obtain
+    \begin{align}
+        \ev{\Num^2}{\psi} &= \ev{\Num}{\psi}^2 + \|\alpha^* C \beta^\T + \beta (\I - C^\T) \alpha^\dagger\|_F^2 + \ev{\Num}{\psi} - \|\alpha^* C \alpha^\T + \beta (\I - C^\T) \beta^\dagger\|_F^2 \notag\\
+        &\leq (1 + \|\beta\|_F^2)^2 + (1 + \|\beta\|_F^2) + \|\alpha^* C \beta^\T + \beta (\I - C^\T) \alpha^\dagger\|_F^2.\label{eq:num2_intermediate_bound}
+    \end{align}
+    It remains to bound the last term. Note that the Frobenius norm has the property $\|AB\|_F \leq \|A\|_F \|B\|$, which is stronger than mere submultiplicativity. Use this property to get
+    \begin{equation}\label{eq:fro_norm_aCb}
+    \begin{split}
+        \|\alpha^* C \beta^\T + \beta (\I - C^\T) \alpha^\dagger\|_F &\leq \|\alpha^* C \beta^\T\|_F + \|\beta (\I - C^\T) \alpha^\dagger\|_F\\
+        &\leq \|\alpha\| \|C\| \|\beta\|_F + \|\beta\|_F \|\I - C\| \|\alpha\| \\
+        &\leq 2 \|\beta\|_F,
+    \end{split}
+    \end{equation}
+    where we used the additional fact that $\|\alpha\| \leq 1$ since $\alpha$ is a block within a unitary matrix. Plug this bound into \cref{eq:num2_intermediate_bound} to conclude the result of \cref{eq:num_bound_rep}.
+\end{proof}
+
+We remark that one could obtain a slightly tighter bound by placing the Frobenius norm onto the $C$ and $\I - C$ terms rather than $\beta$ in \cref{eq:fro_norm_aCb}. We opt for the looser bound above due to clarity of presentation, as this ultimately only affects constant factors in our analysis.
+
+\subsubsection{Perturbed $\U(1)$ phase estimation}
+
+The final piece of the base passive algorithm is to learn the overall phase of $U$. Again, the procedure from is unchanged from \cref{sec:phase_learning};~we only need to re-analyze the error bounds in the presence of $Z$. Following the presentation above, we will condition on the high-probability events that both $\bm{Z}$ and $\bm{W}$ (from \cref{eq:W_defn}) are close to identity.
+
+\begin{theorem}\label{thm:active_alg_phase}
+    Let $Q \in \Orth(2n)$ and $0 < \varepsilon, p < \frac{1}{2}$. Suppose we have matrices $\widehat{Q}_{\acttext} \in \Orth(2n)$ and $\widehat{U} \in \U(n)$, such that:
+    \begin{enumerate}
+        \item $\phdist(\widehat{U}, U) \leq \varepsilon$ where $U$ corresponds to $Q_{\pastext}$ as in \cref{eq:Qpas_defn}, and
+        \item $\|Z - \I\| \leq \varepsilon $ where $Z = \widehat{Q}_{\acttext}^\T Q \widehat{Q}_{\pastext}^\T$ ($\widehat{Q}_{\pastext} \in \USp{2n}$ corresponds to $\widehat{U}$).
+    \end{enumerate}
+    Using $\O(\log(1/p)/\varepsilon^2)$ queries to $\act(Q)$, we can output a unitary matrix $\bm{U}^{\sharp}$ such that
+    \begin{equation}
+        \|\bm{U}^{\sharp} - U\| \leq 9\varepsilon \quad \text{except with probability } 2p.
+    \end{equation}
+\end{theorem}
+
+\begin{proof}
+    Begin by observing that the unitary we apply is
+    \begin{equation}
+        \act(\widehat{Q}_{\acttext}^\T) \act(Q) \pas(\widehat{U}^\dagger) = \act(Z) \pas(U) \pas(\widehat{U}^\dagger) = \act(Z) \pas(W) \pas(e^{i\theta} \I),
+    \end{equation}
+    where $\theta \in [-\pi, \pi)$ and $W \in \U(n)$ are as in \cref{eq:W_defn}. The analysis is therefore identical to \cref{thm:phase_est_copies}, up to conjugating $X$ and $Y$ by $\act(Z)$. Let us re-define $\ket{\widetilde{\Psi}(\theta)} \coloneqq \act(Z) \pas(W) \ket{\Psi(\theta)}$ and write $[\alpha W]_{11} = re^{i\xi}$. We will show shortly that
+    \begin{subequations}\label{eq:perturbed_cos}
+    \begin{align}
+        \ev{X}{\widetilde{\Psi}(\theta)} &= r \cos(\theta + \xi),\\
+        \ev{Y}{\widetilde{\Psi}(\theta)} &= r \sin(\theta + \xi).
+    \end{align}
+    \end{subequations}
+    The proof then follows \cref{thm:phase_est_copies,cor:phase_unitary_final} except that now $|r - 1| \leq \|\alpha W - \I\| \leq \|W - \I\| + \|\alpha - \I\| \leq 2 \varepsilon$.
+
+    We conclude with the derivation of \cref{eq:perturbed_cos}. Embed $Z$ into $\SO(2n+2)$ such that it acts on the ancilla mode trivially. In the $(\alpha, \beta)$ representation, the Bogoliubov transformation is
+    \begin{equation}
+        \act(Z)^\dagger a_1^\dagger a_{n+1}^\dagger \act(Z) = \sum_{m=1}^n (\alpha_{1m}^* a_m^\dagger + \beta_{1m} a_m) a_{n+1}^\dagger.
+    \end{equation}
+    The expectation of the $a_m^\dagger a_{n+1}^\dagger$ terms was computed in \cref{claim:passive_perturbed_cos}:
+    \begin{equation}
+        \ev{\pas(W)^\dagger a_m^\dagger a_{n+1}^\dagger \pas(W)}{\Psi(\theta)} = \frac{1}{2} e^{-i\theta} W_{m1}^*.
+    \end{equation}
+    The $a_m a_{n+1}^\dagger$ term follows an analogous calculation:
+    \begin{equation}
+    \begin{split}
+        \pas(W)^\dagger a_m a_{n+1}^\dagger \pas(W) &= \sum_{j,k=1}^{n+1} [W \oplus 1]_{mj} [W \oplus 1]_{n+1,k}^* a_j a_k^\dagger
+    \end{split}
+    \end{equation}
+    and
+    \begin{equation}
+    \begin{split}
+        \ev{a_j a_k^\dagger}{\Psi(\theta)} &= \frac{1}{2} \l( \melem{\vac{n+1}}{a_j a_k^\dagger}{\vac{n+1}} + e^{i\theta} \melem{\vac{n+1}}{a_j a_k^\dagger}{1_1 1_{n+1}} \r.\\
+        &\hphantom{=~} \l. + \, e^{-i\theta} \melem{1_1 1_{n+1}}{a_j a_k^\dagger}{\vac{n+1}} + \melem{1_1 1_{n+1}}{a_j a_k^\dagger}{1_1 1_{n+1}} \r)\\
+        &= \frac{1}{2} (\delta_{jk} - \melem{1_1 1_{n+1}}{a_k^\dagger a_j}{1_1 1_{n+1}}) = B_{jk},
+    \end{split}
+    \end{equation}
+    where we define the matrix $B \coloneqq \frac{1}{2} \diag(0, 1, \ldots, 1, 0) \in \R^{(n+1) \times (n+1)}$. Hence
+    \begin{equation}
+    \begin{split}
+        \ev{\pas(W)^\dagger a_m a_{n+1}^\dagger \pas(W)}{\Psi(\theta)} = [(W \oplus 1) B (W^\dagger \oplus 1)]_{m,n+1} = 0
+    \end{split}
+    \end{equation}
+    since the last column of $(W \oplus 1) B (W^\dagger \oplus 1)$ is $0$. Altogether, we get
+    \begin{equation*}
+        \ev{\pas(W)^\dagger \act(Z)^\dagger a_1^\dagger a_{n+1}^\dagger \act(Z) \pas(W)}{\Psi(\theta)} = \frac{1}{2} e^{-i\theta} [\alpha W]_{11}^*. \qedhere
+    \end{equation*}
+\end{proof}
+
+\subsection{Piecing together the two-stage base algorithm}
+
+Let us now summarize the components constituting our base tomography algorithm for active FLOs. The idea is conceptually straightforward, outlined in \cref{alg:base_active}. Note that $C_1, C_2, C_3,$ and $K$ are some absolute constants;~an explicit but loose choice can be found below \cref{eq:base_queries}.
+
+\begin{algorithm}
+    \caption{Learning active FLOs, base case:~$\acttomo(\act(Q), \varepsilon, \delta)$}\label{alg:base_active}
+    \setcounter{AlgoLine}{0}
+    \KwInput{Query access to an $n$-mode active FLO $\act(Q)$ and error parameters $\varepsilon, \delta \in (0, 1)$.}
+    
+    \KwOutput{An orthogonal matrix $\widehat{\bm{Q}}$ such that $\|\widehat{\bm{Q}} - Q\| \leq \varepsilon$ with probability at least $1 - \delta$.}
+
+    \BlankLine
+
+    Let $N_{\acttext} \gets \l\lceil \frac{C_1 n^3 \log(K n/\delta)}{\varepsilon^2} \r\rceil$;
+    
+    $\bm{\covmat}^{\star} \gets \gausstomo(\act(Q) \ket{\vac{n}}, N_{\acttext})$; \hfill \Comment{\cref{alg:gauss}}
+
+    Compute the normal form of $\bm{\covmat}^{\star} = \widehat{\bm{Q}}_{\acttext} J \widehat{\bm{Q}}_{\acttext}^\T$;
+
+    Construct the FLO circuit $\act(\widehat{\bm{Q}}_{\acttext}^\T)$;
+
+    Let $N_{\pastext} \gets \l\lceil \frac{C_2 n^2 \log(K n^2/\delta)}{\varepsilon^2} \r\rceil$;
+
+    Let $N_{\ph} \gets \l\lceil \frac{C_3 \log(K/\delta)}{\varepsilon^2} \r\rceil$;
+    
+    $\bm{U}^{\sharp} \gets \pastomo(\act(\widehat{\bm{Q}}_{\acttext}^\T) \act(Q), N_{\pastext}, N_{\ph})$; \hfill \Comment{\cref{alg:base_passive}}
+
+    Set $\widehat{\bm{Q}}_{\pastext} \gets \begin{pmatrix}
+        \Re \bm{U}^{\sharp} & -\Im \bm{U}^{\sharp}\\
+        \Im \bm{U}^{\sharp} & \Re \bm{U}^{\sharp}
+    \end{pmatrix}$;\label{line:Q_pas}
+    
+    \Return{$\widehat{\bm{Q}} \gets \widehat{\bm{Q}}_{\acttext} \widehat{\bm{Q}}_{\pastext}$}
+\end{algorithm}
+
+\begin{claim}
+    The output of \cref{alg:base_active} is correct and costs $\O(n^3 \log(n/\delta) / \varepsilon^2)$ queries.
+\end{claim}
+
+\begin{proof}
+    The algorithm begins by running $\gausstomo$ on $N_{\acttext}$ copies of the state $\act(Q) \ket{\vac{n}}$. By \cref{cor:vacuum_learning_error}, if we take $N_{\acttext} = \l\lceil \frac{32 n^2 \log(4n/\eta_{\acttext})}{\delta_{\acttext}^2} \r\rceil$ then there exists a symplectic $\bm{Q}_{\pastext} \in \USp{n}$ such that $\|\widehat{\bm{Q}}_{\acttext} \bm{Q}_{\pastext} - Q\| \leq \delta_{\acttext}$, except with probability $\eta_{\acttext}$.
+    
+    Define $\bm{Z} \coloneqq \widehat{\bm{Q}}_{\acttext}^\T Q \bm{Q}_{\pastext}^\T$ and let $\bm{U}$ be the $\U(n)$-representation of $\bm{Q}_{\pastext}$. Condition on the success of the previous step. The circuit $\bm{\Circ} \coloneqq \act(\widehat{\bm{Q}}_{\acttext}^\T) \act(Q)$ is equivalent to $\act(\bm{Z}) \pas(\bm{U})$, which we input into $\pastomo$. By convention, $N_{\pastext}$ is the number of copies per state of the form $\ket{\psi_j} \coloneqq \bm{\Circ} \ket{1_j}$ and $\ket{\widetilde{\psi}_j} \coloneqq \bm{\Circ} \pas(F^\dagger) \ket{1_j}$ prepared by $\pastomo$, for a total of $2n N_{\pastext}$ queries to $\act(Q)$. The error analysis for this subroutine is as follows. Set $\delta_{\acttext} = \frac{c}{\sqrt{n}}$ for some small $c < 1$ to be determined later. Then we can use \cref{cor:stage2_copy_complexity}, which implies that $N_{\pastext} = \l\lceil \frac{48n \log(2n/\eta_{\pastext})}{\delta_{\pastext}^2} \r\rceil$ copies suffices to learn an RDM to error $\delta_{\pastext}$ in operator norm, except with probability $\eta_{\pastext}$. We set $\delta_{\pastext} = \frac{c}{\sqrt{n}}$ as well, allowing us to use \cref{thm:stage_2_alg} to find a unitary $\widehat{\bm{U}}$ such that $\phdist(\widehat{\bm{U}}, \bm{U}) \leq 200\sqrt{2}c$ except with probability $2n\eta_{\pastext}$.
+
+    The final piece of $\pastomo$ is the $\U(1)$ phase estimation. This returns a phase $\widehat{\bm{\theta}} \in (-\pi, \pi]$ such that, by \cref{thm:active_alg_phase}, the unitary $\bm{U}^\sharp \coloneqq e^{i\widehat{\bm{\theta}}} \widehat{\bm{U}}$ obeys $\|\bm{U}^\sharp - \bm{U}\| \leq 1800\sqrt{2}c$. Conditioned on all prior steps succeeding, this holds with probability $1 - 2\eta_{\ph}$ if we make $2N_{\ph} = 2\l\lceil \frac{(6 + 4\sqrt{2}) \log(2/\eta_{\ph})}{80000 c^2} \r\rceil$ queries to $\act(Q)$ (\cref{thm:phase_est_copies}). The unconditional success probability is therefore at least $1 - \eta_\acttext - 2n\eta_\pastext - 2\eta_\ph$ by a union bound, to achieve an error of
+    \begin{equation}
+        \|\widehat{\bm{Q}}_\acttext \widehat{\bm{Q}}_\pastext - Q\| \leq \frac{c}{\sqrt{n}} + 1800\sqrt{2}c.
+    \end{equation}
+    Choosing $c = \frac{\varepsilon}{2600}$ is more than enough to bound this by $\varepsilon$, and choosing $\eta_\acttext = \frac{\delta}{3}$, $\eta_\pastext = \frac{\delta}{6n}$, and $\eta_\ph = \frac{\delta}{6}$ bounds the failure probability by $\delta$. The resulting query complexity is
+    \begin{align}
+        N_\acttext + 2n N_\pastext + 2 N_\ph &= \l\lceil \frac{32 n^2 \log(4n/\eta_{\acttext})}{\delta_{\acttext}^2} \r\rceil + 2n \l\lceil \frac{48n \log(2n/\eta_{\pastext})}{\delta_{\pastext}^2} \r\rceil + 2 \l\lceil \frac{(6 + 4\sqrt{2}) \log(2/\eta_{\ph})}{80000 c^2} \r\rceil \notag\\
+        &\leq \l\lceil \frac{C_1 n^3 \log(K n/\delta)}{\varepsilon^2} \r\rceil + 2n \l\lceil \frac{C_2 n^2 \log(K n^2/\delta)}{\varepsilon^2} \r\rceil + 2 \l\lceil \frac{C_3 \log(K/\delta)}{\varepsilon^2} \r\rceil, \label{eq:base_queries}
+    \end{align}
+    where one can take $C_1 = 2.2 \times 10^8$, $C_2 = 3.3 \times 10^8$, $C_3 = 1000$, and $K = 12$.
+\end{proof}
+
+If we instead only target \cref{item:anc_2} from \cref{rem:ancilla_free_intro} (ancilla-free learning with parity-conserving interferometry), then we only aim to learn $\act(Q)$ up to a factor of $e^{i\pi\,\Num}$. The $\SO(2n)$-representation of this is $-\I$, hence the distance metric in \cref{alg:base_active} should be changed to the projective metric $\min_{s \in \{\pm 1\}} \|\widehat{\bm{Q}} - s Q\|$. This is precisely what it means to learn the $\U(1)$ phase $\bm{\theta}$ up to mod $\pi$;~the rest of the argument follows without modification.
+
+\subsection{Applying the bootstrap}
+
+As with the passive algorithm, bootstrapping to Heisenberg scaling is straightforward. We will only explicitly write down the analysis the diamond-distance learner here;~the ancilla-free analysis is completely analogous.
+
+\begin{theorem}[\cref{thm:active_alg_intro}]\label{thm:active_alg_main}
+    The output of $\bootstrap(\acttomo; \act(Q), \frac{\varepsilon}{n}, \delta)$ describes an FLO which is $\varepsilon$-close to $\act(Q)$ in diamond distance, with probability at least $1 - \delta$. The algorithm costs $\O(n^4 \log(n/\delta) / \varepsilon)$ queries, $\O(n^3/\varepsilon)$ quantum gates per experiment, and $\O(n^{\omega+3} \log^2(n/{\min\{\varepsilon, \delta\}}))$ classical computational time.
+\end{theorem}
+
+\begin{proof}
+    As \cref{alg:base_active} indicates, $\acttomo(\act(Q), \frac{1}{10}, \delta)$ makes $\O(n^3 \log(n/\delta))$ queries. Hence by \cref{prop:bootstrap_FLO} the bootstrapped process with error $\varepsilon/n$ makes a total of $\O(n^4 \log(n/\delta) / \varepsilon)$ queries. This error in the operator norm of the $\Orth(2n)$-representation is chosen such that the diamond distance error is at most $\varepsilon$, per \cref{prop:FLO_stability}. See \cref{thm:passive_alg_main} for the gate complexity argument (note that both passive and active FLOs use $\O(n^2)$ gates).
+
+    For the classical cost, we have that the circuit for $\act(\bm{V}_t^\dagger)$ can be determined in $\O(n^3)$ time (this only needs to be calculated once per iteration). For each iteration $t$,
+    \begin{enumerate}
+        \item $\gausstomo$ and computing the normal form costs $\O(N_\acttext n^\omega + n^3) = \O(n^{\omega+3} \log(n/\delta_t))$ operations (\cref{prop:final_gauss_alg_analysis});
+
+        \item Determining the circuit for $\act(\widehat{\bm{Q}}_{\acttext})$ costs $\O(n^3)$ operations;
+
+        \item $\pastomo$ costs $\O(n^4 \log(n/\delta_t))$ operations (from \cref{thm:passive_alg_main}, adjusted to account for the fact that the perturbed RDM estimates are rank-$\O(n)$ rather than rank-$1$);
+
+        \item Forming $\widehat{\bm{Q}}_{\acttext} \widehat{\bm{Q}}_{\pastext}$ costs $\O(n^\omega)$ operations.
+    \end{enumerate}
+    The $\gausstomo$ step asymptotically dominates, so the total time complexity is
+    \begin{equation*}
+        \O\l( \sum_{t=0}^T n^{\omega+3} \log(n/\delta_t) \r) = \O\l( n^{\omega+3} (\log(n/\delta) T + T^2) \r) = \O\l( n^{\omega+3} \log^2(n/{\min\{\varepsilon, \delta\}}) \r). \qedhere
+    \end{equation*}
+\end{proof}

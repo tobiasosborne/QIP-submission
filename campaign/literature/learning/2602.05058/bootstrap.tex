@@ -1,0 +1,59 @@
+\section{The bootstrap framework}
+
+Here we review some technical aspects of the bootstrap algorithm, depicted in \cref{alg:bootstrap_process}. We closely follow the presentation of \cite{haah2023query}, making only a few minor modifications where appropriate.
+
+\begin{algorithm}
+    \caption{Bootstrapping to the Heisenberg limit:~$\bootstrap(\alg; \act(Q), \varepsilon, \delta)$}
+    \label{alg:bootstrap_process}
+    \setcounter{AlgoLine}{0}
+    
+    \KwInput{Query access to $\act(Q)$, error parameters $\varepsilon, \delta \in (0, 1)$, and FLO tomography algorithm $\alg : (\act(Q), \varepsilon, \delta) \mapsto \widehat{\bm{Q}}$ such that $\dist(\widehat{\bm{Q}}, Q) \leq \varepsilon$ with probability $\geq 1 - \delta$.}
+    \nonl \hfill \Comment{Suppose $\alg$ uses $q \log(K/\delta) / \varepsilon^2$ queries}
+    
+    \KwOutput{An estimate $\widehat{\bm{Q}}$ such that $\dist(\widehat{\bm{Q}}, Q) \leq \varepsilon$ with probability $\geq 1 - \delta$.}
+    \nonl \hfill \Comment{Using only $\O(q \log(K/\delta) / \varepsilon)$ queries}
+
+    \BlankLine
+
+    Let $\varepsilon_0 \gets \frac{1}{50}$; \hfill \Comment{Can take $\varepsilon_0 = \frac{1}{10}$ if $\dist$ is non-projective}
+
+    Let $T \gets \lceil \log_2(1/\varepsilon)\rceil$;
+
+    Let $\bm{V}_0 \gets \I$;
+
+
+    \For{$t = 0, 1, \ldots, T$}{
+        Let $p_t \gets 2^t$;
+
+        Let $\delta_t \gets \frac{\delta}{2^{T + 1 - t}}$;
+
+        Construct the FLO circuit $\act(\bm{V}_t^\dagger)$;
+
+        $\bm{Q}_t \gets \alg((\act(Q) \act(\bm{V}_t^\dagger))^{p_t}, \varepsilon_0, \delta_t)$;
+    
+        Set $\bm{V}_{t+1} \gets \bm{Q}_t^{1/p_t} \bm{V}_t$;
+    }
+
+    \Return{$\widehat{\bm{Q}} \gets \bm{V}_{T+1}$}
+\end{algorithm}
+
+\begin{proposition}\label{prop:bootstrap_FLO}
+    The output of \cref{alg:bootstrap_process} is correct for either of the following choices of $\dist$:
+    \begin{enumerate}
+        \item Projective:~$\dist(U, V) = \min_{|s| = 1} \|U - s V\|$,\footnote{The minimization of $s$ occurs over the same field as that of $U$ and $V$.}
+        \item Non-projective:~$\dist(U, V) = \|U - V\|$,
+    \end{enumerate}
+    where either $U, V \in \U(n)$ (passive case) or $\Orth(2n)$ (active case). Furthermore if the base algorithm $\alg$ uses $\frac{q \log(K/\delta_t)}{\varepsilon_0^2}$ queries per iteration $t$ (for some $t$-independent parameters $q$ and $K$), then $\bootstrap(\alg)$ uses a total of $\O\l(\frac{q \log(K/\delta)}{ \varepsilon_0^2 \varepsilon}\r)$ queries. 
+\end{proposition}
+
+\begin{proof}
+    This is essentially proven in \cite[Theorem 3.3]{haah2023query}. We only address some minor details\footnote{Some of these points were also discussed in \cite[Remark 3.4]{haah2023query}.} relevant to our setting. The original statement of applies directly to the passive FLO case over the projective metric. But the distance bounds they use also hold for the non-projective metric, with slightly smaller constants:
+    \begin{equation}\label{eq:frac_power_nonproj}
+        \|U^{1/p} - V^{1/p}\| \leq \frac{\pi}{p} \|U - V\|
+    \end{equation}
+    for any $p \geq 1$ and $U = e^X, V = e^Y$ such that $\|X\|, \|Y\| < \frac{1}{\pi}$~\cite[Eq.~(46)]{haah2023query}. The rest of their argument can then be used without modification.
+    
+    The statement also applies to active FLOs. It clearly holds over $\SO(2n)$ because this is a connected Lie subgroup of $\U(2n)$. To extend to the full orthogonal group, recall that the coset $\Ominus(2n)$ is equal to $X \cdot \SO(2n)$ for any reflection $X$. Thus for any two $U, V \in \Orth^{-}(2n)$ there exist $U', V' \in \SO(2n)$ such that $U = XU'$, $V = XV'$, and so the distance bounds apply by unitary invariance. Note that in the case that, say, $U \in \SO(2n)$ but $V \in \Ominus(2n)$, we always have $\min_{s\in\{\pm 1\}} \|U - sV\| = \|U - V\| = 2$;~taking $\varepsilon_0 \leq \frac{1}{10}$ is more than enough to avoid this happening.
+
+    Finally we remark on some constants. Because we are not concerned with Item (b) from \cite[Theorem 3.3]{haah2023query}, one can choose a larger constant $\varepsilon_0 = \frac{1}{50}$ and exponent base for $\delta_t = \frac{\delta}{2^{T+1-t}}$ to achieve the desired final error and success probability. In fact, for the non-projective metric we can take any $\varepsilon_0 < \frac{1}{3\pi}$ because in that case, (1)~we only need to be within a ball of radius $r = \frac{1}{\pi}$ to improve the precision per iteration (guaranteed if $3\varepsilon_0 < r)$ and (2)~the tighter bound of \cref{eq:frac_power_nonproj} implies that the final error is $\frac{\pi}{p_T} \varepsilon_0 \leq \frac{1}{p_T} \leq \varepsilon$ if $\varepsilon_0 \leq \frac{1}{\pi}$ (already guaranteed by choosing $\varepsilon_0 < \frac{1}{3\pi}$).
+\end{proof}

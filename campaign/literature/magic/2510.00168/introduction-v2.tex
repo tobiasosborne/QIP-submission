@@ -1,0 +1,259 @@
+
+
+
+\section{Introduction}
+Given black-box access to an unknown unitary process, how efficiently can one reconstruct its action? This task---known as \emph{unitary process tomography}---is a central problem in quantum information and quantum computation.
+It has been extensively studied over the past several decades under various models and performance measures (see \cite[Section 1.3]{haah2023query} for a detailed overview).
+Recently, Haah, Kothari, O’Donnell, and Tang~\cite{haah2023query} established that $\Theta(4^n/\eps)$ queries are both necessary and sufficient to learn an unknown $n$-qubit unitary to $\eps$ accuracy in diamond norm. 
+
+A complementary challenge is to identify structured subclasses of unitary channels that admit \emph{efficient} learning algorithms in both query complexity and runtime. 
+This direction seeks to characterize which quantum dynamics are tractable to learn, and is practically relevant for the experimental verification of quantum devices. 
+Moreover, efficiently learnable circuit classes cannot be pseudorandom, so such algorithms delineate the boundary of pseudorandomness for quantum circuits, a direction that has received significant recent attention~\cite{ma2024note,ma2025howto,schuster2025random,lu2025parallelkacswalkgenerates,pmlr-v291-chia25a,foxman2025randomunitariesconstantquantum}.
+For these reasons, a growing line of work has identified efficiently learnable subclasses of quantum circuits, including constant-depth circuits~\cite{huang2024shallow}, fermionic matchgates~\cite{oszmaniec2022fermion}, Clifford circuits~\cite{low2009learning}, and other restricted models. 
+
+Despite this progress, existing efficient-learning results are tailored to specific circuit classes and rely on disparate techniques. 
+This raises a basic question: is there a common structural reason why many circuit classes are learnable?
+In this work, we answer this question by developing a general framework showing that if a generating set of Pauli operators remains low-complexity under conjugation by a unitary, then the unitary can be learned efficiently.
+This perspective provides a unifying explanation for a broad range of prior results, extends them to more expressive circuit classes, and in several cases yields algorithms with improved query and time complexity. 
+
+\subsection{The Unifying Framework}
+
+Our framework studies the action of the unknown unitary $U$ on Pauli operators via conjugation, i.e., the map $P \mapsto U^\dagger P U$. 
+Since the Pauli operators form a basis for all $n$-qubit operators, this action fully determines $U$. 
+In particular, it suffices to understand the action of $U$ on a \emph{generating set} of Pauli operators. 
+A set $G$ of Pauli operators is said to generate the Pauli group if every Pauli operator can be written as a product of elements of $G$ (up to global phase). 
+Our framework shows that if the operators $\{U^\dagger g U : g \in G\}$ have low-complexity Pauli spectra, then $U$ can be learned efficiently.
+
+We consider two natural notions of complexity of the Pauli spectrum. Any unitary $U$ admits a Pauli expansion $U = \sum_{P \in \{I,X,Y,Z\}^{\otimes n}} \alpha_P P$, where the coefficients $\{\alpha_P\}$ form the Pauli spectrum of $U$. We say that $U$ has \emph{Pauli dimensionality} $k$ if its spectrum is supported on a subgroup $G$ of size $2^k$, and \emph{Pauli sparsity} $s$ if its spectrum is supported on a set $S$ of size $s$. 
+These notions can be viewed as quantum analogues of Fourier dimensionality and sparsity in Boolean function analysis~\cite{gopalan2011testing}.
+
+Let $\distdiamond(\cdot,\cdot)$ denote the diamond distance, i.e., the standard worst-case distance measure between quantum channels. 
+
+\begin{theorem}[Combination of \cref{thm:generating-set-suffices,thm:efficient-learning-thm}]
+\label{thm:intro-framework}
+Let $G$ be a known generating set of Pauli operators, and let $U$ be an $n$-qubit unitary such that for every $g \in G$, the operator $U^\dagger g U$ has Pauli dimensionality $k$ (resp.\ Pauli sparsity $s$). Then there is an algorithm that outputs a unitary $V$ satisfying $\distdiamond(U, V) \leq \eps$ with probability at least $1-\delta$. The algorithm uses $\poly(2^k, n)\cdot \frac{\log(1/\delta)}{\eps}$ (resp.\ $\poly(s, n)\cdot \frac{\log(1/\delta)}{\eps^2}$) queries.
+\end{theorem}
+
+Thus, \cref{thm:intro-framework} reduces unitary learning to identifying a generating set $G$ for which $\{U^\dagger g U : g \in G\}$ have low-complexity Pauli spectra. 
+We therefore obtain learning algorithms for broad classes of quantum circuits by establishing this property. 
+
+
+Among the core technical ingredients underlying \cref{thm:intro-framework} are new learning algorithms for learning unitaries with low-complexity Pauli spectra. 
+
+\begin{theorem}[Informal version of \cref{cor:pauli-dimension-bootstrap,thm:learning-sparsity,cor:dimension-lowerbound,cor:pauli-sparsity-LB}]
+\label{thm:intro-pauli-dimension-sparsity}
+    Let $U$ be an $n$-qubit $k$-Pauli-dimensional (resp.\ $s$-Pauli-sparse) unitary. 
+    There is an efficient algorithm that outputs a unitary $V$ satisfying $\distdiamond(U,V) \leq \eps$ with high probability using $O(2^k k/\eps)$  (resp. $O(s^2/\eps^2)$) queries. 
+Moreover, any algorithm requires $\Omega(2^k/\eps)$ (resp. $\Omega(s/\eps)$) queries.
+\end{theorem}
+
+\cref{thm:intro-pauli-dimension-sparsity} provides the core primitives underlying \cref{thm:intro-framework}. 
+In particular, the efficiency of the resulting learning algorithms is governed by the complexity of these subroutines, and improvements to these primitives directly translate into improved algorithms for all circuit classes captured by our framework.
+This gives strong motivation for optimizing the performance of these subroutines.
+
+We make several remarks about \cref{thm:intro-framework,thm:intro-pauli-dimension-sparsity}.
+For unitaries with Pauli dimensionality $k$, the resulting algorithms are \emph{time efficient} in all cases.
+For unitaries with Pauli sparsity $s$, an additional challenge arises: the learning algorithms produce an operator $\hat{A}$ approximating $U$, which must be rounded to a nearby unitary $\hat{U}$. 
+In general, it is unclear how to perform this rounding while preserving sparsity efficiently, and we leave this as an open problem. 
+Nevertheless, in \cref{sec:sparsity}, we identify several natural settings in which this rounding step can be implemented efficiently. 
+All circuit classes considered in this work fall into these settings, and hence all of our resulting learning algorithms run in polynomial time.\footnote{If one only needs to apply a \emph{quantum channel} close to the unknown unitary, the classical rounding step can be avoided. 
+In particular, given $\hat{A}$, one can approximately implement its polar decomposition using standard techniques, e.g., the the algorithm of Quek and Rebentrost~\cite{quek2022fast}. This is because $\hat{A}$ is a linear combination of at most $s$ Pauli operators, and thus admits an efficient block-encoding via the Linear Combination of Unitaries (LCU) framework. See \cref{remark:quantum-polar} for details.}
+
+
+Except for an edge case, the algorithm for learning low-Pauli-dimensional unitaries (\cref{thm:intro-pauli-dimension-sparsity}) is query-optimal.\footnote{A Pauli subgroup of order $2^k$ admits a canonical generating set $\{x_1,\dots,x_a,z_1,\dots,z_{a+b}\}$ with $2a+b=k$. The additional factor of $k$ in the $O(2^k k/\eps)$ query complexity of \cref{thm:intro-pauli-dimension-sparsity} arises only in the regime $a = o(\log b)$. In all other regimes, our algorithm is query optimal. Whether this factor is necessary remains open.}
+When $k = 2n$, so that the Pauli spectrum has full support, \cref{thm:intro-pauli-dimension-sparsity} recovers the $\Theta(4^n/\eps)$ bound of Haah, Kothari, O’Donnell, and Tang~\cite{haah2023query}. 
+Thus, our result generalizes their optimal tomography algorithm to a broader setting, interpolating between the worst-case regime of arbitrary unitaries and structured subclasses that admit faster learning.
+
+Our work fits into a broader theme in quantum estimation: exploiting structure in the Pauli spectrum of quantum states and circuits. 
+This perspective has led to efficient algorithms for learning and testing quantum states, channels, and unitary processes~\cite{gross2021schur,grewal2023efficient,grewal_et_al:LIPIcs.ITCS.2023.64,grewal2024agnostictomographystabilizerproduct,grewal2023improved,hangleiter2023bell,leone2023learning,chen2024stabilizerbootstrappingrecipeefficient,arunachalam2025testing,bao2025tolerant,hinsche2025testing,mehraban2025improved,iyer2025toleranttestingstabilizerstates,Flammia2021paulierror,bao2023testing,nadimpalli2024qac0,chen2023testing,arunachalam_et_al:LIPIcs.ICALP.2024.13,pmlr-v291-vasconcelos25a}, and for quantum estimation more generally~\cite{gu2025magicinduced,grewal2024pseudoentanglementaintcheap}.
+Our results extend this paradigm to a unified framework for learning structured quantum circuits.
+
+Finally, a recent work due to Honjani and Heidari~\cite{honjani2026querylearningnearlypauli} study the problem of learning an unknown unitary that is promised to be $\eps$-close to an $s$-Pauli-sparse unitary, where closeness is measured in the $\ell_1$-distance of the Pauli coefficients, i.e., two unitaries $U = \sum_P \alpha_P P$ and $V = \sum_P \beta_P P$ are $\eps$-close if $\sum_P \abs{\alpha_P - \beta_P} \le \eps$. 
+Their algorithm uses $\widetilde{O}(s^6/\varepsilon^4)$ queries. In contrast, our \cref{thm:intro-pauli-dimension-sparsity} gives more efficient guarantees in the setting of exactly $s$-Pauli-sparse unitary channels.
+
+\subsection{Applications}
+\label{subsec:applications}
+
+\cref{thm:intro-framework} yields efficient learning algorithms for a broad range of quantum circuit classes. 
+At first glance, it may be unclear which circuits satisfy the condition that there exists a generating set $G$ for which $\{U^\dagger g U : g \in G\}$ have low-complexity Pauli spectra. 
+We show that this condition in fact captures a wide variety of natural and well-studied circuit classes, providing a unifying explanation for many previously disparate learning results. 
+Moreover, it extends beyond prior work, yielding efficient algorithms for more expressive classes of circuits than were previously known to be learnable.
+
+We illustrate this with representative examples and defer full details to \cref{sec:applications}. 
+In particular, \cref{thm:intro-framework} recovers prior results on learning arbitrary unitaries~\cite{haah2023query}, the Clifford hierarchy~\cite{low2009learning}, near-Clifford circuits~\cite{lai2022learning,leone-stabilizer-nullity}, shallow circuits~\cite{huang2024shallow}, fermionic matchgate circuits~\cite{oszmaniec2022fermion}, the matchgate hierarchy~\cite{matchgate-hierarchy}, and quantum juntas~\cite{chen2023testing}. 
+Here, ``near-Clifford'' refers to circuits consisting of Clifford gates together with $O(\log n)$ non-Clifford single-qubit gates, and a quantum $k$-junta is a unitary acting nontrivially on only $k$ of $n$ qubits.
+
+Importantly, prior works relied on techniques tailored to each circuit class. 
+In contrast, all of these results arise as direct consequences of \cref{thm:intro-framework}, showing that the low-complexity Pauli spectra condition provides a unifying principle for efficient unitary learning.
+
+
+\paragraph{Quantum $k$-juntas}\label{para:juntas-intros}
+An $n$-qubit quantum $k$-junta is a unitary that acts nontrivially on only $k$ of the $n$ qubits. 
+We obtain a query-optimal learning algorithm for quantum $k$-juntas.
+
+\begin{corollary}[Informal version of \cref{cor:optimal-junta,thm:junta-lowerbound}]
+\label{thm:junta-informal}
+Let $U$ be an $n$-qubit quantum $k$-junta. 
+Given query access to $U$, there is a time-efficient algorithm that outputs $V$ satisfying $\distdiamond(U,V) \leq \eps$ with probability at least $1-\delta$ using $O\!\left(\tfrac{4^k}{\eps}\log\!\tfrac{1}{\delta}\right)$ queries. 
+This query complexity is optimal up to constant factors.
+\end{corollary}
+
+Our result yields exponential improvements in both query and time complexity over prior work. 
+Compared to \cite{chen2023testing}, we improve the query complexity quadratically in $\eps$ while achieving the stronger guarantee of learning in diamond distance. 
+The algorithm of \cite{huang2024shallow} relies on enumerating all $k$-local Pauli operators and is therefore efficient only when $k = O(1)$, whereas our algorithm remains efficient for $k = O(\log n)$.
+
+
+
+\paragraph{Compositions of shallow and near-Clifford circuits}
+Prior work gives efficient learning algorithms for constant-depth circuits~\cite{huang2024shallow} and for Clifford circuits with a small number of non-Clifford gates~\cite{leone-stabilizer-nullity}, but these techniques do not extend to their composition.
+
+Using \cref{thm:intro-framework}, we obtain a unified algorithm that improves on both prior works and extends to compositions of shallow and near-Clifford circuits.
+
+\begin{theorem}[Informal version of \cref{thm:learn-magic-heirarchy}]
+\label{thm:learn-magic-heirarchy-informal}
+Let $U$ be an $n$-qubit unitary of the form $U = QC$ or $U = CQ$, where $Q$ is a depth-$d$ circuit and $C$ is a Clifford circuit augmented with $t$ single-qubit non-Clifford gates. 
+Then $U$ can be learned efficiently for $d = O(\log \log n)$ and $t = O(\log n)$.
+\end{theorem}
+
+This is the first result that simultaneously handles shallow and near-Clifford circuits, unifying the techniques developed for these settings.
+Our algorithm is efficient for $d = O(\log \log n)$ and $t = O(\log n)$, which are both provably optimal.
+In particular, we show that any algorithm requires exponential dependence on $t$ and doubly exponential dependence on $d$ (see \cref{sec:lower-bounds}).
+
+Our algorithm remains efficient for depth $O(\log \log n)$ circuits, whereas \cite{huang2024shallow} can only learn constant-depth circuits. 
+Similarly, \cite{leone-stabilizer-nullity} handles only Clifford circuits augmented with $T$ gates, whereas our algorithm applies to arbitrary single-qubit gates. 
+We note that the class of unitaries covered by \cref{thm:learn-magic-heirarchy-informal} includes the first level of the recently introduced \emph{Magic Hierarchy}~\cite{parham2025quantumcircuitlowerbounds}.
+
+
+
+\paragraph{Compositions of fermionic matchgates and Clifford circuits.}
+Fermionic matchgates correspond to fermionic Gaussian unitaries under the Jordan--Wigner transformation~\cite{valiant2002quantum,terhal2002classical}. 
+Prior work gives efficient learning algorithms for fermionic matchgate circuits~\cite{oszmaniec2022fermion,christensen2026learningfermioniclinearoptics}.
+
+Using \cref{thm:intro-framework}, we extend these results to compositions with Clifford circuits, analogous to \cref{thm:learn-magic-heirarchy-informal}.
+
+\begin{theorem}[Informal version of \cref{thm:learn-match-plus-clifford}]
+\label{thm:intro-learn-matchgate-compositions}
+Let $U$ be an $n$-qubit unitary of the form $U = FC$ or $U = CF$, where $F$ is a fermionic matchgate circuit and $C$ is a Clifford circuit. 
+Then $U$ can be learned efficiently using queries $O(n^7/\eps^2)$ and time $O(n^8/\eps^2)$.
+\end{theorem}
+
+This shows that our framework extends beyond shallow circuits and juntas to other structured models such as fermionic systems, and continues to apply even under composition with Clifford operations.
+
+\paragraph{Further applications}
+We conclude with two brief remarks highlighting additional consequences of our framework.
+First, our framework applies to a substantially more general class of unitaries than quantum $k$-juntas. For example, we can efficiently learn any unitary consisting of $O(1)$ alternating layers of near-Clifford circuits and arbitrary $O(\log n)$-juntas (not necessarily acting on the same qubits); see \cref{cor:alternating-junta-clifford}.
+
+
+Second, our techniques naturally extend to alternative distance measures. 
+For example, one can obtain analogues of our results in Frobenius distance, recovering and extending prior work on learning $\mathsf{QAC}^0$ circuits~\cite{pmlr-v291-vasconcelos25a} and low-degree unitaries~\cite{arunachalam_et_al:LIPIcs.ICALP.2024.13}. 
+We omit the details, as they closely follow from our framework and do not introduce new technical ideas.
+
+\subsection{Technical Overview}
+
+\paragraph{The unifying framework}
+At a high level, our approach reduces the problem of learning an unknown unitary $U$ to learning the Heisenberg evolution of a generating set of Pauli operators. 
+Concretely, \cref{thm:intro-framework} shows that it suffices to learn approximations to the operators $\{U^\dagger g U : g \in G\}$.
+This reduction proceeds in three steps.
+
+First, in \cref{thm:generating-set-suffices}, we establish an information-theoretic guarantee: if two unitaries $U$ and $V$ have similar conjugation action on a generating set $G$ (i.e., $U^\dagger g U$ and $V^\dagger g V$ are close for all $g\in G$), then $U$ and $V$ are close in diamond distance. 
+This shows that learning the Heisenberg evolution of $G$ is information-theoretically sufficient to learn $U$ itself.
+
+Second, we give an efficient \emph{compiler} (\cref{thm:efficient-learning-thm}) that reconstructs a unitary $V$ from approximate descriptions of $\{U^\dagger g U : g \in G\}$. 
+Our construction builds on the approach of Huang et al.~\cite{huang2024shallow}, who showed how to combine information about weight-one Pauli operators into a global approximation of $U$.
+We generalize this approach to arbitrary generating sets of Pauli operators.
+A key idea in the construction is to express $U^\dagger \otimes U$ as a product of local terms, each depending only on the conjugation of single-qubit Pauli operators, allowing us to assemble a global approximation from a product of local estimates.
+
+Third, we design learning algorithms for the conjugated operators $U^\dagger g U$. 
+Specifically, we design algorithms to learn the conjugated operators when they have low-complexity Pauli spectra. 
+In particular, we develop algorithms for the cases where the operators are low Pauli dimensional and Pauli sparse.
+
+\paragraph{Learning $k$-Pauli dimensionality}\label{para:k-pauli-dimension}
+We now sketch our algorithm for learning unitaries whose Pauli spectrum is supported on a subgroup $G$ of size $2^k$.
+
+At a high level, the algorithm proceeds in four steps. 
+First, we approximately learn the subgroup $G$ supporting the Pauli spectrum of $U$ via Bell sampling of the Choi state. 
+Second, we conjugate $U$ by an efficiently computable Clifford circuit to reduce the problem to learning a unitary that is \emph{approximately block-diagonal}. 
+Third, we learn this approximately block-diagonal unitary and reconstruct $U$. 
+Finally, we apply a bootstrapping technique to improve the dependence on $\eps$ from $1/\eps^2$ to $1/\eps$, achieving Heisenberg-limited scaling without inverse access to $U$.
+
+The main technical challenge lies in the third step. 
+A natural approach is to apply the unitary learning algorithm of \cite{haah2023query} independently to each block. 
+However, this fails to preserve relative phase information between blocks and leads to an overall query complexity of $O(4^k)$, which is considerably worse than the $O(2^k)$ achieved by our algorithm.
+Our key idea is to instead learn all blocks \emph{simultaneously}. 
+We perform tomography on superpositions over the block index so that each recovered column encodes all blocks in parallel, preserving their relative phases.
+
+This parallelization approach, however, only succeeds if the unitary is \emph{exactly} block-diagonal. 
+Our reduction yields only an \emph{approximately} block-diagonal unitary, and the resulting off-block entries introduce noise that destroys the parallelization.
+A key technical tool developed in this work is \emph{Pauli projection}. 
+Given a subgroup $\widehat{G}$ and query access to $U=\sum_{P\in\mathcal P}\alpha_P P$, we define the Pauli projection of $U$ onto $\widehat{G}$ as
+\[
+\Pi_{\widehat{G}}(U) \coloneqq \sum_{P\in \widehat{G}} \alpha_P P.
+\]
+Note that $\Pi_{\widehat{G}}(U)$ will not generally be unitary. 
+The crucial observation is that $\Pi_{\widehat{G}}(U)$ admits a Pauli-twirl representation,
+\[
+\Pi_{\widehat{G}}(U)=\mathbb E_{P\in \widehat{G}^{\sympcomp}}[PUP],
+\]
+which allows us to implement a block-encoding of $\Pi_{\widehat{G}}(U)$ using only $O(1)$ forward queries to $U$. 
+This enables us to replace an approximately block-diagonal unitary with an exactly block-diagonal proxy that remains close to the original unitary, allowing the parallel tomography procedure to succeed.
+To our knowledge, this is the first use of linear-combination-of-unitaries (LCU) and block-encoding techniques to enable a unitary or state learning algorithm.
+
+\paragraph{Learning $s$-Pauli sparsity}
+We now sketch our algorithm for learning unitaries whose Pauli spectrum is supported on $s$ operators. 
+At a high level, we reduce unitary learning to a sparse state tomography problem.
+
+The key observation is that the Choi state of a unitary $U = \sum_{P \in \supp(U)} \alpha_P P$ can be written as a superposition over $s$ Bell basis states, with amplitudes given by the Pauli coefficients $\{\alpha_P\}$. 
+Thus, learning $U$ reduces to the following task: given copies of a state $\ket{\psi}$ supported on $s$ computational basis states, output a classical description of $\ket{\psi}$ that is $\eps$-close in trace distance.
+
+We develop a copy-optimal tomography algorithm for such states, which uses $O(s/\eps^2)$ samples and runs in $\poly(s)$ time.  
+By running the state tomography procedure, we can learn approximations $\{\wh{\alpha}_x\}$ of the Pauli coefficients and output the operator $\hat{A} = \sum_{P} \wh{\alpha}_P P$ that approximates $U$ and has support contained in $\supp(U)$.
+
+A key distinction from the low-Pauli-dimensional setting is that this approach yields an \emph{improper} learner in general: the output $\hat{A}$ is not guaranteed to be unitary. 
+While information-theoretically one can round $\hat{A}$ to a nearby unitary (e.g., via polar decomposition), doing so efficiently while preserving sparsity appears challenging, and whether such rounding can be performed in general remains an open question.
+Nevertheless, we identify several natural settings in which efficient rounding is possible, and all circuit classes studied in this work fall into these settings. 
+Consequently, all of our resulting learning algorithms run in polynomial time.
+
+
+\paragraph{Applications}
+The applications highlighted in \cref{subsec:applications} are obtained by instantiating our framework on specific circuit classes, by showing that their conjugation action on a suitable generating set has low-complexity Pauli spectra. 
+We further extend this approach to an infinite hierarchy of unitary classes in \cref{subsec:hierarchy}, yielding a general framework that also encompasses the Clifford hierarchy~\cite{low2009learning}, the matchgate hierarchy~\cite{matchgate-hierarchy}, and compositions such as $O(1)$ alternations of $O(\log n)$-juntas with near-Clifford circuits. We defer further details to \cref{sec:qnc-plus-clifford,sec:applications}.
+
+
+
+\subsection{Open Problems}
+\label{subsec:disc-open-prob}
+
+Our work takes a step toward unifying unitary learning algorithms and extending them to more expressive circuit classes. 
+It leaves open several interesting problems related to the efficient learnability of structured quantum circuits.
+
+\paragraph{A framework for state learning}
+In \cref{thm:intro-framework}, we presented a sufficient condition for efficient unitary learning. 
+A natural question is whether there is an analogous framework for learning quantum states. 
+Is there a structural condition---analogous to the low-complexity Pauli spectrum condition studied here---that characterizes efficiently learnable classes of quantum states?
+
+\paragraph{Extending \cref{thm:intro-framework}}
+\cref{thm:intro-framework} reduces learning a unitary to learning the conjugated images of a generating set of Pauli operators, using a \emph{nonadaptive} reduction. 
+Can this reduction be strengthened further? 
+For example, can adaptive strategies extend the scope of the framework or improve its efficiency?
+
+It would also be valuable to identify additional natural and physically motivated classes of unitaries that satisfy the condition in \cref{thm:intro-framework}. 
+Conversely, it would be equally interesting to understand the limitations of the framework by exhibiting efficiently learnable classes of unitaries that do not appear to fit within it.
+
+\paragraph{Inverse-free learning and pseudorandomness.}
+The algorithms obtained through \cref{thm:intro-framework} require query access to both $U$ and $U^\dagger$, whereas the algorithms in \cref{thm:intro-pauli-dimension-sparsity,thm:junta-informal} use only forward access to $U$. 
+For instance, \cref{thm:learn-magic-heirarchy-informal}, which learns compositions of depth-$O(\log \log n)$ circuits with near-Clifford circuits, uses inverse queries. 
+Can this class be learned using only forward access to $U$?
+
+Both possibilities would be interesting. 
+A positive answer would require new algorithmic ideas beyond those developed here. 
+A negative answer could have implications for quantum pseudorandomness: it would suggest a class of unitaries that is learnable given access to both $U$ and $U^\dagger$, but not with access to $U$ alone. 
+Such a class would provide a candidate separation between weak and strong pseudorandom unitary ensembles (PRUs), where weak PRUs are secure against forward access while strong PRUs remain secure even given access to $U^\dagger$.
+
+
+\paragraph{Rounding of Pauli-sparse matrices to unitaries}
+Our learning algorithm for $s$-sparse unitaries outputs an approximate matrix $\hat{A}$ that is close to a Pauli-sparse unitary $U$ using polynomial time and queries. 
+However, we do not know how to efficiently round $\hat{A}$ to a unitary.
+We identify several natural settings where such rounding can be performed efficiently (see \cref{fact:very-sparse-rounding,fact:commute-rounding,fact:majorana-rounding}), and all applications in this work fall into these settings.
+Ideally, Pauli sparsity is also preserved in the rounding process.
+Whether efficient sparsity-preserving rounding is possible in general remains an interesting open problem.
+

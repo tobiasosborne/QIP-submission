@@ -1,0 +1,413 @@
+
+\section{Introduction}
+
+A central theme in quantum many-body physics is that locality constrains dynamics. 
+In \textit{geometrically local} systems (that is, lattices) such constraints are typically captured by Lieb-Robinson bounds \cite{Lieb1972, hastings2006spectral, nachtergaele2010LRB}.
+These bounds quantify the speed at which information percolates throughout the system, confining the time-evolution of local operators, to an effective \textit{lightcone} around the operator. 
+Lieb-Robinson bounds have played a foundational role in our understanding of locality  in quantum systems, underlying results on tensor network descriptions and area laws \cite{hastings2006solving, HastingsWen2005, hastingsAreaLaw, Alhambra_2021}, quantum and classical simulation algorithms \cite{Osborne_2006, haah2020quantum, wild2023classical, McDonough_2025}, and correlation-decay and stability properties \cite{hastings2006spectral, nachtergaele2006lieb, Bravyi2006, bravyi2010topological}.
+
+
+
+At the same time, many quantum systems of interest are not naturally described by lattice geometry. Examples include electronic-structure Hamiltonians \cite{WLA13, ogorman2021electronicstructurefixedbasis}, strongly correlated systems \cite{Sachdev_1993, SYK, Maldacena_rmkSYK}, mean-field models \cite{toth90, Bj_rnberg_2013, Bj_rnberg_2016}, expander-based qLDPC codes \cite{Tillich_2014, Hastings_2021, panteleev2022asymptoticallygoodquantumlocally, dinur2025expansionhigherdimensionalcubicalcomplexes}, all of which exhibit long-range or non-geometric interactions. Understanding how such \textit{all-to-all systems} scramble quantum information under time-evolution can be significantly more challenging, since 
+the usual notion of a lightcone is no longer the correct measure of operator growth  \cite{Lashkari_2013,Lucas_2020, chen2021operator}.  
+
+In this paper, we consider such families of all-to-all interacting Hamiltonians, and study the complexity of their thermal (or `Gibbs') state-preparation algorithms. Following the modern quantum Gibbs sampling paradigm, we study their dissipative state preparation under Lindbladian evolution (or, a continuous-time quantum Markov chain) \cite{Rall2023thermalstate,chen2023quantum,chen2023efficient, ding2024efficient, jiang2024quantum}. Recently, there has been significant interest in proofs of efficient convergence, or \textit{mixing times} for these algorithms, albeit, existing arguments for non-commuting systems are all limited to lattice Hamiltonians \cite{rouze2024efficient, rouze2024optimal, bakshi2025dobrushinconditionquantummarkov, BC26, vsmid2025rapid, tong2025fermions}. In part, this is since the analysis in prior work fundamentally relies on Lieb-Robinson bounds.
+
+The main result in this paper is a proof that arbitrary all-to-all $\sk$-local Hamiltonians with bounded strength interactions (see \cref{def:all-to-all}) admit a  Gibbs sampler \cite{chen2023efficient} with a system-size independent spectral gap at sufficiently high temperatures. Thus, such systems are \textit{fast-mixing}, and consequently admit fully-polynomial time quantum approximation schemes for partition functions and expectation values. 
+%simultaneously recovering prior work for lattice systems, and generalizing to complete hypergraphs and expander graphs. 
+Our argument is based on revisiting the recently introduced non-commutative versions of the Dobrushin conditions, sufficient conditions for rapid-mixing in quantum systems \cite{bakshi2025dobrushinconditionquantummarkov,MajewskiOlkiewiczZegarlinski1998, temme2015fast, rouze2024optimal}, under the quantum cluster expansion of  Neto\v{c}n\'y
+and Redig \cite{Neto2004, Mann_2021}. %The original, classical Dobrushin conditions \cite{dobrushin1985completely, dobrushin1987completely} are sufficient to establish mixing even in the all-to-all context \cite{Aizenman1987, HolleyStroock1987}, and it is this gap that we attempt to resolve in this work. 
+In the process, we hope that our techniques shed some light on the challenges in studying mixing times in all-to-all quantum systems, and serve as a stepping stone towards more complex disordered systems; see \cref{section:related} for further discussion. 
+
+
+
+%-- under a cluster expansion for the short-complex-time evolution of these systems. Paradoxically, 
+
+
+\subsection{Contributions}
+
+
+We consider generic $\sk$-local Hamiltonians on systems of $n$ qudits. We will state our results as a function of three notions of locality for such systems. 
+
+\begin{definition}
+    [All-to-all Hamiltonians]\label{def:all-to-all} Let $\vH:=\sum_{e\in \Gamma} \vh_e\otimes \vI_{[n]\setminus e}$ be a local Hamiltonian on $n$ qudits of local dimension $2^\sq$. The \textit{locality} $\sk$ of $\vH$ is the uniform support size $|\mathsf{supp}(\vh_e)| = \mathsf{k}.$ The \textit{degree} $\sd$ is the number of qudits any given qudit interacts with 
+        \begin{equation}
+        u\in [n]:\quad     \big|\{v:\exists e\in \Gamma \text{ s.t. } \{u, v\}\subseteq e\}\big|\leq \sd
+        \end{equation}
+   The \textit{interaction strength} $\sJ$ is the sum over terms coupling a pair of qudits $ u\neq v: \sum_{e\supseteq\{u,v\}} \|\vh_e\|\leq \sJ$.
+\end{definition}
+
+We focus on the regime where $\sk, \sq$ and $(\sd\cdot \sJ)$ are fixed constants independent of $n$.
+
+\begin{remark}\label{remark:simple-case}
+    Our statements are phrased as a function of $\sk, \sd, \sJ$ and $\sq$ for completeness. In a first pass, the reader may want to imagine a qubit $\sk=2$ local Hamiltonian (a graph) of bounded degree $\sd$ where each edge-term is bounded by $\sJ=\sd^{-1}$. We emphasize $\sd$ is allowed to scale with $n$.
+\end{remark}
+
+Our goal is to study the rate of (open-system) thermalization \cite{Breuer2006open} of such Hamiltonians, when weakly-coupled to a heat-bath at some fixed (constant) inverse-temperature $\beta$, eventually converging to its Gibbs state:
+\begin{equation}
+    \vrho:= \frac{e^{-\beta \vH}}{\tr[e^{-\beta \vH}]}.
+\end{equation}
+
+Following the modern paradigm in the quantum Gibbs sampling literature, we model this thermalization process by the evolution of a quantum Markov semigroup, generated by the thermal Lindbladian $\CL$ of \cite{chen2023efficient}:
+\begin{equation}
+    \frac{\rd}{\rd t}\vsigma=\CL[\vsigma], \quad \text{where} \quad \CL[\vsigma]=\sum_{a\in \CS_{[n]}^1}\CL_a [\vsigma], \quad \text{ and }\quad \CL_a[\vrho]=0,\label{eq:lind-eq-intro}
+\end{equation}
+which satisfies some form of quasi-locality and (KMS) detailed-balance, thus fixing the Gibbs state.\footnote{The detailed structure of the dynamics depends on $\vH, \beta$ and a choice of updates (here, single-site Pauli operators $\CS_{[n]}^1$); see \cref{section:prelim} for further background.} The main result of this paper is a proof of a spectral gap for the \cite{chen2023efficient} Lindbladian $\CL$ for arbitrary all-to-all Hamiltonians, at sufficiently high temperatures.
+
+\begin{theorem}
+    [Fast-mixing of all-to-all quantum systems at high temperatures]\label{theorem:all-to-all-mixing} 
+    Let $\vH$ be an all-to-all Hamiltonian as in \cref{def:all-to-all}. Then, there exists a universal constant $\mathsf{c}\geq 1$ and threshold $\beta_\mathsf{c}:=[\mathsf{c}^{\sq\cdot \sk}\cdot \sd\sJ]^{-1} $ such that for all $\beta<\beta_\mathsf{c}$ the Lindbladian $\CL$ \eqref{eq:lind-eq-intro} admits a system-size independent spectral gap, depending only on $\sq, \sk$.
+\end{theorem}
+
+ In the context of balanced 2-local Hamiltonians as in \cref{remark:simple-case}, $\beta_\mathsf{c}$ is simply some explicit universal constant, which assuming $\mathsf{BQP}\neq \mathsf{NP}$ is optimal due to the hardness of approximate counting \cite{sly2010computational, sly2012computational}. To the extent of our knowledge, prior proofs of unconditional, system-size independent spectral gaps for quantum Markov chains have been restricted to lattice Hamiltonians. Notably, one-dimensional systems at all temperatures \cite{kastoryano2016commuting, BC26}, and in finite-dimensional lattices at high-temperatures \cite{rouze2024efficient, rouze2024optimal, bakshi2025dobrushinconditionquantummarkov}.\footnote{Albeit, these systems have been shown to be rapid-mixing, i.e. $\CO(\log \frac{n}{\epsilon})$ mixing time.} 
+
+
+\begin{corollary}
+    [Quantum algorithms for partition functions and expectation values]
+    In the context of \cref{theorem:all-to-all-mixing}, for any $\epsilon>0$ there exists a $\mathsf{poly}(n,\frac{1}{\epsilon})$ time quantum algorithm to estimate the partition function $Z_\beta:=\tr[e^{-\beta \vH}]$ up to relative error $1\pm \epsilon$, and global expectation values up to additive error $\epsilon$, in all-to-all quantum systems at sufficiently high temperatures.
+\end{corollary}
+
+
+Indeed, \cref{theorem:all-to-all-mixing} implies that the evolution converges to within $\epsilon$ trace distance of $\vrho$ in time $t_{\mathsf{mix}}(\epsilon)\leq \CO(n+ \log \frac{1}{\epsilon})$, entailing efficient state-preparation on a quantum computer by simulation of the dynamics \cite[Theorem I.2]{chen2023efficient}. We remark that existing classical algorithms for the same task \cite{Mann_2021, harrow2020classical, yin2023, bakshi2024high, zlokapa2026rigorousquasipolynomialtimeclassicalalgorithm} require $n^{\CO(\log \sd)}$ time. In fact, it is conjectured in  \cite[Section V]{Mann_2021} that improved runtimes could be achieved via Markov chain methods.
+%Our \cref{theorem:all-to-all-mixing} applies to dense (complete) and expander (hyper-)graphs, a regime previously left open.
+
+
+
+%Unfortunately, even equipped with these operator growth bounds, an analysis of the quasi-locality of the \cite{chen2023efficient} Lindbladian currently seems challenging.  Instead, we appeal to the pseudo-Lindbladian \cite{bergamaschi2025quantumspinchainsthermalize}
+
+
+
+\subsection{Discussion and related work}\label{section:related}
+
+\textbf{Cluster expansions.} As we discuss shortly, the starting point behind \cref{theorem:all-to-all-mixing} is a cluster expansion for the short (complex) time evolution of all-to-all Hamiltonians. While Lieb-Robinson bounds for lattice Hamiltonians quantify the locality of the time-evolution of local observables as a function of \textit{distance} on the lattice \cite{Lieb1972,hastings2006spectral, nachtergaele2010LRB, chen2023speed}, such cluster expansions will express the time evolution as linear combinations of connected operators \cite{Lashkari_2013, Lucas_2020, chen2021operator}. 
+
+Cluster expansions have a rich history in classical and quantum many-body physics, including e.g. establishing uniqueness and analyticity of the Gibbs measure \cite{dobrushin1985completely, dobrushin1985constructive, KoteckyPreiss1986, harrow2020classical}, correlation decay properties \cite{ueltschi2005clusterexpansionscorrelationfunctions, Kliesch_2014, Fr_hlich_2015},
+algorithms for partition functions and local expectation values at high temperatures \cite{Mann_2021, yin2023, wild2023classical, Mann_2024,
+hongrui2025convergencecumulantexpansionpolynomialtime} and low temperatures \cite{Helmuth2019, Chen2019FastAA, Ber23, HM23lowT}, concentration inequalities \cite{Neto2004, KuwaharaSaito2020Gaussian, cramer2026berryesseenboundquantumlattice}. The specific quantum cluster expansion we use is based on the approach in \cite{Neto2004} and its algorithmic version in \cite{Mann_2021}; which in turn is based on the seminal classical Koteck\'y and Preiss condition \cite{KoteckyPreiss1986}. 
+
+\paragraph{Discussion on classical simulation.} Perhaps the most direct applications of our techniques would be to design new or improve existing classical simulation algorithms for all-to-all systems. Although we do not attempt this effort here for conciseness, we believe the complex-time operator growth bounds of \cref{section:quasi-locality} could be leveraged for several different styles of classical algorithms:
+\begin{enumerate}
+    \item To prove \textit{separability} (unentanglement) of such systems at high temperatures, under the ``quasi-local perturbations of identity'' approach of \cite{bakshi2024high} (see also \cite{Scalet2026SpatialES, bakshi2026entanglementquantumspinchains}). 
+    \item To prove a zero-free region in $\beta$ for the complex-valued partition function, in turn implying classical quasi-polynomial  time algorithms under Barvinok's method \cite{barvbook, barvinok2014computingpartitionfunctioncliques, barvinok2014computingpermanentsomecomplex, harrow2020classical}. See also \cite{zlokapa2026sykthermalexpectationsclassically, zlokapa2026rigorousquasipolynomialtimeclassicalalgorithm} for a recent application of this method to the Sachdev-Ye-Kitaev (SYK) model \cite{Sachdev_1993, SYK, Maldacena_rmkSYK}, similarly based on Koteck\'y and Preiss criteria.
+
+    
+    \item The spectral gap for $\CL$ implies, following the quasi-adiabatic framework \cite{chen2023efficient, BC26}, that the purified Gibbs state can be prepared by short-time evolution of a time-dependent quasi-local all-to-all Hamiltonian. It is conceivable that real-time L.R. bounds for such systems also give quasi-polynomial time simulation algorithms e.g. \cite[Section 4]{chen2023speed}, \cite{McDonough_2025}.
+\end{enumerate}
+
+%Although the systems considered in \cref{theorem:all-to-all-mixing} are classically simulable, we hope the study undertaken here can open new avenues of inquiry into quantum Gibbs sampling (see below). 
+
+\paragraph{Quantum mixing times.} There is a longstanding literature on the design and analysis of quantum Markov chains, largely focused on lattice Hamiltonians. \cite{kastoryano2016commuting, Bardet_2021, Bardet2024, capel2021modified,kochanowski2024rapid, capel2024quasi} studied commuting lattice systems, and proved such systems are fast (and rapid) mixing by relying on certain decay-of-correlation assumptions. \cite{temme2015fast, temme2016thermalizationtimeboundspauli, Ding:2024ltx} studied bounded degree stabilizer models, and proved rapid/fast-mixing by relying on the absence of ``free energy barriers'' in such systems. A variety of special cases can also be analyzed under certain quantum-to-classical mappings \cite{Hwang24, BCL24, BGL25, paezvelasco2025efficientsimplegibbsstate,basso_quantum_2025}.
+
+Proofs of mixing times in non-commuting (lattice) systems began with the work of \cite{rouze2024efficient}, who proved a spectral gap for the \cite{chen2023efficient} Lindbladian at high temperatures by relying on techniques from the study of gapped ground states (namely, the stability of the gap \cite{Michalakis2011StabilityOF}). This was later strengthened by \cite{rouze2024optimal, bakshi2025dobrushinconditionquantummarkov} to rapid-mixing on lattices by means of quantum analogues of the Dobrushin condition, see also \cite{tong2025fermions, vsmid2025polynomial, vsmid2025rapid, bakshi2026externalfields} for applications to related systems. This framework, based on the decay of the oscillator norm (and its dual), was largely introduced in \cite{MajewskiZegarlinski1995QSDI, MajewskiZegarlinski1996QSDII, MajewskiOlkiewiczZegarlinski1998} as a quantum analog of the results of  Aizenman and Holley \cite{Aizenman1987}. We note that classically, these Dobrushin-style conditions  \cite{dobrushin1985completely, dobrushin1987completely} suffice to establish rapid-mixing for all-to-all classical systems at high-temperatures, and it is this gap that we attempt to close in this work. However, as mentioned, we fall short of proving \textit{rapid} mixing. 
+
+Recently \cite{BC26} studied one-dimensional quantum systems, and proved such systems are fast-mixing at all temperatures. At the heart of their analysis was the introduction of a ``pseudo-Lindbladian'' generator $\CK$, which admits locality properties absent in the generator $\CL$ \cite{chen2023efficient}, at the cost of not generating a CPTP map (indeed, this will later be the reason why our results are limited to fast-mixing). In this paper, we revisit this pseudo-Lindbladian in the context of all-to-all systems, see \cref{sec:overview}. 
+
+
+
+\paragraph{Outlook on disordered systems.} As mentioned, the most interesting future direction lies in the study of mixing times for random quantum Hamiltonians, in particular quantum spin glasses \cite{AJBray_1980} and the Sachdev-Ye-Kitaev Hamiltonian \cite{Sachdev_1993, SYK, Maldacena_rmkSYK}. The results in this paper, much like the Dobrushin condition \cite{dobrushin1985completely, dobrushin1987completely} applied to classical spin glasses, are far too weak to address such systems. Indeed, in the classical Markov chain literature, proofs of mixing times for spin glasses came about over $20$ years after their counterparts for lattice systems; developed through a prominent framework known as \textit{spectral independence} \cite{ALG24,anari2021entropic, AJKPV22,Eldan2021} and variants. 
+
+We hope that the techniques developed here for deterministic systems can nevertheless serve as a stepping stone, shedding some light on the relevant challenges in all-to-all quantum systems, as well as their connections to operator growth theory and classical simulation algorithms. 
+
+
+
+\subsection{Technical overview}\label{sec:overview}
+
+\textbf{Organization.} We dedicate this section to an overview of our analysis. We refer the reader to \cref{section:prelim} for the relevant background on weighted inner products, detailed-balance, and Lindbladian dynamics. A cartoon of our argument is presented in \cref{fig:argument-summary}, which we elaborate on in the sequence.
+
+\begin{enumerate}
+    \item We begin in \cref{section:challenges} by posing a central challenge: on establishing quasi-locality properties for Lindbladian dynamics in all-to-all quantum systems, integral to the previous proofs of fast-mixing in the literature \cite{rouze2024efficient, rouze2024optimal, bakshi2025dobrushinconditionquantummarkov}.
+    \item  In \cref{section:overview-cte}, we present a simple cluster expansion for the short (complex) time evolution of local operators under all-to-all Hamiltonians, based on \cite{Neto2004, Mann_2021}. 
+    \item In \cref{section:overview-K}, we discuss how this convergence of complex time evolution naturally feeds into the pseudo-Lindbladian $\CK$ framework of \cite{BC26}, and we introduce a simplified Dobrushin-style condition for $\CK$; sufficient to prove a spectral gap.
+    
+    \item In \cref{section:overview-L-to-K}, we discuss how to lift the spectral gap for $\CK$ into a spectral gap for the original Lindbladian dynamics $\CL$ \cite{chen2023efficient}, by comparing their Dirichlet forms. 
+\end{enumerate}
+
+The technical proofs of points 2, 3, 4 are presented in \cref{section:quasi-locality,section:dobrushin,section:d-form-comparison} respectively. 
+
+
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  box/.style={rounded corners, minimum width=.9cm, minimum height=1.4cm, text width=3.5cm, align=center, font=\small, draw=black, fill=gray!2},
+  arrow/.style={-{Latex}, thick},
+  node distance=1cm and 1.6cm,
+  box2/.style={rounded corners, minimum width=1.0cm, minimum height=1.4cm, text width=4.0cm, align=center, font=\small, draw=black, fill=gray!2},
+  box3/.style={rounded corners, minimum width=.8cm, minimum height=1.4cm, text width=2.8cm, align=center, font=\small, draw=black, fill=gray!2},
+  box4/.style={rounded corners, minimum width=1.0cm, minimum height=1.0cm, text width=2.6cm, align=center, font=\small, draw=black, fill=gray!2},
+    boundingbox/.style={draw=black, thick, rounded corners=5pt, inner sep=10pt, fit=#1}
+]
+
+
+
+
+
+\node[box2] (T1) {
+  \textbf{Quasi-locality of} \\ \vspace{3pt}$\vA(z)= e^{iz\vH}\vA e^{-iz\vH}$
+};
+
+
+\node[box3, right =of T1] (T2) {
+  \textbf{Convergence of} \\ \vspace{3pt}$\vA(z)\approx \vA$
+};
+
+\node[box2, below=of T1] (T3) {
+  \textbf{Approx. commutation} \\ \vspace{3pt}$[\vA_i^\dagger(z), \vB_j(z)]\approx 0$
+};
+
+\node[box3, right=of T2] (T4) {
+  \textbf{Locality in $\beta$} \\\vspace{3pt}
+  $\CK_i^{(\beta)}\approx \CK_i^{(0)}$
+};
+
+
+\node[box, below=of T2] (T5) {
+ \textbf{Pairwise influence} \\ \vspace{3pt} $[\CK_j^{(0)},  \CK_i^{(\beta)}]\approx 0$
+};
+
+
+\node[box4](T6) at ($(T4.south) + (0,-1.3cm)$) {
+  \textbf{$\CK$ is gapped}\\[3pt]
+};
+
+\node[box4] (T7) at ($(T6.south) + (0,-1.3cm)$) {
+  \textbf{$\CL$ is gapped}
+};
+
+\draw[arrow] (T1.east) -- (T2.west) node[midway, above = 4pt] {\footnotesize Cor~\ref{cor:cte-conv}};
+
+\draw[arrow] (T1) -- (T3) node[midway, right = 2pt] {\footnotesize Cor~\ref{cor:total-corr}};
+\draw[arrow] (T2) -- (T4) node[midway, above = 2pt] {\footnotesize  Lem~\ref{lemma:Kt-approx}};
+
+
+\draw[arrow] (T6.south) -- (T7.north) node[midway, right] {\footnotesize Thm~\ref{theorem:K-to-ckg}};
+
+
+\coordinate (mergepoint1) at ($ (T1)!0.5!(T3) + (2.8cm,0.1cm) $);
+\coordinate (corner2) at ($ (T3.east) + (-0.05cm,0.65cm)$);
+\draw[-, thick] (corner2) -- (mergepoint1);
+\coordinate (corner3) at ($ (T2.west) + (0,-0.6cm)$);
+\draw[-, thick] (corner3) -- (mergepoint1);
+\draw[arrow] (mergepoint1) -- ($ (T5.west) + (0.05cm,.67cm)$) node[midway, above=-1pt, xshift=30pt] {\footnotesize Lem~\ref{lemma:Kmf-approx}}; 
+\node[draw,circle,inner sep=1.5pt,thick,fill=white] at (mergepoint1) {\small\textbf{+}};
+
+
+%\draw[arrow] (T2.south) -- (mergepoint1);
+%\draw[arrow] (corner) --  (mergepoint1) node[pos=0.65, above right=30pt and -5pt] {\footnotesize Lem \ref{lemma:d-conditions}};
+
+\coordinate (mergepoint2) at ($ (T3)!0.5!(T4) + (2.8cm,.1cm) $);
+\coordinate (corner4) at ($ (T5.east) + (-0.05,0.65cm)$);
+\draw[-, thick] (corner4) -- (mergepoint2);
+\coordinate (corner5) at ($ (T4.west) + (0,-0.6cm)$);
+\draw[-, thick] (corner5) -- (mergepoint2);
+\draw[arrow] (mergepoint2) -- ($ (T6.west) + (0.04cm,.45cm)$) node[midway,  above=0pt, xshift=30pt] {\footnotesize Lem~\ref{lemma:d-conditions}};
+\node[draw,circle,inner sep=1.5pt,thick,fill=white] at (mergepoint2) {\small\textbf{+}};
+
+\node[boundingbox=(T1)(T2)(T3)(T4)(T5)(T6)(T7)] {};
+
+
+\end{tikzpicture}
+
+
+\caption{
+An outline of the proof of \cref{theorem:all-to-all-mixing}.}
+ \label{fig:argument-summary}
+
+\end{figure}
+
+
+
+\newpage
+
+
+\subsubsection{A central challenge}
+\label{section:challenges}
+
+
+Central to existing proofs of fast or rapid mixing for the \cite{chen2023efficient} Lindbladian dynamics \cite{rouze2024efficient, rouze2024optimal, vsmid2025rapid, vsmid2025polynomial, tong2025fermions, BC26} is to establish basic quasi-locality properties for the operator Fourier transform of a local operator $\vA$:
+\begin{align}
+    \hat{\vA}(\omega):=\frac{1}{\sqrt{2\pi}}\int_{-\infty}^\infty f_\sigma(t)\cdot e^{-i\omega t}\cdot e^{i\vH t}\vA e^{-i\vH t} \rd t
+\end{align}
+where $f_\sigma(t)$ is a Gaussian filter function, see \cref{section:prelim} for further background. These operators are the ``updates'' or transitions of the Lindbladian $\CL$ \eqref{eq:lind-eq-intro}, and in prior work for lattice systems, Lieb-Robinson bounds were used to argue that they can be written as a linear combination of Pauli operators whose norm decays with the distance of said operators to the support of $\vA$.
+
+\begin{question}\label{question:ahat}
+    Can one establish such a ``shell decomposition'' for $\hat{\vA}(\omega)$ in all-to-all systems?
+\end{question}
+
+We remark that the quasi-locality of $\hat{\vA}(\omega)$ in lattice systems holds at \textit{all temperatures}; here, even allowing the Gaussian filter width $\sigma$ to depend mildly on $\beta$ (so, a high-temperature statement), it remains unclear how to address \cref{question:ahat}. In the absence of basic locality properties for $\CL$, we are forced to perform a roundabout approach to establishing a spectral gap, where we first replace $\CL$ by a strictly more localized Markovian dynamics. The starting point to this approach is to study the \textit{short} complex-time evolution, which we discuss in the sequence. 
+ %In light of the discussion on the challenges of all-to-all quantum systems, our analysis begins by understanding how information percolates throughout the system under (complex) time evolution $\vA(z):=e^{iz\vH}\vA e^{-iz\vH}$, $z\in \mathbb{C}$. However, since $\vH$ is a dense Hamiltonian, conventional Lieb-Robinson bounds which control the ``radius'' of the support of $\vA(z)$ do not apply. Instead, we begin by borrowing tools from a recent literature on operator spreading in all-to-all quantum systems.
+
+
+
+\subsubsection{Quasi-locality of complex-time evolution.}
+\label{section:overview-cte}
+
+
+In \cref{section:quasi-locality}, we derive a series of quasi-locality properties tied to the convergence of complex time evolution $z\in \mathbb{C}:\vA(z):=e^{iz\vH}\vA e^{-iz\vH}$ of local operators $\vA$ at high-temperatures (i.e. small $|z|$), which roughly express $\vA(z)$ as a linear combination (or superposition) of \textit{sparse} Pauli operators. The following cluster expansion is based on minor modifications to the expansion in \cite{Neto2004, Mann_2021} done for the partition function.
+
+\begin{lemma}
+    [Cluster expansion for $\vA(z)$, informal] The complex-time evolution of a local operator $\vA$ on site $j\in [n]$ under an all-to-all Hamiltonian $\vH$ (\cref{def:all-to-all}) satisfies the expansion:
+    \begin{equation}
+    e^{iz\vH}\vA e^{-iz\vH}-\vA := \sum_{\substack{\sF\subseteq \Gamma \\ \sF \textsf{ connected to }j}} \vA_{\sF}(z), \quad \|\vA_{\sF}(z)\|\leq \prod_{e\in \sF}\big(e^{2|z|\|\vh_e\|}-1\big),
+\label{eq:intro-cte}
+\end{equation}
+\end{lemma}
+\noindent which, roughly speaking, expresses the contribution to $\vA(z)$ associated to a connected cluster of interactions $\sF\subseteq \Gamma$ as a function of the product of interaction strengths in $\sF$. 
+
+In some intuitive sense, \eqref{eq:intro-cte} suggests that information from $j$ \textit{only spreads to few other sites at a time}. To make this quantitative, we introduce two quasi-locality parameters which later play a central role in our mixing-time analysis. 
+
+\begin{definition}\label{def:cte-intro}
+    We refer to the \textit{complex-time evolution constant} $\mathsf{conv}_\beta$ as the maximum deviation of any single-site Pauli operator from itself  under complex-time evolution:
+    \begin{equation}
+        \mathsf{conv}_\beta:=\max_{a\in \CS_{[n]}^1}  \sup_{|z|\leq \beta}\|\vA^a(z)-\vA^a\| \label{eq:cte-intro}
+    \end{equation}
+\end{definition}
+
+We remark that the reason this constant will play such a central role in the latter stages of this paper, is due to liberal use of KMS H\"older's inequality, see \cref{lem:kms-holder}.
+
+\begin{definition}\label{def:pairwise-corr-intro}
+    We refer to the \textit{pairwise correlations constant} $\mathsf{corr}_\beta$ as the maximum commutator-norm of any pair of single-site Pauli operators (on distinct sites) under complex-time evolution:
+    \begin{equation}
+        \mathsf{corr}_\beta(i, j):=\max_{\substack{a\in \CS_{i} \\ b\in \CS_j}}  \sup_{|z|\leq \beta}\|[\vA^a(z)^\dagger, \vB^b(z)]\|, \quad \text{and}\quad \mathsf{corr}_\beta:=\max_{i\in [n]} \sum_{j\in [n]} \mathsf{corr}_\beta(i, j)
+    \end{equation}
+\end{definition}
+
+Intuitively, \cref{def:pairwise-corr-intro} captures how much of the support of $\vA(z)$ has percolated to site $j$; and $\mathsf{corr}_\beta$ is a measure of the total influence of $i$ on the other sites. Next, we discuss how fast-mixing can be reduced directly to these parameters.
+
+
+\begin{remark}
+    In \cref{section:cluster-expansion}, we argue the definitions above can be reduced to series expansions akin to \eqref{eq:intro-cte}, and we express sufficient conditions for the convergence of the series at small $\beta$. 
+\end{remark}
+
+
+
+
+
+\subsubsection{Dobrushin conditions for the pseudo-Lindbladian $\CK$ \cite{BC26}.}
+\label{section:overview-K}
+
+
+
+The convergence of complex-time evolution enables us to turn to the ``pseudo-Lindbladian'' of \cite{BC26}, who designed a superoperator $\CK = \sum_{i\in [n]} \CK_i$  resembling the \cite{chen2023efficient} Lindbladian, but with significantly sharper quasi-locality properties instrumental in proving spectral gaps.
+
+
+\begin{definition}
+    For every single-site Pauli operator $\vA^a\in \CS_{[n]}^{1}$, we introduce the superoperator:
+    \begin{equation}\label{eq:CK}
+ \CK_a[\vX]:=
+  [\vA^{a},\vX]\,
+  \bigl(\vrho^{1/2}\vA^{a\dagger}\vrho^{-1/2}\bigr)
+  \;-\;
+  \bigl(\vrho^{-1/2}\vA^{a\dagger}\vrho^{1/2}\bigr)
+  [\vA^{a},\vX],
+\end{equation}
+and further let $\CK_j:= \sum_{a\in \CS_j^1}\CK_a$ be the generator defined by all single-site Pauli jumps on $j\in [n]$.
+\end{definition}
+
+ This generator satisfies a series of nice properties:
+
+\begin{lemma}
+    [Properties of $\CK$ {\cite[Lemma III.5]{BC26}}]\label{lemma:K-properties}
+    Each $\CK_j$ is $\vrho$-detailed-balanced and is negative semi-definite. Furthermore, the kernel of $\CK_j$ is exactly the set of locally trivial operators:
+    \begin{equation}
+        \CK_j[\vX]=0\iff \vX=\vX_{[n]\setminus j}\otimes \mathbb{I}_j\label{eq:kernel-K}
+    \end{equation}
+\end{lemma}
+We emphasize that this explicit, local characterization of the kernel of the single-site generators $\CK_i$ \eqref{eq:kernel-K}, is not true for the \cite{chen2023efficient} generator $\CL_i$. We refer to this superoperator as a \textit{pseudo-Lindbladian} as it admits non-positive spectra but does not generate a CP map, and thus doesn't define a physical channel one could implement on a quantum computer. Nevertheless, shortly we show why a spectral gap for $\CK$ implies a spectral gap for $\CL$ (\cref{section:overview-L-to-K}). \\
+
+
+
+\noindent \textbf{Dobrushin conditions for $\CK$.} We now establish a set of sufficient conditions for $\CK$ to admit a spectral gap. Akin to the previous Dobrushin-style conditions in the quantum Gibbs sampling literature \cite{rouze2024optimal, bakshi2025dobrushinconditionquantummarkov, MajewskiOlkiewiczZegarlinski1998}, these conditions intuitively capture two locality properties of the local generators $\CK$: locality in \textit{temperature}, and locality in \textit{space}.\\
+
+\noindent \textit{Locality in temperature.} We assume that for each site $j\in [n]$ the single-site generator $\CK_j^{(\beta)}:=\CK_j$ can be approximated by that at infinite-temperature (the depolarizing semigroup):
+\begin{equation}
+    \forall j\in [n]:\quad  \|\CK_j^{(\beta)}-\CK_j^{(0)}\|_{\vrho}\leq \eta_j.\label{eq:overview-temp}
+\end{equation}
+\noindent \textit{Pairwise influence.} We assume that for each site $j\in [n]$, the generator $\CK_j$ approximately commutes with the depolarizing semigroup on another site $\ell\neq j$:
+    \begin{equation}
+       \forall j\neq \ell:\quad  \|[\CK^{(0)}_\ell, \CK_j^{(\beta)}]\|_{\vrho}\leq \kappa_{j\ell}.\label{eq:overview-space}
+    \end{equation}
+
+    \begin{remark}
+    The intuition behind \eqref{eq:overview-space} is that at high-temperatures, a single update $\CK_j$ on $j\in [n]$ cannot simultaneously influence all the other $\ell\neq j;$ resembling a mean-field statement. 
+\end{remark}
+
+
+
+    Shortly, we provide further intuition on why both of these conditions hold for a suitable choice of constants $\{\eta_j\}_j, \{\kappa_{j\ell}\}_{j, \ell}$ (and scale roughly linearly in $\beta$) at sufficiently high temperatures. In \cref{section:dob-conditions}, we prove that they define a simple sufficient condition for fast-mixing:
+
+\begin{lemma}
+    [A Dobrushin condition for $\CK$, informal]\label{lemma:intro-dob-cond} There exists a universal constant $\lambda$ satisfying the following guarantee. Assume \eqref{eq:overview-temp},\eqref{eq:overview-space} hold for a choice of constants  $\{\eta_j\}_j, \{\kappa_{j\ell}\}_{j, \ell}$, as well as the convergence of complex-time evolution \eqref{eq:cte-intro} with constant $\mathsf{conv}_\beta$. 
+    
+    Then, if said constants satisfy the inequality:
+    \begin{equation}
+        \gamma:= \max_j \big[2(1+\mathsf{conv}_\beta)^2 \cdot \eta_j + \sum_{\ell\neq j} \kappa_{j\ell}\big] < \lambda,
+    \end{equation}
+    then $\CK$ admits a system-size independent spectral gap: $\mathsf{gap}(\CK)\geq \lambda-\gamma$.
+\end{lemma}
+
+
+
+The proof of \cref{lemma:intro-dob-cond} is largely based on revisiting the argument in \cite{MajewskiOlkiewiczZegarlinski1998}, however, with two central modifications. 
+\begin{enumerate}
+    \item the kernel condition \eqref{eq:kernel-K} enables us to state this quantum Dobrushin condition as a pairwise influence criteria, as opposed to a tri-partite criteria as in \cite{rouze2024optimal, bakshi2025dobrushinconditionquantummarkov}.
+    \item Since $\CK$ does not generate a CP channel, $e^{t\CK}$ is not necessarily contractive in the induced $\|\cdot \|_{\infty\rightarrow \infty}$ norm. Accordingly, we re-route the argument under a modification of the oscillator norm we coin the \textit{KMS oscillator norm}; which could be of independent interest. 
+\end{enumerate}
+
+
+
+
+\noindent \textbf{Satisfying the conditions via operator growth bounds.} It only remains to argue why these influence assumptions \eqref{eq:overview-temp},\eqref{eq:overview-space} hold for $\CK$ at high-temperatures. The idea is to use the explicit structure of $\CK$ in \eqref{eq:CK} to attempt to reduce these criteria to the previously computed operator growth bounds. The following statement quantifies this reduction in the pairwise influence case:
+
+\begin{lemma}
+    [Pairwise influences, informal]
+    For any pair of sites $\ell\neq j\in [n]$, the generator $\CK_j$ at inverse-temperature $\beta$ satisfies the approximation
+    \begin{equation}
+          \|[\CK_\ell^{(0)}, \CK_j^{(\beta)}]]\|_{\vrho} \leq c_\sq\cdot (1+\mathsf{conv}_{\beta/4})^2\cdot \mathsf{corr}_{\beta/4} (j, \ell)
+    \end{equation}
+    with $c_\sq$ some explicit constant that depends on $\sq$. 
+\end{lemma}
+
+The case of the locality in temperature condition is analogous. By combining the cluster expansions, with the approximations for $\CK$, we conclude that at sufficiently high temperatures the conditions in \cref{lemma:intro-dob-cond} are satisfied and therefore $\CK$ is gapped (recall \cref{fig:argument-summary}). 
+
+\subsubsection{Dirichlet form comparison arguments }
+\label{section:overview-L-to-K}
+
+Now equipped with the Poincar\'e inequality for $\CK$, it remains to argue why this implies a Poincar\'e inequality for $\CL$. In the recent work of \cite{BC26} for one-dimensional systems, such a comparison was done by relating their Dirichlet forms:
+\begin{equation}
+  \forall \vX:\quad   \langle \vX, -\CL^\dagger[\vX]\rangle_{\vrho} \geq \eta_\beta\cdot  \langle \vX, -\CK[\vX]\rangle_{\vrho}\label{eq:overview-D-form-comp}
+\end{equation}
+up to a temperature dependent constant $\eta_\beta$. Although this is broadly the strategy we employ in this paper as well, their argument made liberal use of the unconditional convergence of complex time-evolution and sharp bounds on the convergence of real-time evolution in 1D; which we currently do not know how to implement in all-to-all systems (\cref{question:ahat}). 
+
+\begin{remark}
+    In particular, their comparison argument relied on a shell decomposition for the operator Fourier transform $\hat{\vA}(\omega)$ which decays both in space and in $\omega$, see \cite[Lemma VI.2]{BC26}.
+\end{remark}
+
+Arguably the most technical part of our work is a proof of a Dirichlet form comparison akin to \eqref{eq:overview-D-form-comp} at sufficiently high temperatures, see \cref{section:d-form-comparison}. Very roughly speaking, the proof strategy is to understand $\CL$ as a Markov process with updates given by the operator Fourier transform $\hat{\vA}(\omega, t)$, and to sequentially compare Dirichlet forms with the analogous Markov processes with updates $\vA(t)$ and $\vA$ respectively (i.e. $\omega, t$ have been ``peeled off''). \\
+
+\noindent \textit{The key step behind \eqref{eq:overview-D-form-comp}.} To give concrete intuition, we highlight a key step behind how we relate the Dirichlet forms of generators with jump operators $\vA$ (single-site operators) and $\vA(t)$ (time-evolved single-site operators). We begin with Duhamel's formula:
+\begin{equation}
+        \vA(t) - \vA = i\int_0^t e^{i\vH s} [\vH, \vA]e^{-i\vH s} \rd s.
+    \end{equation}
+By the reverse triangle inequality, for any operator $\vX$, we can then (very roughly speaking) understand the norms of commutators of $ \vA(t)$ with $\vX$, as a function of $\vA$ and $\vX$, up to an error term which depends on commutators of 2-site operators:
+\begin{align}
+    \underbrace{\|[\vA(t), \vX]\|_{\vrho}}_{\textsf{``Dirichlet form''  of }\CL_a} \geq \underbrace{\|[\vA, \vX]\|_{\vrho}}_{\textsf{``Dirichlet form''  of }\CK_a} - \int_0^t \underbrace{\bigg\| \big[ [\vH, \vA](s), \vX\big]\bigg\|_{\vrho}}_{\substack{\textsf{``Dirichlet form''  of }\CL\\ \textsf{under 2-site updates}}} \rd s
+\end{align}
+Indeed, $[\vH, \vA]$ is a linear combination of $2$-local Paulis, and thus the second term on the RHS above can be interpreted as the Dirichlet form of a generator with 2-site updates (as opposed to single-site). 
+
+\begin{remark}
+    We use the quotation marks as the Dirichlet form of such generators are technically integrals over the \textit{squared} commutator-norm; here we simply mean to convey the intuition. 
+\end{remark}
+
+The key idea, stemming from recent work \cite{chen2025GibbsMarkov, chen2025learning, BC26, BCV25}, is to perform a \textit{path comparison argument} akin to those in the classical literature \cite{Diaconis1993COMPARISONTF}: any Markov chain with pairwise updates should be simulable by a Markov chain with single-site updates (up to a $\beta$-dependent constant loss). Here we implement an analogous strategy by relying on the convergence of complex-time evolution (\cref{def:cte-intro}) at high-temperatures, to relate their Dirichlet forms. 
+
+To fully prove \eqref{eq:overview-D-form-comp} we need to similarly argue how to ``peel off'' $\omega$ in order to relate $\hat{\vA}(\omega, t)$ and $\vA(t)$. This step is technical but ultimately based on the same intuition above. We refer the reader to \cref{section:d-form-comparison} for further discussion. 
+
+
+\subsection*{Acknowledgements}
+
+%\tb{Missing human acknowledgements.}
+
+I thank Jo\~ao Basso, Chi-Fang Chen, Sergio Escobar, Lin Lin, Michael Ragone, Kevin Stubbs for collaborations on related work, Daniel Stilck Fran\c{c}a, Jake Hofgard, Nikhil Srivastava, Ewin Tang, Alexander Zlokapa for discussions on all-to-all systems, and Cambyse Rouz\'e and Ryan Mann for discussion on prior work. 
+
+ After writing a preliminary version of the manuscript, ChatGPT 5.5 (Extended Pro) informed me my initial cluster expansion calculations had already been performed and generalized by Neto\v{c}n\'y and Redig \cite{Neto2004}. I further thank the model for simplifying the combinatorial proofs in \cref{section:cte-conv}, on sufficient conditions for the convergence of said cluster expansion.

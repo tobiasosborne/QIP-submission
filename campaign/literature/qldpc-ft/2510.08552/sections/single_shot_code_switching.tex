@@ -1,0 +1,100 @@
+\section{Single-Shot Code Switching}
+\label{sec:single_shot_code_switching}
+
+In this section, we describe the code-switching protocol that allows us to switch between different high-rate QLDPC codes in a single-shot manner. Our code-switching involves two kinds of operations: dimensional expansion and dimensional contraction that take place via logical teleportation. 
+% We focus our fault-tolerance statement on adversarial measurement errors since they are the main fault mechanisms and the qubit errors (from idling or transversal gates) can be handled by the single-shot error correction procedure that is scheduled before and after the code-switching procedure. Again, we point out that this similar argument is made implicitly in Ref.~\cite{hillmann2024single}. \SAM{Yifan, do you think we still need the above paragraph?} 
+We now state our single-shot code-switching theorem.
+
+\begin{theorem}[Single-Shot Code-switching]
+\label{thm:SSCS}
+Given $D \geq 2$, suppose we are given a $D$-dimensional HGP code $\calQ$ with parameters $\llbracket n, \Theta(n), \Omega(n^{1/D})\rrbracket$. Let $\calQ_G$ be an $\llbracket \Theta(n^{(D+1)/D}), \Theta(n), \Omega(n^{1/D})\rrbracket$ $(D+1)$-dimensional HGP code that has a chain complex $\calA_{\calQ_G}$ that is obtained from the tensor product between the chain complex $\calA_{\calQ}$ that corresponds to the HGP code $\calQ$ and a 2-term chain complex $\calA_{\calC_{G}}$ that corresponds to a classical Tanner code $\calC_{G} = T(\calG, \calC_0)$ where $\calG$ is a $\Delta$-regular spectral expander with $\Omega(n^{1/D})$ edges and $\calC_0$ is a $[r, 1, r]$ classical repetition local code for some constants $\Delta > 0$. Then, there exists a single-shot code-switching protocol that fault-tolerantly switches between $\calQ$ and $\calQ_G$ using a constant-depth circuit that can tolerate $\Omega(n^{1/D})$ adversarial errors. In addition, the single-shot code-switching protocol exhibits a threshold against a constant physical error rate under the local stochastic noise model. 
+\end{theorem}
+
+\begin{proof}
+We prove Theorem~\ref{thm:SSCS} by constructing an explicit single-shot code-switching protocol and provide an intuitive explanation for its fault-tolerance. We defer a more rigorous proof of fault-tolerance under both the adversarial and local stochastic noise models to Sections~\ref{sec:adversarial_noise} and~\ref{sec:local-stochastic} respectively. We now state the dimensional expansion scheme and break it down into several constant-depth circuit components that utilizes known gadgets.
+
+\subsection{Dimensional Expansion}
+\label{sec:dimensional_expansion}
+In this section, we describe the dimensional expansion protocol for the code $\calQ$ to the code $\calQ_G$.
+We utilize the homomorphic CNOT primitive developed in Section~\ref{sec:homomorphic_cnot} as well as a single-shot state preparation scheme that is discussed in greater detail in Section~\ref{sec:single_shot_state_preparation} to perform the dimensional expansion. Our dimensional expansion scheme is effectively a logical teleportation scheme that allows us to transfer the logical state of the code $\calQ$ into the code $\calQ_G$. This addresses the open question raised in Ref.~\cite{heussen2025efficient} of how to generalize the one-way CNOT gate for color codes to high-rate codes for the purpose of code-switching via logical teleportation. The effective logical circuit for the dimensional expansion is shown in Figure~\ref{fig:dimensional_expansion_circuit}.
+
+\begin{figure}[H]
+	\tikzset{
+noisy/.style={starburst,fill=yellow,draw=red,line
+width=1pt}
+}
+	\centering
+\begin{quantikz}
+  \lstick{$\calQ\,:\,\ket{\overline{\psi}}$} & \meter[3, label style={inner sep=1pt}]{ZZ} & & \meter{X}\wire[d]{c}  \\
+  \setwiretype{n} &\wire[r]{c} & & \\  % Empty row with no wire
+  \lstick{$\calQ_G\,:\,\ket{\overline{+}}^{\otimes k}$} & \wire[u]{c} & \gate{X}\wire[u]{c} & \gate{Z}\wire[u]{c} & \rstick{$\ket{\overline{\psi}}$}
+\end{quantikz}
+					\caption{Logical quantum circuit for performing logical teleportation between two code blocks $\calQ$ and $\calQ_G$ using Pauli-based measurements and gates.~\label{fig:dimensional_expansion_circuit}}
+\end{figure}
+
+To perform the $X$ measurement shown in Figure~\ref{fig:dimensional_expansion_circuit} in a single-shot and fault-tolerant manner, we can simply employ the Steane measurement technique and measure all of the physical qubits in $\calQ$ in the $X$ basis. As for the $ZZ$ measurement, we can use the Grid Pauli Product Measurement (GPPM) gadget developed in Ref.~\cite{xu2025fast} which gives us the following circuit shown in Figure~\ref{fig:dimensional_expansion_circuit_2}.
+
+This teleportation scheme is very similar to the standard EPR teleportation scheme. From the onset, there are a few technical challenges involved in this dimensional expansion gadget that we have devised here. Typically, we teleport logical qubits between codes of the same ``shape'' or ``size'' which allows us to use standard transversal entangling gadgets. However, when we are teleporting logical qubits from a 2D HGP code to a 3D HGP code, we cannot directly use the standard transversal CNOT gate because the two codes have different ``shapes''. While it is possible to employ the homomorphic CNOT gadget, a naive implementation of the homomorphic CNOT gadget would likely require a physical CNOT circuit with CNOT depth that grows with the length of the third dimension of the 3D HGP code. The intuition behind this is that the logical $X$ operators of the 3D HGP code are membrane-like while the logical $X$ operators of the 2D HGP code are string-like. In order for the physical CNOT gadget to perform the intended logical CNOT action, we have to connect the physical qubits that lie in the support of these string-like operators in the 2D code to the physical qubits that lie in the support of these membrane-like operators in the 3D code.
+
+To sidestep this technical issue, we utilize the transversal homomorphic CNOT gadget that we designed in Section~\ref{sec:homomorphic_cnot}. In other words, we first entangle the logical qubits in the 3D HGP code $\calQ_G$ with the logical qubits in some 2D HGP ancilla code block $\calQ$ that is initialized in the $\ket{\overline{0}}^{\otimes k}$ state using the transversal homomorphic CNOT gadget before entangling 2D ancilla code block with the original 2D HGP data code block $\calQ$ using the standard CSS transversal CNOT gate gadget. This avoids the need to perform a high-depth CNOT circuit, allowing us to preserve the transversal property and constant-time overhead for the procedure.
+
+\begin{figure}[htbp]
+	\tikzset{
+noisy/.style={starburst,fill=yellow,draw=red,line
+width=1pt}
+}
+	\centering
+ \begin{quantikz}
+  \lstick{$\calQ\,:\,\ket{\overline{\psi}}$}& & \ctrl{1} & &\meter{X}\wire[d]{c} \\
+ \lstick{$\calQ\,:\,\ket{\overline{0}}^{\otimes k}$} & \targ[style={green}]{} &  \targ{} &\meter{Z}  & \setwiretype{n}\\
+  \lstick{$\calQ_G\,:\,\ket{\overline{+}}^{\otimes k}$}& \ctrl[style={green}]{-1} & &\gate{X}\wire[u]{c} & \gate{Z}\wire[u]{c} & \rstick{$\ket{\overline{\psi}}$}
+ \end{quantikz}
+					\caption{Logical quantum circuit for performing logical teleportation from a code block $\calQ$ to another code block $\calQ_G$ using an adapter ancilla code block $\calQ$. The sequence of gates including the two CNOTs as well as the $Z$ measurement is effectively the $ZZ$ measurement. The first CNOT (colored in green) is the homomorphic CNOT described in Section~\ref{sec:homomorphic_cnot}. The last CNOT is the standard transversal logical CNOT between two 2D HGP codes.\label{fig:dimensional_expansion_circuit_2}}
+\end{figure}
+
+% The other technical issue involves finding a suitable way to implement the homomorphic CNOT between the adapter ancilla code block $\calQ_S$ and the 3D HGP code block $\calQ_G$. There are many choices for the chain map such that the homomorphic CNOT ends up implementing the logical CNOT across all corresponding pairs of logical qubits. Depending on the choice of the chain map, the resulting physical CNOT circuit may have different (and possibly non-constant) depths. In Section~\ref{sec:homomorphic_cnot}, we described a specific 1-limited homomorphic CNOT construction that achieves the logical CNOT with a transversal implementation that uses a depth-1 CNOT circuit by taking advantage of a 1-limited chain map between the standard repetition code $\calC_S$ and the generalized repetition code $\calC_G$. 
+
+The only remaining thing to address is the state preparation of the ancilla code block $\calQ$ and the 3D HGP code block $\calQ_G$. To prepare the 3D HGP code block $\calQ_G$ in the $\ket{\overline{+}}^{\otimes k}$ state, we can simply perform the standard CSS state preparation protocol and then utilize the redundant $Z$ checks to ensure that the state preparation is single-shot and fault-tolerant. This is essentially the same as the state preparation protocol discussed in Ref.~\cite{hong2024single} except we do not collapse the third dimension of the code block. As for the state preparation of the 2D HGP ancilla code block $\calQ$ in the $\ket{\overline{0}}^{\otimes k}$ state, we can utilize the single-shot state preparation protocol described in Bergamaschi and Liu's recent work~\cite{bergamaschi2024fault}.
+
+% In order for our homomorphic CNOT to work, we need to ensure that we can not only prepare the $\ket{\overline{0}}^{\otimes k}$ state in $\calQ_S$ in a single-shot fashion but also make sure the chain complex $\calQ_S$ associated with the code is a 4-term chain complex with $Z$ check relations instead of $X$-check relations. We need it to be in this orientation for the code $\calQ_S$ to be equipped with the homomorphic CNOT with the code $\calQ_G$. In other words, there has to be some kind of mapping between the redundant $Z$ checks of both codes. However, recall that our single-shot state preparation protocol requires our code to have redundant $X$ checks in order to prepare the logical state $\ket{\overline{0}}^{\otimes k}$. To resolve this issue, we need to employ a combination of the single-shot $\ket{\overline{0}}^{\otimes k}$ state preparation protocol from Ref.~\cite{hong2024single} and the single-shot lattice surgery scheme described in Corollary~\ref{cor:single_shot_2D_to_3D_lattice_surgery}.
+
+% \begin{figure}[H]
+%   \centering
+%  \begin{quantikz}
+%   \lstick{$\ket{0}^{\otimes (n \cdot n_C + n_Z \cdot (n_C -1 ))}_X$} & \gate{\mathrm{SS\,\,StatePrep}} & \midstick{$\ket{\overline{0}}^{\otimes k}_X$} & \gate{\mathrm{3D \rightarrow 2D}} & \midstick{$\ket{\overline{0}}^{\otimes k}$} & \gate{\mathrm{2D \rightarrow 3D}} & \rstick{$\ket{\overline{0}}^{\otimes k}_Z$}
+%  \end{quantikz}
+% \end{figure}
+% In the circuit shown above, we indicate that the code is in its 3D state with redundant $X/Z$ checks with the subscript $X/Z$. We initialize the 3D HGP code block with redundant $X$ checks before using the these redundant checks to prepare $\ket{\overline{0}}^{\otimes k}$ in a single-shot fashion. After that, we use the dimension jump gadget to collapse the code into a 2D HGP code block without redundant checks. Finally, we use the single-shot lattice surgery gadget constructed in Section~\ref{sec:single_shot_lattice_surgery} to expand the code back into a 3D HGP code block but this time with redundant $Z$ checks. The final state is the desired $\ket{\overline{0}}^{\otimes k}$ state in the code $\calQ_S$ that is equipped with the homomorphic CNOT with the code $\calQ_G$.
+The rest of the gadgets shown in Figure~\ref{fig:dimensional_expansion_circuit_2} are just the standard transversal logical CNOT gadget and Pauli logical operations that can be implemented in the standard manner. The $X$ and $Z$ measurements can be done using the Steane measurement technique by measuring all physical qubits in the $X$ and $Z$ basis respectively. The classical post-processing of the measurement outcomes can be done using standard classical computation.
+
+\subsection{Dimensional Contraction}
+\label{sec:dimensional_contraction}
+In this section, we discuss the process of collapsing the 3D HGP code $\calQ_G$ back to a 2D HGP code $\calQ$. Because our dimensional expansion scheme is essentially a logical teleportation scheme, we can leverage the exact same techniques used in the expansion process to achieve contraction. For the sake of being concrete, we provide a quantum circuit for the dimensional contraction scheme in the following figure shown in Figure~\ref{fig:dimensional_contraction_circuit}.
+
+\begin{figure}[H]
+	\centering
+ \begin{quantikz}
+  \lstick{$\calQ\,:\,\ket{\overline{+}}^{\otimes k}$}& & \ctrl{1} & \gate{X} & \gate{Z}\wire[d]{c} & \rstick{$\ket{\overline{\psi}}$} \\
+ \lstick{$\calQ\,:\,\ket{\overline{0}}^{\otimes k}$} & \targ[style={green}]{} & \targ{} &\meter[label style={yshift=-1.2cm}]{Z}\wire[u]{c} &\setwiretype{n} &\\
+  \lstick{$\calQ_G = \tilde{\calQ}\,:\,\ket{\overline{\psi}}$}& \ctrl[style={green}]{-1} & & & \meter[label style={yshift=-1.2cm}]{X}\wire[u]{c} 
+ \end{quantikz}
+					\caption{Logical quantum circuit for performing logical teleportation from a code block $\calQ_G$ to another code block $\calQ$ using an adapter ancilla code block $\calQ$. The sequence of gates including the two CNOTs as well as the $Z$ measurement is effectively the $ZZ$ measurement. The first CNOT (colored in green) is the homomorphic CNOT described in Section~\ref{sec:homomorphic_cnot}. The last CNOT is the standard transversal logical CNOT between two 2D HGP codes.\label{fig:dimensional_contraction_circuit}}
+\end{figure}
+% \subsubsection{Alternative Method for Dimensional Expansion and Contraction}
+% \label{sec:dimensional_expansion_contraction_alternative}
+% An alternative method for dimensional expansion involves using another copy of $\calQ_G$ as the adapter ancilla block instead of $\calQ_S$. Recall that $\calQ_G$ is a generalized repetition code that is compatible with the homomorphic CNOT described in Section~\ref{sec:homomorphic_cnot}. By leveraging the chain map constructed for the homomorphic CNOT, we can adapt Hong's dimension jump technique to work with $\calQ_G$.
+
+% The chain map that we obtained in Section~\ref{sec:chain_map} essentially tells us that we can restrict ourselves to the information from those checks to recover the same dimensional collapse algorithm where we propagate the errors from one layer of 2D HGP code to another. To be more explicit, it gives us a mapping for each layer of code in $\calQ_G$ to each layer of code in $\calQ_S$. This allows us to follow the dimensional jump procedure described in Ref.~\cite{hong2024single}. 
+
+% This alternative method has the advantage of utilizing the same generalized repetition code structure for both the adapter ancilla block and the 3D HGP code, potentially simplifying the implementation. However, the adapter ancilla block might have a larger number of physical qubits compared to using the standard repetition code, which could lead to increased resource requirements. The choice between the two methods would depend on the specific constraints and goals of the quantum computing architecture being considered. On the other hand, for the case where we are performing dimensional contraction, we can use the construction discussed above to directly contract from $\calQ_G$ to $\calQ$ without having to use an adapter ancilla block. \SAM{Check whether the above subsection claim is correct. If we have time, we can try to prove that the dimensional jump holds for $\calQ_G$ as well.}
+
+For the fault-tolerance of the code-switching protocol, there are a few different possible error locations. The state preparation step is fault-tolerant by the analysis done in Refs.~\cite{hong2024single} and \cite{bergamaschi2024fault}. 
+% For the state $\ket{\overline{0}}^{\otimes k}$, the fault-tolerance comes from the composition of the fault-tolerance of the state preparation step, the dimensional jump step, and the single-shot lattice surgery step. 
+The transversal CNOT gates including the homomorphic CNOT gate are clearly fault-tolerant. The transversal $X$ and $Z$ measurements that may be done using the Steane measurement technique are also fault-tolerant. Thus, the entire code-switching protocol is fault-tolerant. We defer a more rigorous proof of fault-tolerance under both the adversarial and local stochastic noise models to Sections~\ref{sec:adversarial_noise} and~\ref{sec:local-stochastic} respectively. 
+
+% we need to show that the protocol can tolerate $\Omega(n^{1/D})$ adversarial measurement errors. There are three kinds of measurements involved in the code-switching protocol: the measurements involved in the single-shot state preparation of $\calQ_S$, the dimensional jump scheme proposed by Hong in Ref.~\cite{hong2024single}, and the transversal $X$ and $Z$ measurements using the GPPM and Steane measurement technique. The last technique is clearly fault-tolerant under the adversarial noise model via classical decoding. The first two have been analyzed in the work done by Hong in Ref.~\cite{hong2024single} and we can directly leverage the results from there. Thus, by a simple triangle inequality argument, we can conclude that the entire code-switching protocol is fault-tolerant under the adversarial noise model up to $\Omega(n^{1/D})$ measurement errors. This concludes the proof of Theorem~\ref{thm:SSCS}.
+\end{proof}
+
+\begin{remark}
+The single-shot code-switching protocol described here can be understood as a generalization of the single-shot lattice surgery protocol to high-rate codes. Suppose we are interested in performing single-shot lattice surgery to merge a 2D HGP code $\calQ$ with another 3D HGP code $\calQ_G$. That can be achieved via teleporting the logical qubits in $\calQ$ to some merged 3D HGP code $\tilde{\calQ}_G$ that is obtained from merging $\calQ_G$ with another copy of $\calQ$. The logical teleportation can be done using the exact same circuit as shown in Figure~\ref{fig:dimensional_expansion_circuit_2}. The splitting step can also be understood as a logical teleportation from the merged 3D HGP code $\tilde{\calQ}_G$ to the original 2D HGP code $\calQ$. This single-shot lattice surgery can be done between higher-dimensional HGP codes as long as the two codes have soundness properties in the appropriate dimensions and basis. \SAM{Polish up this remark}
+\end{remark}

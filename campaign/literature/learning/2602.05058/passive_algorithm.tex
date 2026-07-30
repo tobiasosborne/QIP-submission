@@ -1,0 +1,332 @@
+\section{Passive FLO algorithm}\label{sec:passive_alg}
+
+In this section we describe the passive FLO algorithm. Once we establish the base case, the bootstrap procedure of \cref{alg:bootstrap_process} can be applied straightforwardly to achieve Heisenberg scaling.
+
+\subsection{Learning in the projective metric}
+
+We start by reviewing the algorithm of \cite{haah2023query}, which we can utilize directly when our metric is $\phdist$. Let $\pas(U)$ be the unknown FLO. The base algorithm is straightforward:~first, we use \cref{alg:slater} to learn the output states prepared from $\pas(U)$ acting on the initial states $\ket{1_j}$ for $j = 1, 2, \ldots, n$. This corresponds to the columns $\ket{u_j} = U\ket{j}$ up to some phase. Compiling each estimate $\ket{\widehat{\bm{u}}_j}$ into the columns of a matrix $\widehat{\bm{U}}$ will yield something close to $U$, except:
+\begin{enumerate}
+    \item The output is not guaranteed to be unitary, and
+    \item The columns will be off by an unknown phase.
+\end{enumerate}
+To address the first issue, we can take the SVD of $\widehat{\bm{U}} = \bm{X} \bm{\Sigma} \bm{Y}^\dagger$. Rounding $\bm{\Sigma}$ to the identity yields an approximation $\bm{U}^\star = \bm{X} \bm{Y}^\dagger$, which is still close to $\widehat{\bm{U}}$ (\cref{claim:matrix_rounding_lemma}) but now guaranteed to be unitary. This process is outlined in Algorithm \ref{alg:phaseless_tomo}.
+
+\begin{algorithm}
+    \caption{Learning unitaries up to column phases:~$\coltomo(\pas(U), \varepsilon, \delta)$}\label{alg:phaseless_tomo}
+    \setcounter{AlgoLine}{0}
+
+    \KwInput{Query access to an $n$-mode FLO $\pas(U)$ and error parameters $\varepsilon, \delta \in (0, 1)$.}
+    
+    \KwOutput{A unitary matrix $\bm{U}^\star$ such that $\min_{\Theta \in \diag(\R^n)} \|\bm{U}^\star - U e^{i\Theta}\| \leq \varepsilon$ with probability at least $1 - \delta$.}
+
+    \BlankLine
+
+    $N \gets \l\lceil \frac{C (11n + 5\log(4n/\delta))}{\varepsilon^2} \r\rceil$; \hfill \Comment{$C$ is an absolute constant} \label{line:phaseless_N}
+
+    \For{$j = 1, 2, \ldots, n$}{
+        $\bm{\rdm}_j \gets \slatertomo(\pas(U) \ket{1_j}, N)$; \hfill \Comment{\cref{alg:slater}}
+
+        Let $\ket{\widehat{\bm{u}}_j}$ be the top eigenvector of $\bm{\rdm}_j$;
+    }
+
+    Set $\widehat{\bm{U}} \gets \begin{pmatrix}
+        \ket{\widehat{\bm{u}}_1} & \ket{\widehat{\bm{u}}_2} & \cdots & \ket{\widehat{\bm{u}}_n}
+    \end{pmatrix}$;
+
+    Compute the SVD of $\widehat{\bm{U}} = \bm{X} \bm{\Sigma} \bm{Y}^\dagger$;
+
+    \Return{$\bm{U}^\star \gets \bm{X} \bm{Y}^\dagger$}
+\end{algorithm}
+
+\begin{proposition}\label{prop:phaseless_alg}
+    The output of \cref{alg:phaseless_tomo} is correct.
+\end{proposition}
+
+\begin{proof}
+    The proof is contained in the second half of \cite[Proof of Theorem 2.1]{haah2023query}. It is applicable to our setting because we have an equivalent form of state tomography using $\U(n)$-shadows (\cref{thm:slater_tomo_eq1}). We track down constants by a alternate version of their argument, which we defer to \cref{sec:rmt}.
+\end{proof}
+
+To address the second issue, \cite{haah2023query} introduces the following trick:~run \cref{alg:phaseless_tomo} again, but this time with the unitary $UF^\dagger$ where $F$ is the discrete Fourier transform (DFT). Let $\bm{G} = \coltomo(\pas(U) \pas(F^\dagger), \varepsilon, \delta)$ be the estimate for $UF^\dagger$. We classically compute $\bm{G}^\dagger \bm{U}^\star$, which is $\O(\varepsilon)$-close to $F$. Reading off the relevant phase for each column by comparing $\bm{G}^\dagger \bm{U}^\star$ with $F$, we deduce a correction to the original estimate $\bm{U}^\star$. This final step is somewhat technical;~we summarize it in \cref{alg:fix_col_phases}.
+
+\begin{algorithm}
+    \caption{Fixing up column phases:~$\colphasealg(V, G)$}\label{alg:fix_col_phases}
+    \setcounter{AlgoLine}{0}
+
+    \KwInput{Two unitary matrices $V, G \in \U(n)$.}
+    
+    \KwOutput{A unitary matrix $W \in \U(n)$.}
+
+    \BlankLine
+
+    $P \gets \dividealg(G^\dagger V, F)$; \hfill \Comment{Elementwise matrix division}
+
+    Set $P_1 \gets \begin{pmatrix}
+        P\ket{1} & P\ket{1} & \ldots & P\ket{1}
+    \end{pmatrix} \in \C^{n \times n}$;
+
+    $R \gets \Re[\dividealg(P, P_1)]$;
+
+    $I \gets \Im[\dividealg(P, P_1)]$;
+
+    \For{$j = 1, 2, \ldots, n$}{
+        $x_j \gets \median\{ R_{j1}, R_{j2}, \ldots, R_{jn}\}$;
+
+        $y_j \gets \median\{ I_{j1}, I_{j2}, \ldots, I_{jn}\}$;
+        
+        $\alpha_j \gets \arg(x_j + i y_j)$;
+    }
+
+    Set $\Psi \gets \diag( e^{i\alpha_1}, e^{i\alpha_2}, \ldots, e^{i\alpha_n} )$
+
+    \Return{$W \gets V \Psi^\dagger$}
+\end{algorithm}
+
+\begin{proposition}[{\cite[Proposition 2.3]{haah2023query}}]\label{prop:col_phase_fix}
+    Let $\varepsilon, \delta \in (0, 1)$, $U \in \U(n)$, and $F$ be the DFT matrix. If $\bm{V}, \bm{G}$ are unitaries such that
+    \begin{equation}
+        \Pr\l( \min_{\Theta \in \diag(\R^n)} \|\bm{V} - U e^{i\Theta}\| \leq \varepsilon \r) \geq 1 - \delta
+    \end{equation}
+    and
+    \begin{equation}
+        \Pr\l( \min_{\Theta \in \diag(\R^n)} \|\bm{G} - UF^\dagger e^{i\Theta}\| \leq \varepsilon \r) \geq 1 - \delta
+    \end{equation}
+    hold independently, then the output of $\colphasealg(\bm{V}, \bm{G})$ is a unitary $\bm{W}$ obeying
+    \begin{equation}
+        \Pr\l( \phdist(\bm{W}, U) \leq 25\varepsilon \r) \geq 1 - 2\delta.
+    \end{equation}
+\end{proposition}
+
+\subsection{$\U(1)$ phase estimation}\label{sec:phase_learning}
+
+The algorithm described above only returns a $\bm{U}^\star$ such that $\min_{\theta \in \R} \|e^{i\theta} \bm{U}^\star - U\|$ is small. While this is sufficient if we only restrict to number eigenstate inputs, we also need to estimate the overall $\U(1)$ phase to achieve small diamond distance. Recall that this phase is not a global phase on the FLO, but rather manifests as $\pas(e^{i\theta}\I) = e^{i\theta\,\Num}$.
+
+In \cref{para:phase_est} we discussed the three possible options for estimating this phase, depending on the target metric and which operations we have access to. Here, we will focus only on the third option:~appending an ancillary mode to achieve a diamond distance learner. Similar interferometric principles and error analyses apply to the other two options, so the arguments we present here are readily adaptable with minimal modifications. We present the subroutine in \cref{alg:phase_est} and prove its correctness below.
+
+\begin{algorithm}
+    \caption{Learning the $\U(1)$ phase:~$\phaseest(\pas(V), N)$}\label{alg:phase_est}
+    \setcounter{AlgoLine}{0}
+
+    \KwInput{Query access to an $n$-mode FLO $\pas(V)$ and a number of queries $N$ per quadrature.}
+    
+    \KwOutput{A phase $\widehat{\bm{\theta}} \in (-\pi, \pi]$.}
+
+    \BlankLine
+
+    Append an auxiliary mode $a_{n+1}^\dagger, a_{n+1}$;
+    
+    \For{$O = X, Y$}{
+        \Comment{See \cref{eq:quadratures,eq:quadrature_diagonalization} for the definition and eigenbasis of $X, Y$}
+    
+        Let $\bm{m}_O \gets 0$;
+        
+        \RepTimes{$N$}{
+            Prepare the state $\pas(V) e^{\frac{\pi}{4} (a_1^\dagger a_{n+1}^\dagger - a_{n+1} a_1)} \ket{\vac{n+1}}$;
+
+            Measure in the eigenbasis of $O$, obtaining outcome $\bm{b}_1, \bm{b}_{n+1} \in \{0, 1\}$;
+
+            $\bm{m}_O \gets \bm{m}_O + \frac{1}{N} (\bm{b}_1 + \bm{b}_{n+1} - 1)$;
+        }
+    }
+
+    \Return{$\widehat{\bm{\theta}} \gets \atantwo(\bm{m}_Y, \bm{m}_X)$}
+\end{algorithm}
+
+Denote the ancilla as mode $n + 1$ and define
+\begin{equation}
+    \ket{\Psi} \coloneqq \frac{\ket{\vac{n+1}} + \ket{1_1 1_{n+1}}}{\sqrt{2}}.
+\end{equation}
+This state can be prepared from the vacuum $\ket{\vac{n+1}}$ using the FLO gate $e^{\frac{\pi}{4} (a_1^\dagger a_{n+1}^\dagger - a_{n+1} a_1)}$. To expose the phase, consider the parametrization
+\begin{equation}\label{eq:W_defn}
+    \bm{U}^\star = e^{-i \bm{\theta}} \bm{W}^\dagger U, \quad \text{where } \bm{\theta} \coloneqq \argmin_{\varphi \in [-\pi, \pi)} \|e^{i\varphi} \bm{U}^\star - U\|
+\end{equation}
+so that $\bm{W} \in \U(n)$ satisfies $\|\bm{W} - \I\| = \phdist(\bm{U}^\star, U)$. Hence $U(\bm{U}^\star)^\dagger = e^{i\bm{\theta}} \bm{W}$ is close to $e^{i\bm{\theta}} \I$. Define the quadratures
+\begin{equation}\label{eq:quadratures}
+    X \coloneqq a_1^\dagger a_{n+1}^\dagger + a_{n+1} a_1, \quad Y \coloneqq i(a_1^\dagger a_{n+1}^\dagger - a_{n+1} a_1)
+\end{equation}
+and the ideal evolved state $\ket{\Psi(\bm{\theta})} \coloneqq \pas(e^{i\bm{\theta}} \I) \ket{\Psi}$. The state we actually prepare is $\ket{\widetilde{\Psi}(\bm{\theta})} \coloneqq \pas(U) \pas(\bm{U}^\star)^\dagger \ket{\Psi} = \pas(\bm{W}) \ket{\Psi(\bm{\theta})}$. Here, we write $\pas(\cdot)$ acting as usual on the first $n$ modes and trivially on the $(n+1)$st mode. The expectation values we have access to are $\ev{X}{\widetilde{\Psi}(\bm{\theta})}$ and similarly for $Y$, which simplify as follows.
+
+\begin{claim}\label{claim:passive_perturbed_cos}
+    Let $\ket{\widetilde{\Psi}(\bm{\theta})} = \pas(\bm{W}) \ket{\Psi(\bm{\theta})}$. It holds that
+    \begin{subequations}
+    \begin{align}
+        \ev{X}{\widetilde{\Psi}(\bm{\theta})} &= |\bm{W}_{11}| \cos(\bm{\theta} + \arg(\bm{W}_{11})),\\
+        \ev{Y}{\widetilde{\Psi}(\bm{\theta})} &= |\bm{W}_{11}| \sin(\bm{\theta} + \arg(\bm{W}_{11})).
+    \end{align}
+    \end{subequations}
+\end{claim}
+
+\begin{proof}
+    Observe that $\ev{X}{\widetilde{\Psi}(\bm{\theta})} = \ev{\pas(\bm{W})^\dagger X \pas(\bm{W})}{\Psi(\bm{\theta})}$. Expand:
+    \begin{equation}
+        \pas(\bm{W})^\dagger a_1^\dagger a_{n+1}^\dagger \pas(\bm{W}) = \sum_{j,k=1}^{n+1} [\bm{W} \oplus 1]_{1j}^* [\bm{W} \oplus 1]_{n+1,k}^* a_j^\dagger a_k^\dagger
+    \end{equation}
+    and
+    \begin{align}
+        \ev{a_j^\dagger a_k^\dagger}{\Psi(\bm{\theta})} &= \frac{1}{2} \l( \melem{\vac{n+1}}{a_j^\dagger a_k^\dagger}{\vac{n+1}} + e^{i\bm{\theta}} \melem{\vac{n+1}}{a_j^\dagger a_k^\dagger}{1_1 1_{n+1}} \r.\\
+        &\hphantom{=~} \l. + \, e^{-i\bm{\theta}} \melem{1_1 1_{n+1}}{a_j^\dagger a_k^\dagger}{\vac{n+1}} + \melem{1_1 1_{n+1}}{a_j^\dagger a_k^\dagger}{1_1 1_{n+1}} \r) \notag\\
+        &= \frac{1}{2} e^{-i\bm{\theta}} (\delta_{1j} \delta_{n+1,k} - \delta_{1k} \delta_{n+1,j}),
+    \end{align}
+    which are the entries of the $(n+1) \times (n+1)$ matrix
+    \begin{equation}
+        A(\bm{\theta}) \coloneqq \frac{1}{2} e^{-i\bm{\theta}} \begin{pmatrix}
+            0_{n \times n} & \ket{1}\\
+            -\bra{1} & 0
+        \end{pmatrix}.
+    \end{equation}
+    Thus
+    \begin{equation}
+    \begin{split}
+        \ev{\pas(\bm{W})^\dagger a_1^\dagger a_{n+1}^\dagger \pas(\bm{W})}{\Psi(\bm{\theta})} &= [(\bm{W}^* \oplus 1) A(\bm{\theta}) (\bm{W}^\dagger \oplus 1)]_{1,n+1}\\
+        &= \frac{1}{2} e^{-i\bm{\theta}} \l[ \begin{pmatrix}
+            0_{n \times n} & \bm{W}^* \ket{1}\\
+            -\bra{1} \bm{W}^\dagger & 0
+        \end{pmatrix} \r{]_{1,n+1}}\\
+        &= \frac{1}{2} e^{-i\bm{\theta}} \bm{W}_{11}^*.
+    \end{split}
+    \end{equation}
+    If we denote this by $\bm{w}$, then simplifying $\langle X \rangle = \bm{w} + \bm{w}^*$ and $\langle Y \rangle = i(\bm{w} - \bm{w}^*)$ yields the claim.
+\end{proof}
+
+Thus in the infinite-sample limit, $\atantwo(\langle Y \rangle, \langle X \rangle) = \bm{\theta} + \arg(\bm{W}_{11})$ mod $2\pi$. It is easy to bound the systematic phase error $\arg(\bm{W}_{11})$ in terms of $\|\bm{W} - \I\|$. On the other hand, the statistical error from finite sampling can be bounded using standard techniques. For example, we can apply the following result originally from the context of the iterative quantum phase estimation algorithm.
+
+\begin{proposition}[{\cite[Theorem IV.1]{van2020iterative}}]\label{prop:phase_err}
+    Let $0 \leq \tau < \frac{\pi}{2}$ and $\delta \geq 0$. For any $\theta \in [-\pi, \pi)$, suppose we have two numbers $\widehat{c}$ and $\widehat{s}$ such that $|\widehat{c} - \cos(\theta)| \leq\ \delta$ and $|\widehat{s} - \sin(\theta)| \leq\ \delta$. Then using $\widehat{c}$ and $\widehat{s}$, we can compute an estimate $\widehat{\theta} \in \R$ such that $|\widehat{\theta} - \theta| \leq \tau$, provided that $\delta \leq \frac{\sin(\tau)}{\sqrt{2}}$.
+\end{proposition}
+
+Although not stated explicitly, it is easy to see geometrically that $\atantwo(\widehat{s}, \widehat{c})$ is a valid choice for $\widehat{\theta}$. With this, we can complete the error analysis for this portion of the algorithm.
+
+\begin{theorem}\label{thm:phase_est_copies}
+    Let $\ket{\widetilde{\Psi}(\bm{\theta})} = \pas(\bm{W}) \ket{\Psi(\bm{\theta})}$, where $\bm{\theta}$, $\bm{W}$ are as in \cref{eq:W_defn} with $\|\bm{W} - \I\| \leq \varepsilon < \frac{1}{2}$ holding with probability at least $1 - p > \frac{1}{2}$. Given $2N$ copies of this state, we can compute estimate some $\widehat{\bm{\theta}}$ such that
+    \begin{equation}
+        |e^{i\widehat{\bm{\theta}}} - e^{i\bm{\theta}}| \leq (\pi + 2) \varepsilon \quad \text{except with probability } p + 2p',
+    \end{equation}
+    provided that $N \geq \frac{(6 + 4\sqrt{2}) \log(2/p')}{\varepsilon^2}$.
+\end{theorem}
+
+\begin{proof}
+    First we bound the statistical error. Although we can in principle evaluate the variance of $X$ and $Y$, it suffices to simply bound their ranges. The operators $X$ and $Y$ are diagonalized by Bogoliubov transformations:
+    \begin{equation}\label{eq:quadrature_diagonalization}
+        b_1(\varphi) \coloneqq \frac{a_1 + e^{i\varphi} a_{n+1}^\dagger}{\sqrt{2}}, \quad b_2(\varphi) \coloneqq \frac{a_{n+1} - e^{i\varphi} a_1^\dagger}{\sqrt{2}}, \quad \text{and } d_j(\varphi) \coloneqq b_j^\dagger(\varphi) b_j(\varphi),
+    \end{equation}
+    so that
+    \begin{subequations}
+    \begin{align}
+        X &= d_1(0) + d_2(0) - \I,\\
+        Y &= \textstyle{d_1(\frac{\pi}{2}) + d_2(\frac{\pi}{2}) - \I}.
+    \end{align}
+    \end{subequations}
+    Thus the spectra of $X$ and $Y$ are $\{-1, 0, 1\}$. Measuring in the eigenbasis of these quadratures yields random variables with magnitudes bounded by $1$. Write $\bm{W}_{11} = \bm{r} e^{i\bm{\xi}}$ per \cref{claim:passive_perturbed_cos} and let $t \geq 0$. By Hoeffding's inequality (\cref{prop:hoeffding}), we can compute estimates $\widehat{\bm{c}}$ and $\widehat{\bm{s}}$ such that
+    \begin{equation}
+        |\widehat{\bm{c}} - \bm{r} \cos(\bm{\theta} + \bm{\xi})| \leq t \quad \text{and} \quad |\widehat{\bm{s}} - \bm{r} \sin(\bm{\theta} + \bm{\xi}))| \leq t
+    \end{equation}
+    except with probability $2p'$, provided that $N \geq \frac{2 \log(2/p')}{t^2}$.
+    
+    Next we combine this with the systematic error due to $\bm{W}$. By triangle inequality, the necessary cosine/sine bounds for applying \cref{prop:phase_err} are:
+    \begin{align}
+        |\widehat{\bm{c}} - \cos(\bm{\theta} + \bm{\xi})| &\leq |\widehat{\bm{c}} - \bm{r} \cos(\bm{\theta} + \bm{\xi})| + |\bm{r} \cos(\bm{\theta} + \bm{\xi}) - \cos(\bm{\theta} + \bm{\xi})| \notag\\
+        &\leq t + |\bm{r} - 1|\\
+        &\leq t + \|\bm{W} - \I\| \notag\\
+        &\leq t + \varepsilon \tag{except with probability $p$},
+    \end{align}
+    and similarly for $|\widehat{\bm{s}} - \sin(\bm{\theta} + \bm{\xi})|$. Use the fact that, for $0 \leq \tau < \frac{\pi}{2}$, the condition $\delta \leq \frac{\sin(\tau)}{\sqrt{2}}$ always holds whenever $\delta \leq \frac{\sqrt{2}}{\pi} \tau$. Taking $\delta = t + \varepsilon$, one choice of constants that satisfies this linear inequality is $t = (\sqrt{2} - 1) \varepsilon$ and $\tau = \pi \varepsilon$. This implies that $\widehat{\bm{\theta}}$ satisfies $|\widehat{\bm{\theta}} - (\bm{\theta} + \bm{\xi})| \leq \pi \varepsilon$, so that
+    \begin{equation}
+    \begin{split}
+        |e^{i\widehat{\bm{\theta}}} - e^{i\bm{\theta}}| &\leq |e^{i(\widehat{\bm{\theta}} - (\bm{\theta} + \bm{\xi}))} - 1| + |e^{i\bm{\xi}} - 1|\\
+        &\leq |\widehat{\bm{\theta}} - (\bm{\theta} + \bm{\xi})| + |\bm{W}_{11} - 1| + |\bm{r} - 1|\\
+        &\leq (\pi + 2) \varepsilon,
+    \end{split}
+    \end{equation}
+    where we used the inequality $|e^{ix} - 1| = 2|{\sin(x/2)}| \leq |x|$.
+\end{proof}
+
+\begin{corollary}\label{cor:phase_unitary_final}
+    Let $U \in \U(n)$ and $0 < \varepsilon, p < \frac{1}{2}$. Suppose we have a unitary matrix $\bm{U}^\star$ obeying
+    $\phdist(\bm{U}^\star, U) \leq \varepsilon$ except with probability $p$. Using $\O(\log(1/p)/\varepsilon^2)$ queries to $\pas(U)$, we can output a unitary matrix $\bm{U}^{\sharp}$ such that
+    \begin{equation}
+        \|\bm{U}^{\sharp} - U\| \leq 7\varepsilon \quad \text{except with probability } 2p.
+    \end{equation}
+\end{corollary}
+
+\begin{proof}
+    Run the protocol of \cref{thm:phase_est_copies} with $p' = \frac{p}{2}$, where copies of $\ket{\widetilde{\Psi}(\bm{\theta})}$ are prepared via
+    \begin{equation}
+        \ket{\widetilde{\Psi}(\bm{\theta})} = \pas(U) \pas(\bm{U}^\star)^\dagger e^{\frac{\pi}{4} (a_1^\dagger a_{n+1}^\dagger - a_{n+1} a_1)} \ket{\vac{n+1}}.
+    \end{equation} 
+    From the phase estimate $\widehat{\bm{\theta}}$ construct $\bm{U}^{\sharp} \coloneqq e^{i \widehat{\bm{\theta}}} \bm{U}^\star$, which obeys
+    \begin{align}
+        \|\bm{U}^{\sharp} - U\| &= \|e^{i (\widehat{\bm{\theta}} - \bm{\theta})} \bm{W}^\dagger - \I\| \notag\\
+        &\leq \|e^{i (\widehat{\bm{\theta}} - \bm{\theta})} \bm{W}^\dagger - \bm{W}^\dagger\| + \|\bm{W}^\dagger - \I\|\\
+        &\leq (\pi + 2) \varepsilon + \varepsilon. \qedhere
+    \end{align}
+\end{proof}
+
+\subsection{The complete algorithm}
+
+Combining all of these steps, we can learn the passive FLO with the appropriate phases between columns as well as the necessary $\U(1)$ phase.
+
+\begin{algorithm}
+    \caption{Learning passive FLOs, base case:~$\pastomo(\pas(U), \varepsilon, \delta)$}\label{alg:base_passive}
+    \setcounter{AlgoLine}{0}
+
+    \KwInput{Query access to an $n$-mode FLO $\pas(U)$ and error parameters $\varepsilon, \delta \in (0, 1)$.}
+    
+    \KwOutput{A unitary matrix $\bm{U}^\sharp$ such that $\|\bm{U}^\sharp - U\| \leq \varepsilon$ with probability at least $1 - \delta$.}
+
+    \BlankLine
+
+    $\bm{V} \gets \coltomo(\pas(U), \frac{\varepsilon}{175}, \frac{\delta}{4})$; \hfill \Comment{\cref{alg:phaseless_tomo}}
+
+    Construct the FLO circuit $\pas(F^\dagger)$; \hfill \Comment{$F$ is the DFT matrix}
+
+    $\bm{G} \gets \coltomo(\pas(U) \pas(F^\dagger), \frac{\varepsilon}{175}, \frac{\delta}{4})$;
+
+    $\bm{U}^\star \gets \colphasealg(\bm{V}, \bm{G})$; \hfill \Comment{\cref{alg:fix_col_phases}}
+
+    Construct the FLO circuit $\pas(\bm{U}^\star)^\dagger$; \label{line:U_star}
+
+    Let $N_\ph \gets \l\lceil \frac{572 \log(8/\delta)}{\varepsilon^2} \r\rceil$; \label{line:N_ph}
+
+    $\widehat{\bm{\theta}} \gets \phaseest(\pas(U) \pas(\bm{U}^\star)^\dagger, N_\ph)$; \label{line:phase_est} \hfill \Comment{\cref{alg:phase_est}}
+
+    \Return{$\bm{U}^\sharp \gets e^{i \widehat{\bm{\theta}}} \bm{U}^\star$}
+\end{algorithm}
+
+\begin{claim}
+    The output of \cref{alg:base_passive} is correct and costs $\O(n^2 \log(1/\delta) / \varepsilon^2)$ queries.
+\end{claim}
+
+\begin{proof}
+    $\bm{V}$ and $\bm{G}$ are estimated with error $\frac{\varepsilon}{175}$ except with probability at most $\frac{\delta}{4}$ each. By \cref{prop:col_phase_fix}, the phase-corrected unitary $\bm{U}^\star$ is $\frac{\varepsilon}{7}$-close to $U$ in $\phdist$ error, except with probability $\frac{\delta}{2}$. Running the phase estimation step, we can conclude the final error bound via \cref{cor:phase_unitary_final}.
+\end{proof}
+
+By the stability bound of \cref{prop:FLO_stability}, the output $\bm{U}^\sharp$ represents an $\varepsilon$-close FLO in diamond distance if we learn it to within $\varepsilon/n$ spectral distance of $U$. This proves \cref{thm:passive_alg_intro}.
+
+\begin{theorem}[\cref{thm:passive_alg_intro}]\label{thm:passive_alg_main}
+    The output of $\bootstrap(\pastomo; \pas(U), \frac{\varepsilon}{n}, \delta)$ describes an FLO which is $\varepsilon$-close to $\act(Q)$ in diamond distance, with probability at least $1 - \delta$. This algorithm costs $\O(n^3 \log(1/\delta) / \varepsilon)$ queries, $\O(n^3/\varepsilon)$ quantum gates per experiment, and $\O(n^4 \log^2(n/{\min\{\varepsilon, \delta\}}))$ classical computational time.
+\end{theorem}
+
+\begin{proof}
+    As \cref{alg:base_passive} indicates, $\pastomo(\act(Q), \frac{1}{10}, \delta)$ makes $\O(n^2 \log(1/\delta))$ queries. Hence by \cref{prop:bootstrap_FLO} the bootstrapped process with error $\varepsilon/n$ makes a total of $\O(n^3 \log(1/\delta) / \varepsilon)$ queries. According to \cref{prop:FLO_stability}, $\|\bm{U}^\sharp - U\| \leq \varepsilon/n$ implies that the diamond distance between the FLOs is at most $\varepsilon$.
+
+    The gate count per experiment is as follows. We use the fact that any FLO can be implemented in $\O(n^2)$ quantum gates (\cref{claim:FLO_gate_complexity}). Let $\bm{V}_t$ be the current estimate at each iteration $t = 0, 1, \ldots, T = \lceil \log_2(n/\varepsilon) \rceil$ and $p_t = 2^t$ (see \cref{alg:bootstrap_process}). Synthesizing the unitary $(\pas(U) \pas(\bm{V}_t^\dagger))^{p_t}$ requires $\O(p_t n^2)$ gates, which is the dominant gate complexity. Thus we use at most $\O(p_T n^2) = \O(n^3/\varepsilon)$ gates per experiment.
+
+    We conclude with the classical cost. The circuit for $\pas(\bm{V}_t^\dagger)$ can be determined in $\O(n^3)$ time (this only needs to be calculated once per iteration). Within each call to the base tomography, we have:
+    \begin{enumerate}
+        \item $\coltomo$ calls $\slatertomo$ $n$ times, plus a final SVD, for a total of $\O(n(n^2 N_t + n^3) + n^3) = \O(n^4 + n^3 \log(n/\delta_t))$ operations (\cref{thm:slater_tomo_eq1});
+
+        \item Determining the circuits for $\pas(F^\dagger)$ and $\pas(\bm{U}^\star)^\dagger$ costs $\O(n^3)$ operations (\cref{claim:FLO_gate_complexity});
+
+        \item $\colphasealg$ costs $\O(n^2)$ operations since we only perform elementwise matrix operations (\cref{alg:fix_col_phases});
+
+        \item $\phaseest$ costs $\O(N_{\ph,t}) = \O(\log(1/\delta_t))$ operations (\cref{alg:phase_est}).
+    \end{enumerate}
+    Summing over $t$ from $0$ to $T$ with $\delta_t = \frac{\delta}{2^{T+1-t}}$ yields a total classical computational complexity of
+    \begin{equation}
+    \begin{split}
+        \O\l( \sum_{t=0}^T \l( n^4 + n^3 \log(n/\delta_t) \r) \r) = \O\l( n^4 T + n^3 (T^2 + \log(n/\delta) \r)
+    \end{split}
+    \end{equation}
+    where $T = \O(\log(n/\varepsilon))$.
+\end{proof}
+
+If we only target small trace distance error over all states in some $\eta$-particle sector (\cref{cor:passive_alg_intro_number_sym}), we skip \cref{line:U_star,line:N_ph,line:phase_est} in \cref{alg:base_passive}, which is the only place where an ancilla mode is introduced. The inequality from \cref{claim:passive_FLO_stability} also means that we can relax the error on $U$ to $\varepsilon/\eta$. The proof of \cref{cor:passive_alg_intro_number_sym} is then completely analogous as above.

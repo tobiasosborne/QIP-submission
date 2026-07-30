@@ -1,0 +1,74 @@
+In this section, we will build quantum codes over qudits that support addressable CCZ gates. Our qudits will be over the field $\bbF_q$, where $q = 2^t$ is a power of $2$. At a high level, they will be built from punctured Reed Solomon codes over $\bbF_q$. Later, in Section~\ref{sec:concatenation}, we will show how to convert these qudit codes with addressable $\CCZ$ gates into qubit codes with addressable $\CCZ$ gates.
+
+Let $\KK \subseteq \FF_q$ be a subfield\footnote{Strictly speaking, one only needs the shifts $\Delta_{A,B}$ (defined below to be the difference between $\beta_A$ and $\beta_B$) to preserve $\alpha_1, \dots, \alpha_n$. For instance, one could instead take $\KK$ to be a linear subspace of $\mathbb{F}_q$.} of order $n$, and let $\zeta \in \FF_q \backslash \KK$.\footnote{One can think about $\zeta$ as a field element connecting the addresses of the physical qudits to those of the logical qudits.} Let $\alpha_1, \dots, \alpha_n$ be the elements of $\KK$, and let $\beta_1, \dots, \beta_k \in \FF_q$ be distinct elements of $\bbF_q$ such that $\beta_i - \zeta \in \KK$. We will also choose $m < \frac{n}{3} + 1$ and $k \in [m]$. 
+
+We begin with a Reed-Solomon code of dimension $m$ over the $\bigN = k + n$ evaluation points $\mathbf{\beta} \cup \mathbf{\alpha}$, where $\mathbf{\beta} = \{ \beta_1, \dots, \beta_k \}$ and
+$\mathbf{\alpha} = \{ \alpha_1, \dots, \alpha_n \}$. By Fact~\ref{fact:GRS-coeff}, 
+for each $A \in [k]$, by considering the evaluation points $\{ \beta_A \} \cup \{ \alpha_1, \dots, \alpha_n \}$, there are coefficients $\Gamma^A_1, \dots, \Gamma^A_n$ such that 
+\begin{align}
+    f(\beta_A) + \sum_{i \in [n]} \Gamma^A_i f(\alpha_i) = 0 \label{eqn:A-addressable}
+\end{align}
+for all polynomials $f$ of degree $< n$, where the coefficient of $f(\beta_A)$ has been normalised to 1.
+
+Let us choose a generating matrix of the Reed-Solomon code $C \coloneq \RS_{k+n, m}(\mathbf{\beta} \cup \mathbf{\alpha})$ over the field $\mathbb{F}_q$. By performing row operations, we can set the generating matrix to be of the form 
+\begin{align}\label{eq:partially_systematic_gen_mat}
+    \tilde{G} = \begin{pmatrix}
+        I_k & G_1 \\
+        0 & G_0,
+    \end{pmatrix}
+\end{align}
+Here, the first $k$ columns of $\tilde{G}$ correspond to the evaluation points $\beta_1, \dots, \beta_k$, and the last $n$ columns of $\tilde{G}$ correspond to the evaluation points $\alpha_1, \dots, \alpha_n$. 
+This is possible because Reed-Solomon codes are maximum distance separable.\footnote{Indeed, one can consider any $m \times (k+n)$ generator matrix $\tilde{G}$ for $C = \RS_{k+n,m}(\beta\cup\alpha)$. Because the distance of $C$ is then $k+n-m+1$, any set of at most $m$ columns of $\tilde{G}$ is linearly independent, meaning thay any $k$ columns is certainly linearly indepedent. This allows one to bring $\tilde{G}$ into the given form using row operations.} As usual, the rows of $\tilde{G}$ may be denoted by $\tilde{g}^a$ for $a \in [m]$. Each row of $\tilde{G}$ corresponds to a polynomial over $\mathbb{F}_q$ of degree less than $m$, and it is convenient to denote by $\tilde{g}^a$ both the row of $\tilde{G}$ and this polynomial.
+
+Let us consider the quantum code $\qcode$ built as in Section~\ref{sec:qcode_from_puncture}. 
+First, we check that assumption~\ref{assump:independence} is satisfied. 
+Writing the usual $G = \begin{pmatrix}
+    G_1\\ G_0
+\end{pmatrix}$, we denote the rows of $G$ by $g^a, a\in [m]$. 
+Suppose there exist coefficients $c_a\in \mathbb{F}_q$ such that 
+$\sum_{a\in [m]}c_ag^a = 0.$
+From equation~\eqref{eqn:A-addressable}, we must have that for all $A\in [k]$,
+\begin{align}
+    c_A = \left\langle \sum_{a\in [m]}c_ag^a, \Gamma^A \right\rangle = 0,
+\end{align}
+where $\Gamma^A = (\Gamma^A_1, \ldots, \Gamma^A_n)$. Therefore, any linear dependence can only exist among rows of $G_0$, which proves Assumption~\ref{assump:independence}.
+Now recall that $\qcode$ encodes $k$ logical qudits and every $u\in \FF_q^k$ is encoded as
+\begin{align}
+    \ol{\ket{u}} \propto \sum_{g\in \cL_X} \Ket{\sum_{a=1}^k u_ag^a + g}. 
+\end{align}
+The distance of $\qcode$ is, by equation~\eqref{eq:dist_qcode}, Theorem~\ref{thm:GRS_dual} and~\ref{thm:GRS-rate-distance},
+\begin{align}
+    d(\qcode)
+    \ge \min(d(C), d(C^\perp)) - k 
+    &= \min(n+k-m+1, m+1) - k
+    = \min(n-m+1, m-k+1).
+\end{align}
+This construction gives our first main result.
+\begin{theorem}\label{thm:RS_addressable_CCZ}
+    Let $n$ be a power of two, and let $q = n^2$.
+    For any $m < \frac{n}{3} + 1$ and $k \in [m]$,
+    there exists a qudit CSS code $\qcode$ with parameters
+    $[[n, k, d\ge m-k+1]]_q$ such that for any three logical indices $A, B, C\in [k]$, for any $\gamma \in \mathbb{F}_q$,
+    \begin{enumerate}[itemsep = 0pt]
+        \item On a single code block of $\qcode$, $\ol{\CCZ^\gamma[A, B, C]}$ may be implemented by a depth-4 circuit of physical $\CCZ$ gates;
+        \item On three distinct code blocks of $\qcode$, $\ol{\CCZ_{123}^\gamma[A, B, C]}$ may be implemented by a depth-1 circuit of physical $\CCZ$ gates.
+    \end{enumerate}
+    By choosing $m = \lceil\frac{n}{3}\rceil$ and $k = \frac{m}{2}$, we see that $\qcode$ is asymptotically good with rate $1/6$ and relative distance at least $1/6$.
+\end{theorem}
+\begin{remark} 
+    For completeness, we remark that on two distinct code blocks of $\qcode$, $\ol{\CCZ_{112}^\gamma[A,B,C]}$ may be implemented by a depth-2 circuit of physical $\CCZ$ gates. All three cases are similar enough that we only prove the two stated in  Theorem \ref{thm:RS_addressable_CCZ}.
+\end{remark}
+\begin{remark}\label{rmk:flatten-depth}
+    The depth-4 implementation of the intra-block gate may be reduced trivially to a strongly transversal implementation, i.e., a depth-1 implementation, by duplicating every physical qudit 4 times. However, in our case, it will turn out that each qudit is only used three times in such an implementation, so we can achieve strong transversality by duplicating every physical qudit 3 times.\footnote{By ``duplicate every physical qudit 3 times'' we mean ``encode every physical qudit into a length-3 repetition code in the $Z$-basis'', i.e., $\ket{\eta} \mapsto \ket{\eta}^{\otimes 3}$.}
+\end{remark}
+\begin{remark}\label{rmk:high_degree_poly_gates}
+    We only state and prove these results for the $\CCZ$ gate for brevity. However, these constructions may be easily generalised to the $\CLZ_q^\gamma$ gate, and even further to the gates $U_{q,P}^\gamma$ (by decomposing the polynomial into monomials).
+\end{remark}
+\begin{remark}
+    Later on in Section~\ref{sec:concatenation}, we will show how to convert these qudit codes into qubit codes which also have addressable $\CCZ$ gates, up to a small loss of parameters, via the concatenation scheme of~\cite{nguyen2024goodbinaryquantumcodes}. The resulting qubit code will have both intra-block and inter-block $\CCZ$ gates implementable by a depth one physical circuit of $\CCZ$ gates. Now, because the qudit codes in this case have parameters $[[n,\Theta(n),\Theta(n)]]_q$, where $q = n^2$ (and so the size of the field grows with the code length), the resulting qubit code will have parameters $\left[\left[n,\Omega\left(\frac{n}{\text{polylog}(n)}\right),\Omega\left(\frac{n}{\text{polylog}(n)}\right)\right]\right]_2$.
+\end{remark}
+\begin{remark}\label{rmk:sets_triples}
+    The given code allows us to transversally address $\CCZ$ on any triple of logical qudits in one, two, or three different code blocks. One may also wonder about the possibility of executing the $\CCZ$ gate on a \textit{set} of triples of logical qudits with one transversal operation. This is possible for some such sets, as will be discussed in Section \ref{sec:sets_triples_CCZ}.
+\end{remark}
+We will prove the two claims in Theorem \ref{thm:RS_addressable_CCZ} in the subsequent sections.
+

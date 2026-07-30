@@ -1,0 +1,342 @@
+\section{Lower Bound}
+\label{sec:lower}
+In this section, we will prove our main lower bound for state certification with entangled measurements, stated in the following theorem:
+\begin{theorem}[Nearly Instance-Optimal Lower Bound]
+    \label{thm:lower-main}
+     % Fix $0 < \epsilon < \frac{1}{2\sqrt{2}}$. Let $\rho \in \mathbb{C}^{d \times d}$ be an unknown mixed state, and let $\sigma \in \mathbb{C}^{d \times d}$ be a known density matrix. Let $\sigma^*$ be the variant of~$\sigma$ given by zeroing out at most $\bigo(\epsilon)$ eigenvalue mass from $\sigma$ (see \Cref{def:bucketing-scheme-lower-bound} for details on mass removal). Then any algorithm  %even with fully entangled measurements, 
+     % that can determine whether $\rho = \sigma$ or $\|\rho - \sigma\|_1 \geq \epsilon$ with high constant probability must use at least
+     % $\Tilde{\Omega}\left( \|\sigma^*\|_{1/2}/\epsilon^2\right)$ copies of $\rho$. 
+     Fix $0 < \epsilon < 1/12$. Let $\sigma \in \mathbb{C}^{d \times d}$ be a density matrix. Let $\sigma^*$ be the variant of~$\sigma$ given by zeroing out at most $12 \epsilon$ eigenvalue mass from $\sigma$ (see \Cref{def:bucketing-scheme-lower-bound} for details on mass removal). Then, any algorithm that $\eps$-certifies~$\sigma$ must use at least $\Tilde{\Omega}\left( \|\sigma^*\|_{1/2}/\epsilon^2\right)$ copies of the unknown state.
+\end{theorem}
+
+We start by defining a bucketing and mass removal scheme that splits~$\sigma$ into blocks that are ``nearly-maximally mixed'' (in the sense of \Cref{thm:almost-mixedness-testing2}) in \Cref{sec:bucketing-lower}. Then, we construct a lower bound instance using independent perturbations to each such block and use it to show our (nearly final) lower bound in \Cref{sec:lower-block-diag}. Finally, this bound is not strong enough in a certain corner case: when $\sigma$ has a largest eigenvalue near~$1$. We handle this corner case in \Cref{sec:lower-corner}. Finally, we put these two bounds together to conclude the proof of \Cref{thm:lower-main} in \Cref{sec:lower-final}.
+\subsection{Bucketing and Mass Removal}
+\label{sec:bucketing-lower}
+In this section, we present the bucketing and mass removal scheme which will be used throughout \Cref{sec:lower}. It is similar to, but not quite the same as, the one in~\cite[Definition 5.2]{chen2022toward}. In particular, our scheme differs in the order in which we sort eigenvalues as well as the amount of mass we remove.
+
+\begin{definition}[Bucketing and Mass Removal Scheme for Lower Bound]
+\label{def:bucketing-scheme-lower-bound}
+    Let $\sigma \in \mbb{C}^{d \times d} = \diag(\lambda_1, \dots ,\lambda_d)$ be a quantum state. (Recall: the assumption that $\sigma$ is diagonal is without loss of generality.) We will also assume that all eigenvalues of $\sigma$ are non-zero. This assumption is also without loss of generality, as one can easily restrict our arguments to the subspace corresponding to nonzero eigenvalues. 
+    \begin{itemize}
+        \item For $j \in \mbb{Z}_{\geq 0}$, we define the $j^{\mathrm{th}}$ bucket, $S_j \triangleq \left\{i \in [d], \lambda_i \in \left(\frac{1}{2^{j+1}}, \frac{1}{2^{j}}\right]\right\}$. Let $d_j = |S_j|$. For $i \in [d]$, let $j(i)$ denote the bucket containing the index $i$.
+        \item Let $\mc{J}$ denote the set of buckets for which $S_j \neq \emptyset$. Let $\ssing$ denote the set of indices $i \in [d]$ belonging to size-1 buckets (i.e., $d_{j(i)} = 1$),  and let $\smany$ denote the set of $i \in [d]$ lying in buckets of size greater than 1 (i.e., $d_{j(i)} > 1$).
+        \item We assume, without loss of generality, that $\lambda_1, \dots, \lambda_d$ are sorted in increasing order of $\widehat{\lambda}_i \triangleq \lambda_i/d_{j(i)}$ with ties broken arbitrarily. Let $d^\prime < d$ be the largest index such that $\sum_{i = 1}^{d^\prime} \lambda_i \leq 12\epsilon$. Let $\stail \triangleq [d^\prime]$.
+        \item Let $\imax$ denote the index of the largest eigenvalue of $\sigma$, and let $\srem \triangleq \stail \cup \{\imax\}$ denote the ``peripheral'' entries. 
+        \item Let $\sigma^*$ denote the (diagonal) matrix obtained by zeroing out the entries of~$\sigma$ indexed by $\stail$. Let $\mc{J}^*$ denote the set of buckets $j \in \mc{J}$ for which $S_j$ has nonempty intersection with $[d] \backslash \stail$.
+        \item Let $\sigma^\prime$ denote the matrix obtained by further zeroing out the largest entry of $\sigma^*$. Let $\mc{J}^\prime$ denote the set of buckets $j \in \mc{J}$ for which $S_j$ has nonempty intersection with $[d] \backslash (\{\imax\} \cup \stail)$.
+    \end{itemize}
+\end{definition}
+Note that we can write $\sigma = \bigoplus_{j \in \mc{J}} \sigma_j$, where $\sigma_j$ is the principal submatrix of $\sigma$ associated with the indices in $S_j$.
+Our bucketing scheme also has the following important property.
+
+\begin{fact}[A variant of Fact 5.3 in \cite{chen2022toward}]
+\label{fact:num-buckets}
+    There are at most $\bigo(\mathrm{log}(d/\epsilon))$ buckets $j \in \mc{J}$ for which $S_j$ and $\stail$ are disjoint. 
+\end{fact}
+\begin{proof}
+    Fix any $i_1 \not \in \stail$. 
+    We will show $\lambda_{i_1} \geq \eps/d^2$.
+    It will then follow that the only buckets that can be disjoint from $\stail$ are $S_0, S_1, \dots, S_{\lceil\log_2(d^2/\eps)\rceil}$.
+
+    For any $i_2 \in \stail$, we have $i_2 < i_1$, hence $\widehat{\lambda}_{i_2} \leq \widehat{\lambda}_{i_1}$; i.e., $\lambda_{i_1}/d_{j(i_1)} \geq \lambda_{i_2}/d_{j(i_2)}$ and hence $\lambda_{i_1} \geq \lambda_{i_2}/d$. 
+    Summing over $i_2 \in \stail$ yields $d' \cdot \lambda_{i_1} \geq \tau/d$, where $\tau \triangleq \sum_{i_2 \in \stail} \lambda_{i_2}$ (and recall $d' = |\stail|$). If $\tau \geq \eps$, then the desired $\lambda_{i_1} \geq \eps/d^2$ easily follows.
+    Otherwise, $\tau < \eps$.  Then by maximality of $d'$, we have $\lambda_{d'+1} > 11\eps$, hence $\widehat{\lambda}_{d'+1} > 11\eps/d$.  But also $i_1 \geq d'+1$, so $\widehat{\lambda}_{i_1} \geq 11\eps/d$, whence $\lambda_{i_1} \geq 11\eps/(d d_{j(i+1)}) \geq \eps/d^2$, as desired.
+\end{proof}
+\subsection{Lower Bound from Block-Diagonal Perturbations}
+\label{sec:lower-block-diag}
+
+In this section, we will show the following lower bound:
+\begin{lemma}
+    \label{lem:sigma-prime-lower-bound0}
+    Let $\sigma \in \mathbb{C}^{d \times d}$ be a quantum state. Let $0 < \eps < 1/12$. Any algorithm that $\eps$-certifies~$\sigma$ must use at least $\Tilde{\Omega}(\|\sigma^\prime\|_{1/2}/\epsilon^2)$
+    copies of the unknown state, where $\sigma^\prime$ is defined in \Cref{def:bucketing-scheme-lower-bound}.
+\end{lemma}
+Note that this bound is weaker than the main lower bound in \Cref{thm:lower-main}, as it is based on $\sigma^\prime$ rather than $\sigma^*$ (recall that $\sigma^\prime$ is obtained by additionally zeroing out the largest eigenvalue from $\sigma^*$). We will later improve upon this bound in \Cref{sec:lower-final}.
+
+Now to obtain \Cref{lem:sigma-prime-lower-bound0}, we hope to apply \Cref{lem:perturbation-dependent-quantum-paninski0} for bucketed states to our bucketing scheme in \Cref{def:bucketing-scheme-lower-bound}. We recall that \Cref{lem:perturbation-dependent-quantum-paninski0} requires buckets to have multiple entries (not be singletons). However, in the extreme case when all buckets only have a single entry each, we cannot meaningfully use this bound for bucketed states. We first handle such corner cases, where $\sigma^\prime$ is dominated by single-entry buckets, in the following lemma:
+\begin{lemma}[Similar to Lemma 5.12 in \cite{chen2022toward}] 
+\label{lem:corner-case-singleton-buckets-dominate0}
+    \Cref{lem:sigma-prime-lower-bound0} holds %even 
+    if $\sum_{i \in \ssing \setminus \srem} \lambda_i^{1/2} > \frac{1}{2} \|\sigma^\prime\|_{1/2}^{1/2}$.
+\end{lemma}
+
+We will need the following instance-optimal lower bound for testing identity of probability distributions and its corollary below.
+\begin{lemma}[Lower bound from \cite{valiant2017automatic}]
+    Given a known distribution $q$ and samples from an unknown distribution $p$, distinguishing between $p = q$ and $\|p-q\|_1 \geq \epsilon$ with high probability requires at least $\Omega(\|q^{-\max}_{-\epsilon}\|_{2/3}/\epsilon^2)$ samples from $p$, where $q^{-\max}_{-\epsilon}$ is obtained by zeroing out the bottom $\epsilon$ mass and the largest entry of $q$.
+\end{lemma}
+
+Note that a classical distribution testing lower bound immediately implies one for the analogous quantum testing problem (by restricting to diagonal quantum states).  This gives us the following corollary:
+\begin{corollary}
+\label{cor:valiant-lower-quantum}
+Let $\sigma \in \mbb{C}^{d \times d}$ be a quantum state. Any algorithm that $\epsilon$-certifies $\sigma$ must use at least $\Omega(\|\sigma^{-\max}_{-\epsilon}\|_{2/3}/\epsilon^2)$ copies of the unknown state, where $\sigma^{-\max}_{-\epsilon}$ is obtained by zeroing out the largest entry and the bottom $\epsilon$ probability mass of the eigenvalues of $\sigma$.
+\end{corollary}
+
+Now, we can prove \Cref{lem:corner-case-singleton-buckets-dominate0}.
+
+\begin{proof}[Proof of \Cref{lem:corner-case-singleton-buckets-dominate0}]
+    In this case, we will see that the classical lower bound of \cite{valiant2017automatic} already suffices. From \Cref{cor:valiant-lower-quantum}, we obtain a lower bound of $\Omega(\|\sigma^{-\max}_{-\epsilon}\|_{2/3}/\epsilon^2)$. Thus it suffices to show $\|\sigma^{-\max}_{-\epsilon}\|_{2/3} \geq \Omega(\|\sigma^\prime\|_{1/2})$.  In fact, we will show
+    \begin{equation}
+        \|\sigma^{-\max}_{-\epsilon}\|_{2/3} \geq \lambda_{i^*} \geq \Omega(\|\sigma^\prime\|_{1/2}), \quad \text{where } i^* \triangleq \argmax\{\lambda_i : i \in \ssing \setminus \srem\}.\label{eqn:leftright}
+    \end{equation}
+    (Note that $\ssing \setminus \srem \neq \emptyset$ by virtue of the lemma's hypothesis.) 
+    We first establish the left inequality in \Cref{eqn:leftright}.  If $\lambda_{i^*}$ is \emph{not} one of the entries that is zeroed out when $\sigma^{-\max}_{-\epsilon}$ is formed, then the inequality certainly holds.  Otherwise, $\lambda_{i^*}$ must belong to the bottom $\epsilon$ mass of~$\sigma$. Thus any nonzero entry of $\sigma^{-\max}_{-\epsilon}$ must be at least~$\lambda_{i^*}$. This verifies the left inequality in \Cref{eqn:leftright}, unless $\sigma^{-\max}_{-\epsilon} = 0$.  But if all of $\sigma^{-\max}_{-\epsilon}$'s entries are zeroed out, then $\sigma$~must have one eigenvalue at least $1-\eps$ and all other eigenvalues adding up to at most $\eps$. In this case,  $\sigma^\prime$ would also be zero, and the lemma is trivially true.
+
+    We turn to establishing the right inequality in \Cref{eqn:leftright}. Using the lemma's hypothesis and $2^{-j(i)+1} < \lambda_i \leq 2^{-j(i)}$, we have
+    \begin{align}
+    \frac12 \|\sigma^\prime\|_{1/2}^{1/2} < \sum_{i \in \ssing \setminus \srem} \lambda_i^{1/2} \leq \lambda_{i^*}^{1/2} + \sum_{i \in \ssing \setminus \srem \setminus \{i^*\}} 2^{-j(i)/2} &\leq \lambda_{i^*}^{1/2} + 2^{-(j(i^*)+1)/2} + 2^{-(j(i^*)+2)/2} + \cdots \nonumber\\
+        &\leq \lambda_{i^*}^{1/2} + \Theta(2^{-j(i^*)/2}) \leq \bigo(\lambda_{i^*}^{1/2}),
+    \end{align}
+    where in the third inequality we use the fact that eigenvalues in single-entry buckets must be in geometric progression. This confirms the right inequality in \Cref{eqn:leftright}.
+\end{proof}
+
+Given the above, to complete the proof of \Cref{lem:sigma-prime-lower-bound0}, it suffices to show the following:
+\begin{lemma}
+    \label{lem:tuning-the-perturbations0}
+     \Cref{lem:sigma-prime-lower-bound0} holds if $\sum_{i \in \ssing \backslash \srem} \lambda_i^{1/2} \leq \frac{1}{2} \|\sigma^\prime\|_{1/2}^{1/2}$.
+\end{lemma}
+
+We will start by applying \Cref{lem:perturbation-dependent-quantum-paninski0} to the bucketing scheme from \Cref{def:bucketing-scheme-lower-bound}.
+
+\begin{corollary}
+\label{cor:perturbation-dependent-bound}
+    Let $0 < \eps < 1/12$. Let $\sigma \in \mbb{C}^{d \times d}$ be a quantum state, with buckets $\{S_j\}_{j \in \mc{J}}$ as in \Cref{def:bucketing-scheme-lower-bound}. For $j \in \mc{J}$ with $d_j > 1$, let $0 \leq \epsilon_j \leq 2^{-j-1}$ such that $\sum_{j} \epsilon_j \cdot 2 \lfloor d_j/2 \rfloor \geq \epsilon$. Then any algorithm that $\eps$-certifies $\sigma$ must use 
+    \begin{equation}
+        n \geq \Omega\left(
+            \sum_{j \in \mc{J}, d_j > 1} \epsilon_j^4 2^{2j}\right)^{-1/2}
+    \end{equation}
+    copies of the unknown state.
+\end{corollary}
+\begin{proof}
+    Directly apply \Cref{lem:perturbation-dependent-quantum-paninski0} to the buckets $S_j$ with $d_j > 1$, and with $\underline{\lambda}_j = 2^{-j-1}$. 
+\end{proof}
+
+Now, we will appropriately tune the perturbations $\epsilon_j$ in \Cref{cor:perturbation-dependent-bound} to prove \Cref{lem:tuning-the-perturbations0}.
+
+\begin{proof}[Proof of \Cref{lem:tuning-the-perturbations0}.]
+    For $j \in \mc{J}$ with $d_j > 1$, let $\epsilon_j = \min\{2^{-j-1}, \alpha d_j^{1/3} 2^{-2(j+1)/3}\}$. 
+    Here, $\alpha$ is a normalizing factor such that
+    \begin{equation}
+        \sum_{j \in \mc{J}, d_j > 1} 2 \lfloor d_j/2 \rfloor \epsilon_j = \epsilon.
+    \end{equation}
+    We will analyze $\alpha$ in \Cref{lem:normalizing-factor-upper-bound0} below.
+    Recall that from \Cref{cor:perturbation-dependent-bound}, we have $n \geq \Omega\left(
+                \sum_j \epsilon_j^4 2^{2j}
+        \right)^{-1/2}.$
+    We may upper-bound the quantity in parentheses as follows:
+    \begin{align}
+        \sum_{j \in \mc{J}, d_j > 1} \epsilon_j^4 2^{2j}
+        &\leq \bigo\left(\sum_{j \in \mc{J}, d_j > 1} \min\{ 2^{-2j}, \alpha^4 d_j^{4/3} 2^{-2j/3}\}\right)\\
+        &\leq \bigo\left(\sum_{j \in \mc{J}, d_j > 1} \min\{ \alpha^3 d_j 2^{-j}, \alpha^4 d_j^{4/3} 2^{-2j/3}\}\right) \tag{as $\min\{x,y\} \leq \{x^{1/4} y^{3/4}, y\}$}\\
+        &= \alpha^3 \cdot \bigo\left(\sum_{j \in \mc{J}, d_j > 1} d_j \cdot \min\{  2^{-j}, \alpha d_j^{1/3} 2^{-2j/3}\}\right) \\
+        &= \alpha^3 \cdot \bigo\left(\sum_{j \in \mc{J}, d_j > 1} d_j \eps_j\right) = \bigo(\alpha^3 \eps).
+    \end{align}
+    Thus $n \geq \Omega(\alpha^{-3/2} \eps^{-1/2})$.  Now in 
+    \Cref{lem:normalizing-factor-upper-bound0} below we will show:
+    \begin{equation}
+        \alpha \leq \bigo(\epsilon) \cdot \left( \sum_{j \in \mc{J}^\prime, d_j > 1} \max_{i \in S_j} \{\lambda_i^{2/3} d_j^{4/3}\}\right)^{-1}.
+    \end{equation}    
+    We thereby conclude:
+    \begin{align}
+        n \eps^2 &\geq \Omega\left( \sum_{j \in \mc{J}^\prime, d_j > 1} \max_{i \in S_j} \{\lambda_i^{2/3} d_j^{4/3}\}\right)^{3/2} 
+        \geq \Omega\left( \max_{j \in \mc{J}^\prime, d_j > 1} \max_{i \in S_j} \{\lambda_i d_j^{2}\}\right)\\
+        &\geq \Omega\left(\frac{1}{|\mc{J}^\prime|} \sum_{j \in \mc{J}^\prime, d_j > 1} \max_{i \in S_j} \{\lambda_i^{1/2} d_j\}\right)^2
+        \geq \Omega \left(\frac{1}{|\mc{J}^\prime|^2 }\right) \left(
+            \sum_{j \in \mc{J}^\prime, d_j > 1, i \in S_j} \lambda_i^{1/2}
+        \right)^2 \geq\Omega\left(\frac{\|\sigma^\prime\|_{1/2}}{\log(d/\epsilon)^2}\right),
+    \end{align}
+    where in the last inequality we use \Cref{fact:num-buckets} and the hypothesis of the lemma.
+    This completes the proof.
+    
+\end{proof}
+
+It remains to upper-bound the normalizing factor $\alpha$.
+\begin{lemma}
+\label{lem:normalizing-factor-upper-bound0}
+For $j \in \mc{J}, $ let $\epsilon_j = \min\{2^{-j-1}, \alpha d_j^{1/3} 2^{-2(j+1)/3}\}$ if $d_j > 1$ and $\epsilon_j = 0$ if $d_j = 1$, where $\alpha$ is chosen so that $\sum_{j \in \mc{J}, d_j > 1} 2 \lfloor d_j/2 \rfloor \epsilon_j = \epsilon$. Then, under the hypothesis of \Cref{lem:tuning-the-perturbations0},
+    \begin{equation}
+        \alpha \leq \bigo(\epsilon) \cdot \left( \sum_{j \in \mc{J}^\prime, d_j > 1} \max_{i \in S_j} \{\lambda_i^{2/3} d_j^{4/3}\}\right)^{-1}.
+    \end{equation}
+\end{lemma}
+
+Before proving the above lemma, we first state the following elementary fact from \cite{chen2022toward}.
+
+\begin{fact}[Fact 5.16 in \cite{chen2022toward}]
+\label{fact:sums-of-sorted-sequences}
+     Let $0 < \epsilon^\prime < 1$. Let $u_1 < \dots < u_m$ and $v_1 \leq \dots \leq v_n$ be numbers with $u_{i+1} \geq 2u_i$ for all $i$. Let $w_1 \leq \dots \leq w_{m+n}$ be these numbers in sorted order. Let $d_1, \dots, d_n$ be arbitrary integers. For $i \in [m+n]$, define $d_i^*$ to be 1 if $w_i$ corresponds to some $u_j$, and $d_i^* = d_j$ if $w_i$ corresponds to some $v_j$.
+
+    Let $s$ be the largest index for which $\sum_{i = 1}^s w_i d_i^* \leq 3\epsilon^\prime$. Let $a,b$ be the largest indices for which $u_a, v_b$ are present among $w_1, \dots, w_s$ (if none exists, take it to be $0$). Then either $b = n$ or $\sum_{i = 1}^{b+1} v_id_i > \epsilon^\prime$.
+\end{fact}
+
+\Cref{fact:sums-of-sorted-sequences} allows us to prove the following lemma relating the two possible choices of $\epsilon_j$, similarly to Corollary 5.17 of \cite{chen2022toward}.
+
+\begin{lemma} 
+\label{lem:perturbation-choices-relation0}
+If $\sum_{i \in \ssing \backslash \srem} \lambda_i^{1/2} < \frac12 \|\sigma^\prime\|_{1/2}^{1/2}$, then $\smany \backslash \srem$ is nonempty, and for any $j \in \mc{J}^\prime$ with $d_j > 1$, it holds that $\alpha \cdot 2^{-2(j+1)/3}d_j^{1/3} \leq 2^{-j-1}$.
+\end{lemma}
+
+\begin{proof}
+The hypothesis of the lemma can be restated as $\sum_{i \in \smany \backslash \srem} \lambda_i^{1/2} \geq \frac12 \|\sigma^\prime\|_{1/2}^{1/2}$, which directly implies the first part of the lemma.
+
+For the second part, assume for the sake of contradiction that for some $i^* \in \smany \backslash \srem$, which lies in some bucket $j^* \in \mc{J}^\prime$, we have that $2^{-j^*-1} < \alpha \cdot 2^{-2(j^*+1)/3}d_{j^*}^{1/3}$, or equivalently, $(\lambda_{i^*}/d_{j^*})^{1/3} \leq (2^{-j^*}/d_{j^*})^{1/3} < 2^{1/3} \alpha$.
+Recall that in \Cref{def:bucketing-scheme-lower-bound}, we sort the eigenvalues in increasing order of $\lambda_i/d_{j(i)}$. As a result, for any $i \leq i^*$, we also have that $2^{-j(i)-1} < 2^{1/3}\alpha \cdot 2^{-2(j(i)+1)/3} d_{j(i)}^{1/3}$. Thus, we have that
+\begin{align}
+    \epsilon 
+    &= \sum_{j \in \mc{J}, d_j > 1} 2 \lfloor d_j/2 \rfloor \cdot \min \{2^{-j-1}, \alpha \cdot 2^{-2(j+1)/3}d_j^{1/3}\}
+    \\&\geq \sum_{j \in \mc{J}, j \geq j^*, d_j > 1} 2^{-1/3} 2 \lfloor d_j/2 \rfloor 2^{-j-1}
+    \\& \geq \sum_{i \in \smany, i \leq i^*} \lambda_i/4
+    \\& > \epsilon,
+\end{align}
+where in the third line we used that $2^{-j(i)} \geq \lambda_i$, $2 \lfloor d_j/2 \rfloor \geq 2d_j/3$ for all $d_j > 1$, and that $3 \times 2^{1/3} < 4$. In the last line, we apply \Cref{fact:sums-of-sorted-sequences} to the numbers $\{u_i\} \triangleq \{\lambda_i\}_{i \in \ssing}, \{v_i\} \triangleq \{\lambda_i/d_{j(i)}\}_{i \in \smany, i \leq i^*},\{d_i\} \triangleq \{d_{j(i)}\}_{i \in \smany, i \leq i^*},$ and $\epsilon^\prime = 4\epsilon$, giving us a contradiction.
+\end{proof}
+We can finally prove \Cref{lem:normalizing-factor-upper-bound0}.
+\begin{proof}[ Proof of \Cref{lem:normalizing-factor-upper-bound0}]
+    We have
+    \begin{align}
+        \epsilon &= \sum_{j \in \mc{J}, d_j > 1} 2 \lfloor d_j/2 \rfloor \min \{2^{-j-1}, \alpha \cdot d_j^{1/3} 2^{-2(j+1)/3}\}
+        \\&\geq \sum_{j \in \mc{J}^\prime, d_j > 1} \alpha \cdot 2 \lfloor d_j/2 \rfloor 2^{-2(j+1)/3} d_j^{1/3}
+        \\& \geq \Omega(\alpha) \sum_{j \in \mc{J}^\prime, d_j > 1} \max_{i \in S_j} \{\lambda_i^{2/3} d_j^{4/3}\}, 
+    \end{align}
+    where in the second line we use \Cref{lem:perturbation-choices-relation0}, and in the last line we use $\lambda_i \leq 2^{-j(i)}$, thus giving us the desired upper bound on $\alpha$.
+\end{proof}
+
+\subsection{Corner Case}
+\label{sec:lower-corner}
+In this section, we present an $\Omega(1/\epsilon^2)$ lower bound for state certification when the largest eigenvalue of the hypothesis state is at least $1/2$. This lets us resolve a corner case in our final bound. 
+\begin{lemma}
+\label{lem:epsilon2-lower-bound}
+    Let $\sigma = \diag(\lambda_1, \dots, \lambda_d)$ be a quantum state, with the eigenvalues in descending order $\lambda_1 \geq \dots \geq \lambda_d$, and $\lambda_1 \geq 1/2$. Let $0 < \epsilon < \frac{1}{2\sqrt{2}}$. Then, any algorithm that $\eps$-certifies~$\sigma$ must use at least $\Omega(1/\epsilon^2)$ copies of the unknown state.   
+\end{lemma}
+
+We will divide this bound into two cases, when $\lambda_2 \leq 1/4$ and when $\lambda_2 > 1/4$, using different instances for each case. 
+\begin{lemma}
+    \label{lem:epsilon2-lower-bound-case1}
+    \Cref{lem:epsilon2-lower-bound} holds provided $\lambda_1 \geq 1/2$ and 
+    $\lambda_2 \leq 1/4$.
+\end{lemma}
+\begin{proof}
+    For this case, we consider an instance based on small rotations to the first two eigenvectors of $\sigma$.  
+    Let us write
+    \begin{equation}
+        \overline{\sigma} \triangleq \diag(\lambda_1, \lambda_2) = \lambda_1 \ketbra{1}{1} + \lambda_2 \ketbra{2}{2}, \qquad \sigma_{\text{tail}} \triangleq \diag(\lambda_3, \dots, \lambda_d), \qquad \text{hence } \sigma = \overline{\sigma} \oplus \sigma_{\text{tail}}.
+    \end{equation}
+    Also, let $R_{2\eps}$ denote a qubit rotation operator on $\mathbb{C}^2$ such that,  writing $\ket{1^\prime} = R_{2\eps} \ket{1}$ and $\ket{2^\prime} = R_{2\eps} \ket{2}$, we have $|\braket{1}{2^\prime}| = |\braket{2}{1^\prime}| = 2\eps$. 
+    Then define
+    \begin{equation}
+        \overline{\sigma}^\prime = R_{2\eps} \overline{\sigma} R_{2\eps}^\dag = \lambda_1 \ketbra{1^\prime}{1^\prime} + \lambda_2 \ketbra{2^\prime}{2^\prime}.
+    \end{equation}
+    
+    We will consider distinguishing $\sigma$ from $\sigma^\prime$, defined by
+    \begin{equation}
+        \sigma^\prime \triangleq \overline{\sigma}^\prime \oplus \sigma_{\text{tail}}.
+    \end{equation}
+    
+    First, we show that $\sigma$ and $\sigma^\prime$ are at least $\epsilon$-far with respect to $1$-norm:
+    \begin{align}
+    \|\sigma - \sigma^\prime\|_1 = \|\overline{\sigma} - \overline{\sigma}^\prime\|_1&= 
+    \left\|
+    \lambda_1 (\ketbra{1}{1} - \ketbra{1^\prime}{1^\prime}) + \lambda_2 (\ketbra{2}{2} - \ketbra{2^\prime}{2^\prime})
+    \right\|_1
+    \\&\geq \lambda_1 \left\|\ketbra{1}{1} - \ketbra{1^\prime}{1^\prime}\right\|_1 - \lambda_2 \left\|\ketbra{2}{2} - \ketbra{2^\prime}{2^\prime}\right\|_1
+    \\&= (\lambda_1 - \lambda_2) \left\|\ketbra{1}{1} - \ketbra{1^\prime}{1^\prime}\right\|_1
+    \\&\geq \frac{1}{2} \dtr(\ketbra{1}{1}, \ketbra{1^\prime}{1^\prime}) 
+    \\&= \frac12\sqrt{1 - |\braket{1}{1^\prime}|^2} = \frac12|\braket{1}{2'}| = \epsilon,
+    \end{align}
+    where in the second line we use the triangle inequality, in third line we use $\ketbra{1}{1} + \ketbra{2}{2} = \ketbra{1^\prime}{1^\prime} + \ketbra{2^\prime}{2^\prime}$, the second-to-last line follows by our assumptions $\lambda_1 \geq 1/2$ and $\lambda_2 \leq 1/4$, and the last line uses a standard formula for the trace distance between two pure states.
+    Next, we will lower-bound the fidelity between $\sigma, \sigma^\prime$; precisely, we wish to show
+    \begin{equation} \label{eqn:toshow}
+        F(\sigma, \sigma^\prime) \geq (1-4\epsilon^2)^2.
+    \end{equation}
+    We have 
+    \begin{multline}\label{eqn:form1}
+        \sqrt{F(\sigma, \sigma^\prime)} = \|\sqrt{\sigma} \sqrt{\sigma^\prime}\|_1 = 
+        \left\|(\sqrt{\overline{\sigma}} \oplus \sqrt{\sigma_{\text{tail}}}) \cdot (\sqrt{\overline{\sigma}^\prime} \oplus \sqrt{\sigma_{\text{tail}}})\right\|_1 = \left\|\sqrt{\overline{\sigma}}\sqrt{\overline{\sigma}^\prime} \oplus \sigma_{\text{tail}}\right\|_1 \\= \|\sqrt{\overline{\sigma}}\sqrt{\overline{\sigma}^\prime}\|_1 + \tr(\sigma_{\text{tail}})
+        = \tau \sqrt{F(\sigma_2,\sigma_2^\prime)} + 1-\tau,
+    \end{multline}
+    where 
+    \begin{equation}
+        \tau \triangleq \lambda_1 + \lambda_2, \qquad \sigma_2 = \frac{\overline{\sigma}}{\tau}, \qquad \sigma_2^\prime = \frac{\overline{\sigma}^\prime}{\tau}.
+    \end{equation}
+    Thus it remains to investigate $F(\sigma_2, \sigma_2^\prime)$.
+    Since
+    \begin{equation}
+        \sigma_2 = \frac{\lambda_1}{\tau} \ketbra{1}{1} + \frac{\lambda_2}{\tau} \ketbra{2}{2} = \frac12 \left(\mathbbm{1} + \alpha \ketbra{1}{1}\right), \qquad \text{for } \alpha \triangleq \frac{\lambda_1-\lambda_2}{\lambda_1 + \lambda_2},
+    \end{equation}
+    the Bloch vector representation of $\sigma_2$ is $\vec{a} = (0, 0, \alpha)$.
+    Then it is not hard to show that the Bloch vector representation of $\sigma_2^\prime = R_{2\eps} \sigma_2 R_{2\eps}^\prime$ is 
+    \begin{equation}
+        \vec{a}^\prime = \alpha(4\epsilon\sqrt{1-4\epsilon^2}, 0, 1-8\epsilon^2).
+    \end{equation}
+    We can now directly compute fidelity using \Cref{lem:fid-jozsa}:
+    \begin{equation}
+        F(\sigma_2, \sigma_2^\prime) = \frac12(1+\vec{a} \cdot \vec{a}' +\sqrt{(1-\vec{a}\cdot \vec{a})(1-\vec{a}'\cdot \vec{a}')}) = \frac12(1+\alpha^2(1-8\epsilon^2) + (1-\alpha^2)) = 1-4\epsilon^2\alpha^2.
+    \end{equation}
+    We conclude from \Cref{eqn:form1} that
+    \begin{equation}
+        \sqrt{F(\sigma,\sigma')} = \tau \sqrt{1-4\epsilon^2\alpha^2} + 1- \tau = \sqrt{(\lambda_1+\lambda_2)^2-4\epsilon^2(\lambda_1-\lambda_2)^2} + 1 - \lambda_1 - \lambda_2.
+    \end{equation}
+    
+    Recall we aim to show that $F(\sigma,\sigma^\prime) \geq (1 - 4\epsilon^2)^2$. To this end, it suffices to show that
+    \begin{equation}
+         \sqrt{(\lambda_1+\lambda_2)^2-4\epsilon^2(\lambda_1-\lambda_2)^2} \geq \lambda_1 + \lambda_2 - 4\epsilon^2.
+    \end{equation} 
+    Note that since $\epsilon < \frac{1}{2\sqrt{2}}$ and $\lambda_1 \geq 1/2$, the right-hand side is always positive. Taking the square and simplifying, it suffices to show that 
+    \begin{align}
+        \label{eq:corner-case-eqn-1}
+        4\epsilon^2 &\leq 2(\lambda_1+\lambda_2) - (\lambda_1-\lambda_2)^2.
+    \end{align}
+    Now the left-hand side above is at most $1/2$ (since $\eps < \frac{1}{2\sqrt{2}}$), and the right-hand side is at least $3/4$ (using $\lambda_1 \geq 1/2$ and $\lambda_2 \leq 1/4$); thus \eqref{eq:corner-case-eqn-1} indeed holds. We have thus shown that $F(\sigma,\sigma^\prime) \geq (1 - 4\epsilon^2)^2$. Then, from \Cref{lem:dtr-infidelity}, we have
+    \begin{align}
+        \dtr(\sigma^{\otimes n}, \sigma^{\prime \otimes n}) &\leq \sqrt{(1 - F(\sigma^{\otimes n}, \sigma^{\prime \otimes n})}
+        \\&= \sqrt{1 - F(\sigma, \sigma^{\prime})^{n}}
+        \\&\leq \sqrt{1 - (1-4\epsilon^2)^{2n}}
+        \\&\leq \sqrt{8n\epsilon^2},
+    \end{align}
+    where we use \Cref{lem:fidelity-tensorization} in the second line. Thus, $\dtr(\sigma^{\otimes n},\sigma^{\prime \otimes n})$ is $o(1)$ unless $n = \Omega(1/\epsilon^2)$.
+\end{proof}
+
+\begin{lemma}
+    \label{lem:epsilon2-lower-bound-case2}
+    \Cref{lem:epsilon2-lower-bound} holds provided 
+    $\lambda_2 > 1/4$.
+\end{lemma}
+\begin{proof}
+    For $u \in \{-1,+1\}$, define
+    \begin{equation}
+        \tau_u \triangleq \begin{pmatrix}-\epsilon^2 & u\epsilon/2 \\ u\epsilon/2 & \epsilon^2 \end{pmatrix}, \qquad 
+        \sigma_u \triangleq \sigma + \tau_u \oplus \mathbf{0}_{d-2},
+    \end{equation}
+    where $\mathbf{0}_{d-2}$ denotes the $(d-2)\times(d-2)$ zero matrix.
+    Note that $\tau_u$ is traceless and has eigenvalues $\pm \sqrt{1/4 + \eps^2} \cdot \eps \geq -1/4 > -\lambda_2$, where we used $\eps < \frac{1}{2\sqrt{2}}$.  Thus $\sigma_u$ is a valid quantum state.
+    Moreover, $\|\sigma-\sigma_u\|_1 = \|\tau_u\|_1 = \sqrt{1+4\epsilon^2} \cdot \epsilon  \geq \epsilon$. We now use the quantum Ingster--Suslina method to establish the desired lower bound for the task of  distinguishing between $\sigma$ and $\sigma_{\bu}$, where $\bu \sim \{-1, +1\}$ is uniformly random. 
+    Writing $\overline{\sigma} \triangleq \diag(\lambda_1, \lambda_2)$, \Cref{lem:quantum-ingster-suslina} tells us:
+    \begin{align}
+        1+ \qdivchi(\mbb{E}_{\bu}\sigma_{\bu}^{\otimes n}|| \sigma^{\otimes n}) &=1+ \qdivchi(\mbb{E}_{\bu}(\overline{\sigma} + \tau_{\bu})^{\otimes n}|| \overline{\sigma}^{\otimes n})  \\
+        &\leq \mbb{E}_{\bu,\bv} \exp\left(n \cdot \tr(\overline{\sigma}^{-1} \cdot \tau_{\bu} \tau_{\bv})\right)\\   &= \mbb{E}_{\bu,\bv} \exp\left(n \cdot (\lambda_1^{-1} + \lambda_2^{-1})(\eps^4 + \bu \bv \epsilon^2/4)\right) \label{eqn:calc}\\
+        &= \exp\left(n  (\lambda_1^{-1} + \lambda_2^{-1})\eps^4\right)\cosh\left(n (\lambda_1^{-1} + \lambda_2^{-1})\epsilon^2/4\right)\\
+        &\leq \exp(8n  \eps^4)\cosh(2n\epsilon^2) = 1 + \bigo(n^2 \epsilon^4),
+    \end{align}
+    where \Cref{eqn:calc} is direct calculation, and then we used $\lambda_1^{-1} + \lambda_2^{-1} \leq 2 \lambda_2^{-1} \leq 2 \cdot 4 = 8$ (and that $\exp$ and $\cosh$ are increasing). 
+    Thus, the quantum $\chi^2$-divergence is $o(1)$ unless $n = \Omega(1/\eps^2)$, as claimed.
+\end{proof}
+\begin{proof}[Proof of \Cref{lem:epsilon2-lower-bound}]
+    The result now follows directly from \Cref{lem:epsilon2-lower-bound-case1,lem:epsilon2-lower-bound-case2}.
+\end{proof}
+
+\subsection{Instance-Optimal Lower Bound}
+\label{sec:lower-final}
+In this section, we will conclude the proof of \Cref{thm:lower-main}. We will make use of the following lemma about our bucketing and mass removal scheme from \cite{chen2022toward}\footnote{While \cite{chen2022toward} showed this for their specific bucketing and mass removal scheme, it is not hard to show that this lemma holds for our scheme in \Cref{def:bucketing-scheme-lower-bound} as well.}.
+\begin{lemma}[From Lemma 5.26 in \cite{chen2022toward}] 
+\label{lem:large-principal-eigenval0}
+Fix $0 < p < 1$. Let $\sigma \in \mathbb{C}^{d \times d}$ be a diagonal density matrix. For $\sigma^\prime, \sigma^*$ defined in \Cref{def:bucketing-scheme-lower-bound}, if $\|\sigma^\prime\|_{p} = o(\|\sigma^*\|_{p})$, then $\|\sigma\|_\infty \geq 1/2$ and $\max_{j \in \mc{J}} \{d_j 2^{-pj}\} =1$.
+\end{lemma}
+
+We are now ready to prove our main lower bound, \Cref{thm:lower-main}.
+\begin{proof}[Proof of \Cref{thm:lower-main}]
+    First, consider the case when $\|\sigma^\prime\|_{1/2} = \Omega(\|\sigma^*\|_{1/2})$. Then, our lower bound of $\Tilde{\Omega}\left(\|\sigma^\prime\|_{1/2}/\epsilon^2\right)$ from \Cref{lem:sigma-prime-lower-bound0} already suffices to prove the theorem.
+
+    Otherwise, we have $\|\sigma^\prime\|_{1/2} = o(\|\sigma^*\|_{1/2})$. In such cases, from the second part of \Cref{lem:large-principal-eigenval0} (with $p = 1/2$), we have that $d_j 2^{-j/2} \leq 1$ for all buckets $j \in \mc{J}^*$. Thus,
+    \begin{equation}
+        \|\sigma^*\|_{1/2} \leq \left(\sum_{j \in \mc{J}^*} d_j 2^{-j/2}\right)^2 \leq \mc{O}\left(\log^2(d/\epsilon)\right),
+    \end{equation}
+    where we use the fact that $\lambda_i \leq 2^{-j(i)}$ in the first step, and the second part of \Cref{lem:large-principal-eigenval0} and \Cref{fact:num-buckets} in the last step. Further, the first part of \Cref{lem:large-principal-eigenval0} tells us that the greatest eigenvalue of $\sigma$ is at least $1/2$, and for such cases, \Cref{lem:epsilon2-lower-bound} gives us a $\Omega(1/\epsilon^2)$ lower bound. As  $\|\sigma^*\|_{1/2} = \Tilde{\mc{O}}(1)$, we obtain the desired $\Tilde{\Omega}(\|\sigma^*\|_{1/2}/\epsilon^2)$ lower bound.
+\end{proof}
