@@ -20,6 +20,8 @@ DEFAULT_POLY = {
     10: 0b10000001001,  # x^10+x^3+1  (matches the paper: alpha^10 = 1 + alpha^3)
     11: 0b100000000101, # x^11+x^2+1
     12: 0b1000001010011,# x^12+x^6+x^4+x+1
+    13: 0b10000000011011, # x^13+x^4+x^3+x+1
+    14: 0b100000000100001, # x^14+x^5+1   (certified irreducible, step17)
 }
 
 

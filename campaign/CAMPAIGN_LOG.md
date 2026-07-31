@@ -37,8 +37,21 @@ Campaign start: 2026-07-31.
       kill criteria. Top: gibbs-mixing-3 (46 -> 1/2 discriminant constant,
       Schur multipliers), magic-1 (Mehraban-Tahmasbi delta_k, Minkowski II
       on Barnes-Wall), learning-10 (Pauli sparsity vs dimensionality, PFR).
-- [ ] Phase 3: Audition round (8 attackers + conditional adversarial
-      refuters + judge) — launched.
+- [x] Phase 3+4: Audition + adversarial review. 8 attacked; 2 DEAD at kill
+      tests (learning-10: trivial bound attained via Jordan-Wigner Majoranas,
+      stated in the source paper itself; shannon-entropy-1: predicted
+      headline refuted by exact classical counterexample); 3 eliminated
+      (magic-1 poster-not-talk; gibbs-mixing-7 wrong operator - symmetric
+      sector not Davies-invariant; lieb-robinson-4 thin partial).
+      3 SURVIVORS: gibbs-mixing-3 (GCDK 1/2 conjecture PROVED sharp+strict,
+      Pick-matrix route, Metropolis counterexample 49/128+3*sqrt(1649)/640;
+      all claims confirmed by both hostile refuters), magic-3 (pencil lemma
+      + classification confirmed; gap (O): (1,1) stratum of the non-vacuum
+      chart), qldpc-ft-2 (min_B N_CCZ(F_1024)=34 vs published 70, C_min(10)
+      <=16 = 4.375x overhead cut, verified end-to-end; needs lower bound +
+      honest reframe). Verdicts: attempts/audition_verdicts.md.
+- [ ] Phase 5: Consolidation loop (gap closure + re-review + final
+      selection) — launched.
 - [ ] Phase 3: Solution attempts (auditioned)
 - [ ] Phase 4: Adversarial review
 - [ ] Phase 5: Loop 3–4 until 1–2 candidates

@@ -99,7 +99,8 @@ def part34(z, zp):
     sv = np.linalg.svd(M, compute_uv=False)
     print("   singular values of [Z^3,Z^2Z',ZZ'^2,Z'^3] at a generic point of V:")
     print("   ", np.array2string(sv, precision=4))
-    print("   => rank 4 (no cubic relation) at generic points of V")
+    rk = int(np.sum(sv > 1e-9 * max(sv[0], 1e-30)))
+    print("   => numerical rank = %d  (so dim I_3 = ker = %d)" % (rk, 4 - rk))
 
     print("\n=== PART 4: search on V for rank([...]) <= 3 ===")
     def res(p):

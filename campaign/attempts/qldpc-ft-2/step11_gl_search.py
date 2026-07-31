@@ -9,13 +9,19 @@ generally ANY invertible M in GL_s(F_2) gives a CNOT circuit, so the number of
     min_{M in GL_s(F_2)} #{degree-3 ANF monomials of f7 o M}.
 This is <= the self-dual minimum.  We hill-climb over GL_s(F_2).
 
-seed = 20260731
+Fixes applied in the deep-solve round (both defects found by refuter 1):
+  * the seed is now 31415926, genuinely DIFFERENT from step12's default 20260731;
+  * hill() now tracks the BEST value seen inside each anneal, not the value the
+    walk happens to end on (the old version could only over-state the minimum);
+  * the output is written to gl_s10_step11.txt so the run is evidenced.
+
+seed = 31415926
 """
 import random, sys, os, itertools
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gf import GF2m, trilinear_D, is_self_dual
 
-random.seed(20260731)
+random.seed(31415926)
 
 
 def ccz_count(F, basis):
@@ -54,6 +60,7 @@ def hill(F, restarts=40, iters=4000):
             if rank_ok(B, s):
                 break
         cur = ccz_count(F, B)
+        run_best, run_best_b = cur, list(B)
         T = 1.5
         for it in range(iters):
             i, j = random.sample(range(s), 2)
@@ -67,17 +74,27 @@ def hill(F, restarts=40, iters=4000):
                 cur = new
             else:
                 B[i] = old
+            if cur < run_best:
+                run_best, run_best_b = cur, list(B)
             T *= 0.999
-        if cur < best_all:
-            best_all, best_b = cur, list(B)
+        if run_best < best_all:
+            best_all, best_b = run_best, list(run_best_b)
     return best_all, best_b
 
 
-for s in [8, 9, 10]:
-    F = GF2m(s)
-    v, B = hill(F)
-    print(f"s={s}: best CCZ-monomial count over GL_{s}(F_2) found = {v}   "
-          f"(self-dual minimum = "
-          f"{ {5:5,6:2,7:7,8:20,9:29,10:34}.get(s,'?') })")
-    print("     basis:", B, " (N_Z,N_CZ,N_CCZ) =", all_counts(F, B),
-          " self-dual?", is_self_dual(F, B))
+if __name__ == "__main__":
+    out = open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                            "gl_step11_out.txt"), "w")
+    for s in [8, 9, 10]:
+        F = GF2m(s)
+        v, B = hill(F)
+        lines = [
+            f"s={s}: best CCZ-monomial count over GL_{s}(F_2) found = {v}   "
+            f"(self-dual minimum = { {5:5,6:2,7:7,8:20,9:29,10:34}.get(s,'?') })",
+            f"     basis: {B}  (N_Z,N_CZ,N_CCZ) = {all_counts(F, B)}  "
+            f"self-dual? {is_self_dual(F, B)}",
+        ]
+        for L in lines:
+            print(L)
+            out.write(L + "\n")
+    out.close()
