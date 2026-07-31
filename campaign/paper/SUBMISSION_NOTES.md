@@ -2,9 +2,71 @@
 
 **Paper:** `campaign/paper/main.tex` → `main.pdf`
 **Source of mathematical truth:** `campaign/attempts/gibbs-mixing-3/final_v2.md` (v2, repairs round).
-Where anything here or in the paper disagrees with `final_v2.md`, `final_v2.md` wins.
+Where anything here or in the paper disagrees with `final_v2.md`, `final_v2.md` wins — with the
+four round-2 exceptions listed in §0 below, each of which is a correction *to* the dossier.
 **Build:** `cd campaign/paper && latexmk -pdf main.tex` — compiles clean (zero errors, zero
 overfull/underfull boxes, zero undefined citations or references, zero unresolved `\cref`).
+
+---
+
+## 0a. ROUND-3 STATUS (post PC decision **round 2**, 2026-07-31)
+
+Round 2 was **MINOR REVISION** with 14 consolidated required changes
+(`campaign/reviews/pc_decision_round2.md`). All are actioned; the point-by-point reply is
+`campaign/paper/response_round2.md`, and the new checks are `campaign/paper/round3/`
+(`round3_checks.py` + `.out`: per-jump frustration-freeness, the general-CP-map failure, the
+closed-form gain `0.8(1+L_pub)`, the `β = 0` comparison, the crossover exponents).
+
+**No printed number moved except three the decision required.** Numbers that changed:
+
+| was | now | why |
+|---|---|---|
+| Table 2, scale-16 row `2.133` | `2.132` | our own recomputation is 2.1325; rounded down (decision 7d) |
+| crossover `e^{3336}` (R0) | `e^{3335}` | the printed value rounded the crossover *up*; every exponent is now the floor of the computed value (3335.7) |
+| crossover `e^{85}` (INNER = 1) | `e^{84}` | same, computed 84.7 |
+| footnote line number `l. 2021` | `l. 2017` | the `‖𝒮‖` step inside the proof of GCDK's Proposition 5 |
+
+**Definitions and claims that changed (no recomputation):**
+
+* the comparator is now **named**: `L_pub := ½ + π⁻¹ln(1+β‖H‖/2)` (GCDK's Proposition 5),
+  Eq. (11), used in the abstract, §1, §5.2 and Table 1's row (N). **Proposition 6 keeps the
+  exact `L := ‖𝒮‖_{∞→∞}`** — decision §4.1 forbids weakening it — and §5.2 now says out loud
+  that with the exact norm the elementary route is the *better* certificate at β‖H‖ = O(1)
+  (at β = 0: route (N) 3n against Theorem 4's 3.75n, truth n);
+* **Table 1 has four rows**: (N) certificate/17.03 n/constructive **no**, (N′) circuit/33.11 n/
+  constructive **yes**, (G), (T). `17.03 n`, `33.11 n`, `4.54×`, `8.83×` are unchanged;
+* **self-adjointness** (Hermitian jumps) is stated at all five sites where `𝗗 ⪯ 0` is used
+  (abstract, §1 ¶1, §5.1, Corollary 5, Theorem 9), Theorem 4 is flagged as needing none, and
+  frustration-freeness is derived **from the jump decomposition** (`𝗗 = Σ_a 𝗗^a`, each term
+  GCDK's own facts at a single Hermitian jump), with the terms called quasi-local, not local;
+* Theorem 9(3) is stated **for `ε_BE = 0`**, as Lin–Tong state it, with the mismatch against
+  Proposition 7's `ε(α_𝕋+α_G²)` named in the scope paragraph (the `ε_BE = O(ηΔ)` route would
+  need a perturbation theorem that is not in the dossier — see the response letter, item 4a);
+* §6 gains the regime paragraph and the closed-form gain `0.8(1+L_pub) = 1.2 +
+  0.2546 ln(1+β‖H‖/2)` (1.66× at β‖H‖ = 10, 2.20× at 10²) and states that the **Θ(n) rate is
+  GCDK's**, only the constant being new.
+
+## 0. ROUND-2 STATUS (post PC decision round 1, 2026-07-31)
+
+The round-1 PC decision was **MINOR REVISION** with 21 consolidated required changes
+(`campaign/reviews/pc_decision_round1.md`). All are actioned; the point-by-point reply is
+`campaign/paper/response_round1.md`, and the recomputations are archived in
+`campaign/paper/round2/`. Numbers that moved, and which supersede `final_v2.md`:
+
+| dossier value | now | why |
+|---|---|---|
+| `INNER = 46.31`, `C_pub ≈ 650–1250` | `INNER = 37.98`, `C_pub ≈ 530–1020` | GCDK's own geometric chain evaluated exactly (`5.163`, not their rounded `5.81`) |
+| `L = 1 + ln(1+β‖H‖)/π` (route N) | `L = ½ + ln(1+β‖H‖/2)/π` | the step inside the proof of GCDK's Proposition 5 — the same statement reading R0 uses; removes the asymmetry two reviewers flagged |
+| lattice rows `19.19n` / `28.96n`; gains `5.12×` / `7.7×` | `17.03n` / `33.11n`; `4.54×` / `8.83×` | new `L`; and `L_{ε′}=10.035` (not `L_ε`) in Proposition 7 (was N′) |
+| band `3.89–5.77·10³n`, gain `1.04–1.99·10³` | `3.19–6.12·10³n`, gain `0.85–1.63·10³` | R0–R4 everywhere, recomputed from the final `L` and `C_pub` |
+| Theorem 6′ extended "below an `n`-independent threshold" | restricted to `β = 0`; `β>0` reported as observed on 112 instances | the summation over the `3n` local terms is not in the dossier and was not done (response letter, item 3) |
+| Open Problem 1 "`c < ∞` is open" | `c² = ∞`, numerical demonstration at 300 digits | it-chair's computation, reproduced by us |
+| Open Problem 2 "apparently untouched" | **Proposition 13** (Schur-class/`H^∞`-ball characterisation of the Pick condition) + a reformulated open problem | classical Pick + normal families; we claim only the instantiation |
+
+Two figure/asset notes: `figures/data/fig3_*.csv` were regenerated by
+`figures/src/fig3_certified_window.py` (two patched lines: `INNER`, `L`) — the convention
+`coeff_of_n = 0.75 + 6·C_pub` is unchanged and alg-chair's requested `3887.38` edit was **not**
+made, per decision §3.1; `fig3_measured.csv` re-ran byte-identical.
 
 ---
 
@@ -42,68 +104,98 @@ Per the brief, the title contains **no** "722" and no "10³".
 
 ## 2. Page count and physical layout
 
-| item | value |
+| item | value (round 3) |
 |---|---|
-| **Body, title page through end of §8 (Open problems)** | **11 pages** (budget 10 ± 1) ✔ |
-| References (33 entries, `plainnat`) | pp. 12–13 |
-| Appendix A (second proof, `L²(0,∞)` route) | p. 14 |
-| Appendix B (Proposition N's proof + the explicit LCU behind Proposition N′) | pp. 14–16 |
-| Appendix C (verification record; Figures 3–4; Table 1) | pp. 16–17 |
-| **Total** | **17 pages** |
-| Abstract | **12 typeset lines** (cap: 12) ✔ |
-| Introduction | one page of text (bottom of p. 1 + p. 2) ✔ |
-| Figures | 4 (2 in the body, 2 in Appendix C) |
-| Tables | 1 (Appendix C) |
+| **Body, title page through end of §8 (Open problems)** | **12 pages** (hard cap 12) ✔ |
+| References (`plainnat`) | pp. 13–14 |
+| Appendix A (second proof of the Pick inequality, `L²(0,∞)` route; **+ the proof of Proposition 13**, moved here in round 3 to hold the 12-page body) | pp. 15–16 |
+| Appendix B (Proposition 6's proof + the explicit LCU behind Proposition 7, **with the error accounting spelled out**) | pp. 16–17 |
+| Appendix C (our reconstruction of GCDK's `O(·)`, the five readings) | p. 17 |
+| Appendix D (verification record; Figures 2–4; Table 2) | pp. 18–20 |
+| **Total** | **20 pages** |
+| Abstract | 16 typeset lines |
+| Introduction | plain-English opening paragraph, then the two-multiplier display on p. 1 (round-2 required change 13(d)) |
+| Figures | 4 (**1 in the body**, 3 in Appendix D) |
+| Tables | 2 (the (N)/(N′)/(G)/(T) ladder in §5.2; the Kwapień–Pełczyński witness in Appendix D) |
+| Typography (round 3) | theorem spacing set to a uniform 5 pt; `\section`/`\subsection`/`\paragraph` spacing tightened via `\@startsection`. Margins, 11pt, class, leading and figure count unchanged |
 
 **Class/packages as specified:** `article`, 11pt, a4paper; `amsmath/amsthm/amssymb`, `microtype`,
 `hyperref` with all links in the house petrol blue `RGB 31,78,100`, `cleveref`, `natbib` +
 `plainnat`, `pgfplots` with the four figure bodies `\input` from `figures/*_body.tex`.
 
-**Figure placement — a decision the owner may want to revisit.** The page budget does not fit four
-figures in an 11-page body. In the body, where they carry argument weight, are:
+**Figure placement — an owner decision that CHANGED AGAIN in round 3** (decision round 2,
+item 9). Still **one** figure in the body, but its panels changed:
 
-* **Fig. 1 (§6)** — the certified window on GCDK's own Pauli-lattice model: the money figure, and
-  it sits in the section a referee attacks hardest;
-* **Fig. 2 (§7)** — Glauber vs Metropolis, and the only place the three-significant-digit
-  Metropolis suprema and their error bars now live (the corresponding table was folded into the
-  caption to save a page).
+* **Fig. 1 (§6)** — panel (a) is the certified window on GCDK's own Pauli-lattice model (the money
+  figure); panel (b) is now the **Pick-matrix panel** promoted from the old Fig. 2(b). The old
+  panel (b) (`Δ/‖𝗗‖`, which was `0.5 /` panel (a) on a log axis, and where the
+  `Δ ≥ ½` / `β‖H‖ = 10⁶` regime collision was displayed) is **deleted**; its reading is a caption
+  clause ("divide by `Δ ≥ ½`") plus the closed form `0.8(1+L_pub)`.
+* **Fig. 2 (Appendix D)** — the two filters on the Bohr axis, now a **single panel**.
+* **Fig. 3 (Appendix D)** — Glauber vs Metropolis, the only place the three-significant-digit
+  Metropolis suprema and their error bars live. Panel (b) **stays** (decision §4.4).
+* **Fig. 4 (Appendix D)** — the exact two-level extremal family with the 60-digit deficit.
 
-Moved to Appendix C (corroboration, referenced from §3 and §7):
+*If the venue allows a longer body, the order to promote is: Fig. 3 back into §7, then Fig. 2 into
+§3.* The figures' in-plot annotations use `\ref`, so they follow the paper's numbering
+automatically — do **not** replace them with hardcoded numbers.
 
-* **Fig. 3** — the two detailed-balance filters and the `λ_min` of the Pick matrix (the conceptual
-  picture of the whole paper);
-* **Fig. 4** — the exact two-level extremal family and the 60-digit deficit.
+**Standalone figure PDFs — resolved structurally in round 3** (decision item 8). The four
+`figures/*.tex` files are now **thin wrappers** that `\input` the same `*_body.tex` that
+`main.tex` uses, over the shared `figures/_standalone_preamble.tex` (palette, axis style,
+`panellabel`, and `\newlabel`s mirroring `main.aux`). A standalone PDF can no longer carry stale
+numbers, because it no longer carries numbers of its own: the caption of record is the `\caption`
+in `main.tex`. Rebuild all four with `pdflatex` from `figures/` whenever a body file or a CSV
+changes. Fig. 1's *text* annotations remain hardcoded in
+`figures/fig3_certified_window_body.tex`; if `INNER` or `L_pub` ever change again, update that
+file and rebuild the wrappers.
 
-*If the venue's format allows a 12-page body, promote Fig. 3 into §3, immediately after the proof:
-it is the picture that makes the one-page proof legible from the back of the room.* The figures'
-in-plot annotations now use `\ref`, so they follow the paper's theorem numbering automatically —
-do **not** replace them with hardcoded numbers.
-
-**Numbering.** Theorem 1 (the conjecture), Theorem 2 (optimal, not attained; `κ(1)=1/8`),
-Theorem 3 (rectangular), Theorem 4 (`‖𝗗‖ ≤ ¼‖𝗧‖+‖𝒯†[I]‖`), Corollary 5 (spectral localisation,
-GCDK's facts), Theorem 6 (query cost, scoped), Theorem 7 (`‖𝗗‖ = n` at `β = 0`), Theorem 8 (Pick
-criterion fails for Metropolis), Theorem 9 (exact 2×2 witness); Lemmas 1–2; Propositions N, N′, L;
-Lemma 1′ (appendix). The dossier's "Theorem 6′" was renumbered to Theorem 7 to avoid reading as a
-variant of Theorem 6.
+**Numbering (unchanged in round 3; renumbered for readers in round 2 — required change 21).** The manual tags
+"Proposition N/N′/L" and "Lemma 1′" are gone. Now: Theorem 1 (the conjecture), Theorem 2 (optimal,
+not attained; `κ(1)=1/8`), Theorem 3 (rectangular), Theorem 4 (`‖𝗗‖ ≤ ¼‖𝗧‖+‖𝒯†[I]‖`),
+Corollary 5 (spectral localisation, GCDK's facts), **Proposition 6** (the elementary baseline, was
+N), **Proposition 7** (row (N′): the elementary certificate as a circuit — retitled in round 3),
+**Proposition 8** ("what every circuit in `F` must pay" — retitled in round 3, decision 13a),
+Theorem 9 (query cost, scoped), Theorem 10 (`‖𝗗‖ = n` at `β = 0`), Theorem 11
+(Pick criterion fails for Metropolis), Theorem 12 (exact 2×2 witness), **Proposition 13** (the
+`H^∞`-ball characterisation; statement and discussion in §7.1, **proof in Appendix A** since
+round 3); Lemmas 1–2 in the body, Lemma 3 (the translation
+resolvent, was 1′) in Appendix A. Route names now run **(N)/(N′)/(G)/(T)** and survive only as
+row labels of Table 1 and in Fig. 1's caption.
 
 ---
 
 ## 3. Referee-risk checklist — every item of `final_selection.md` §4, and where it is answered
 
 Items 1–4 were blocking; 5–12 were hygiene the referees said would cost the paper trust.
+**Round-2 update:** every row below still holds, with the numbering and the numbers of §0 —
+theorem numbers shifted (Propositions N/N′/L are now 6/7/8, the cost theorem is 9, the `β=0`
+theorem is 10, the Metropolis pair is 11–12), the reconstruction moved to Appendix C, and the
+certificate/circuit disclaimer is now stated **once** in a box (§5.3) rather than repeated
+(required change 20(b)).
+**Round-3 update:** rows 1, 3, 4 and 7 gained material and none lost any. Row 1 (quantifiers):
+Theorem 9 now also carries the Hermitian-jump hypothesis and is stated for `ε_BE = 0`. Row 3
+(certificate vs circuit): the ladder table separates the certificate row (N) from the circuit
+row (N′), and the disclaimer count is down from seven sites to two (abstract + §5.3 box).
+Row 4 (`Θ(n)`): §6 now says that the `Θ(n)` **rate** is GCDK's Corollary 4's and only the
+constant is new, and that `Δ ≥ ½` and `β‖H‖ = 10⁶` are not simultaneously reachable, with the
+closed-form gain `0.8(1+L_pub)` and the in-regime values 1.66×/2.20×. Row 7 (imported facts):
+`𝗗 ⪯ 0`, `𝗗|√ρ⟩ = 0` and frustration-freeness are now stated with GCDK's own hypothesis
+(Hermitian jumps) at all five sites, and frustration-freeness is derived from the jump
+decomposition rather than from `𝗗 ⪯ 0`.
 
 | # | risk | where it is addressed in the paper |
 |---|---|---|
-| 1 | **"every route" quantifier is false** (Leng–Jiang–Lin prepare `\|√ρ⟩` without ever block-encoding `𝗗`) | Theorem 6 is titled *"cost, for routes through a given block-encoding"*; item (3) says "routes that consume the given block-encoding `U`"; an italic **scope warning box immediately under the theorem** names LJL; §5.5 is a dedicated positioning subsection ending in the mandated honest sentence ("our results say *nothing* about the cost of the walk-free route"); the abstract says "for routes consuming a block-encoding of `𝗗`". The phrase "every QSVT/QPE/adiabatic route" appears nowhere. The Szegedy sentence is split as required: GCDK's *literal* subnormalisation-free question remains open (§5.5 last sentence), which is **not** the claim that no quadratic gap speed-up is known. |
-| 2 | **`≈10³` is a constant GCDK never claimed; its low end was wrong** | §5.2 paragraph *"The published constant, made explicit"*: "GCDK write `O(·)`; **they never claimed a constant**. Everything here is **our reconstruction**…"; five readings in Eq. (13) with `C_pub = 647.90 … 1243.68`, R0 built on GCDK's own `prop:TruncatedIntegral` (l. 1971, used by them at l. 1407); the quoted value is always the **bracket** `≈650–1250`, spread factor 1.92, "never a single number". The abstract carries "our reconstruction of an `O(·)` they never claimed, is ≈650–1250". No bare `1.5·10³` anywhere (`grep` clean). |
-| 3 | **Certificate vs circuit** | §5.3 in full: Proposition N′ (the LCU written out, with ancilla and error bookkeeping, Appendix B), Proposition L (the time-average LCU is subnormalisation-neutral, so the family stops at `Θ(log)`; `Ω(log² d)` on GCDK's own Kwapień witness), and the boxed **"Consequence, stated here and repeated with every downstream claim"** including the amplification argument (`Θ(α′/α)` queries exactly cancel the gain). Repeated at Theorem 6(2) ("not constructive"), in §6 ("Every row is a certificate; only one is constructive"; "a comparison of two certificates … *not* a statement that any circuit got faster"), in the Fig. 1 caption, and in the abstract ("certificate against certificate … which we do not build"). |
-| 4 | **`Θ(n)` from `n ≤ 4`; `η⁻¹` silently dropped** | Theorem 7 proves `𝗗 = ¼𝗧 − (3n/4)I` and `‖𝗗‖ = n` **exactly** at `β = 0` in four lines, giving `Ω(n)` as a theorem; §6 *"What is `Θ(n)`, and what is not"* states that what is `Θ(n)` is the **factor `α/Δ`**, not the total cost, and that `η = exp(−Θ(β²n))` for the natural start `\|Ω⟩`. The sentence `Õ(n log n) → Θ(n)` does not appear in the abstract. |
-| 5 | **Metropolis "normalisation effect" sentence was wrong** | §7 leads with the *method* failing (Theorem 8, exact, inside the square case), then Theorem 9. The scale-free paragraph keeps `K(γ_G) = 4` vs `K(γ_M) ≈ 1.1` as "a correct arithmetic observation and no more", and states explicitly that it does **not** explain the excess: (Ma) has `H=0` value exactly `½` and supremum `≈0.62`, so the ≈24 % excess is genuine. The deleted sentence is absent. |
-| 6 | **Over-precision; "saturates"** | Three significant digits with error bars everywhere (Fig. 2 caption: `0.584±0.000` (spread `1.3·10⁻⁷`), `0.62±0.04`, `0.621±0.005`, `0.62±0.02`; `K(γ_M) = 1.090±0.000, 1.12±0.02, 1.11±0.03, 1.12±0.03`), with the bars defined as the spread of five independent batch maxima — "optimiser convergence, not statistics". "Flat within the convergence spread … evidence and not a proof". The word "saturat*" appears nowhere (`grep` clean). |
-| 7 | **Imported facts presented as ours** | Corollary 5 opens *"The facts `𝗗 ⪯ 0`, `𝗗\|√ρ⟩ = 0` and `spec(ℒ) = spec(𝒟)` are GCDK's, not ours [11, l. 1369]"*. Theorem 4 is followed by **"Attribution, said out loud"**: the `¼‖𝗧‖` term is GCDK's step at l. 2180–2182 (quoted), the dilation is theirs at l. 2184, *"only the ½ is new"*. Proposition N is built on their `eq:ScD`; Proposition L on their `Ω(log d)` witness; §6 on their gap bound. |
+| 1 | **"every route" quantifier is false** (Leng–Jiang–Lin prepare `\|√ρ⟩` without ever block-encoding `𝗗`) | Theorem 9 is titled *"cost, for routes through a given block-encoding"*; item (3) says "routes that consume the given block-encoding `U`"; an italic **scope sentence immediately under the theorem** names LJL, and §5.5 now gives the quantitative head-to-head (`O(√n)` against `Θ(n)`) required in round 2; §5.5 is a dedicated positioning subsection ending in the mandated honest sentence ("our results say *nothing* about the cost of the walk-free route"); the abstract says "for routes consuming a block-encoding of `𝗗`". The phrase "every QSVT/QPE/adiabatic route" appears nowhere. The Szegedy sentence is split as required: GCDK's *literal* subnormalisation-free question remains open (§5.5 last sentence), which is **not** the claim that no quadratic gap speed-up is known. |
+| 2 | **`≈10³` is a constant GCDK never claimed; its low end was wrong** | §5.2 paragraph *"The published constant, made explicit"*: "GCDK write `O(·)`; **they never claimed a constant**. Everything here is **our reconstruction**…"; five readings now in **Appendix C**, Eq. (14), with `C_pub = 531.4 … 1020.1` at the corrected `INNER = 37.98`, R0 built on GCDK's own **Proposition 5**; the quoted value is always the **bracket** `≈530–1020`, spread factor 1.92, "never a single number". The abstract no longer mentions `C_pub` at all (required change 11(d)); §5.2 leads with the robustness computation (`INNER = 1` ⇒ crossover still `e^85`). No bare single number anywhere. |
+| 3 | **Certificate vs circuit** | §5.3 in full: Proposition 7 (the LCU written out, with ancilla and error bookkeeping, Appendix B), Proposition 8 (the **defined** time-average family `F` is subnormalisation-neutral, so it stops at `Θ(log)`; `Ω(log² d)` on GCDK's own Kwapień–Pełczyński witness), and the boxed **"Consequence, and the one place we state it"** including the amplification argument (`Θ(α′/α)` queries exactly cancel the gain). Echoed once at Theorem 9(2) ("not constructive"), once in §6 ("Every row is a certificate; only one is constructive"), in the Fig. 1 caption, and once in the abstract ("certificate against certificate … which we do not build"). |
+| 4 | **`Θ(n)` from `n ≤ 4`; `η⁻¹` silently dropped** | Theorem 10 proves `𝗗 = ¼𝗧 − (3n/4)I` and `‖𝗗‖ = n` **exactly** at `β = 0` in four lines; in round 2 the theorem is **restricted to `β = 0`** and the `β>0` extension is reported as observed on the 112 instances (required change 3), with the `β = 0` object attributed to GCDK's §6.2.1 (required change 15); §6 *"What is `Θ(n)`, and what is not"* states that what is `Θ(n)` is the **factor `α/Δ`**, not the total cost, and that `η = exp(−Θ(β²n))` for the natural start `\|Ω⟩`. The sentence `Õ(n log n) → Θ(n)` does not appear in the abstract. |
+| 5 | **Metropolis "normalisation effect" sentence was wrong** | §7 leads with the *method* failing (Theorem 11, exact, inside the square case), then Theorem 12, and closes with Proposition 13, which says exactly which weights the method does cover. The scale-free paragraph keeps `K(γ_G) = 4` vs `K(γ_M) ≈ 1.1` as "a correct arithmetic observation and no more", and states explicitly that it does **not** explain the excess: (Ma) has `H=0` value exactly `½` and supremum `≈0.62`, so the ≈24 % excess is genuine. The deleted sentence is absent. |
+| 6 | **Over-precision; "saturates"** | Three significant digits with error bars everywhere (Fig. 3 caption: `0.584±0.000` (spread `1.3·10⁻⁷`), `0.62±0.04`, `0.621±0.005`, `0.62±0.02`; `K(γ_M) = 1.090±0.000, 1.12±0.02, 1.11±0.03, 1.12±0.03`), with the bars defined as the spread of five independent batch maxima — "optimiser convergence, not statistics". "Flat within the convergence spread … evidence and not a proof". The word "saturat*" appears nowhere (`grep` clean). |
+| 7 | **Imported facts presented as ours** | Corollary 5 opens *"The facts `𝗗 ⪯ 0`, `𝗗\|√ρ⟩ = 0` and `spec(ℒ) = spec(𝒟)` are GCDK's, not ours [11, §6]"*. Theorem 4 is followed by **"Attribution, said out loud"**: both steps live inside the proof of their **Corollary 4** (quoted; line numbers in a footnote), *"only the ½ is new"*. Proposition 6 is built on their §4.2.1 identity; Proposition 8 on their **Proposition 4**; §6 on their gap bound and, for `β = 0`, on their §6.2.1. All GCDK citations are by numbered statement (required change 14). |
 | 8 | **"tight on physical instances"** | §6: *"These windows are **on the instances tested**, not on 'physical instances'"*, over the widened 112-instance study (4 Hamiltonian families × 7 values of `β` × `n ≤ 4`), windows `[0.267, 0.764]`, `‖𝗗‖/n ∈ [1.000, 2.864]` — which contain the hostile referee's fresh instances. |
-| 9 | **§6.1(c) non-sequitur** | Deleted. Open Problem 1 now says only that GCDK's *block decomposition* appears to go through for the multiplier `e^{−\|ν\|/4}`; no contraction-of-the-outer-map inference. Proposition L states the general reason such an inference fails. |
-| 10 | **§4.2 over-reach on what carries the constant** | §6, last paragraph: *"Exactly one numbered statement of [11] carries the constant — the corollary at l. 2172 — plus one informal remark (l. 1091)."* l. 588–605 and l. 692–695 are cited only as GCDK's algorithmic plan and Szegedy question, never as constant-carrying. |
+| 9 | **§6.1(c) non-sequitur** | Deleted. Open Problem 1 now says only that GCDK's *block decomposition* appears to go through for the multiplier `e^{−\|ν\|/4}`; no contraction-of-the-outer-map inference. Proposition 8 states the general reason such an inference fails. |
+| 10 | **§4.2 over-reach on what carries the constant** | §6, last paragraph: *"Exactly one numbered statement of [11] depends on their Lemma 6 — their Corollary 4 — plus the informal remark closing their §4.2.1."* Their §1.4 and §1.8 are cited only as the algorithmic plan and the Szegedy question, never as constant-carrying. All GCDK citations are now by **numbered statement** (required change 14). |
 | 11 | **Provenance hygiene** | Appendix C is the verification record: exact/symbolic checks (Pick identity for `n = 2,3,4,5`; 3 400 exact-rational samples over `10^{±24}`; `500/500` definite), the two independent hostile reimplementations (3 600 and 1 500 samples), the falsification programme (`>4·10⁵` instances, largest excess one ulp), GCDK's own `Ω(log d)` witness to `d = 1025` (Table 1), and the two-implementation cross-check quoted with its now-unrestricted scope (`8.3·10⁻¹⁷` for energy spreads `1…800`, i.e. through the near-extremal regime). Bibliography provenance is `provenance_table.md` (every entry verified against arXiv/Crossref on 2026-07-31). |
 | 12 | **Scoop watch** | External risk, not a text item — see §4 below. |
 
@@ -111,25 +203,33 @@ Two further points a QIP referee is likely to raise, pre-empted in the text:
 
 * *"Is the improvement real if the published constant is only implicit?"* — answered head-on in
   §5.2 *"The observation that reframes the contribution"*: under **every** reading, route (N)
-  beats route (G) only above `ln(1+β‖H‖) > 4.07·10³` (R0) or `> 6.03·10³` (R2), so the published
-  constant-free bound is never quantitatively better than the elementary bound it replaces in any
-  conceivable physical regime. The defensible headline is therefore *first bound that is
-  simultaneously `β‖H‖`-independent and quantitatively useful*, not `≈10³ → 1`.
+  beats route (G) only above `β‖H‖ = e^3335` (R0) or `e^6406` (R4) — and, granting GCDK a
+  perfectly tight inner estimate, still only above `e^84` — so the published constant-free bound
+  is never quantitatively better than the elementary bound it replaces in any conceivable physical
+  regime. **Round 3:** every exponent is now the floor of the computed value (3335.7, 6406.1,
+  84.7), so none rounds the crossover the wrong way (decision round 2, item 7e). The defensible
+  headline is *a bound that is simultaneously `β‖H‖`-independent and never worse than **GCDK's
+  published form of** the elementary estimate* — the comparator is now named `L_pub`, Eq. (11)
+  (decision round 2, item 1) — with the unverifiable word "first" dropped, not `≈10³ → 1`.
 * *"Does the `½` transfer to Metropolis, as GCDK's remark suggests?"* — §7: nothing GCDK wrote is
   contradicted (their lemma asserts `O(·)`, their conjecture is about `S⁻`); the correct statement
   is *"the conjectured constant does not transfer verbatim"*, the load-bearing reason being that
-  the **method** provably fails (Theorem 8), with the exact witness `49/128 + 3√1649/640 > ½`
-  (Theorem 9) as the only certified point above `½`.
+  the **method** provably fails (Theorem 11), with the exact witness `49/128 + 3√1649/640 > ½`
+  (Theorem 12) as the only certified point above `½`, and Proposition 13 saying which weights the
+  method does cover.
 
 ---
 
 ## 4. What the campaign owner must decide before submission
 
-1. **Author list and order.** `\author{[anonymized for review]}` is a placeholder — the paper
-   deliberately does not name anyone. Decide the list, the order, affiliations, funding
+1. **Author list and order — STILL OPEN; the tex no longer holds a moving placeholder
+   (round 3, decision item 14).** `\date{\today}` is **gone** (an empty `\date{}`: a submission
+   PDF must not change its date on every rebuild), and `\author{[anonymized for review]}` is now
+   `\author{Anonymous submission}`, preceded by a two-line comment marking it as **the single
+   line to replace**. Still to decide: the list, the order, affiliations, funding
    acknowledgements, and whether the QIP submission is anonymous (QIP normally is *not*; if it is
-   not, replace the line before upload). Also decide the acknowledgement of the two hostile
-   referee passes, whose independent reimplementations are cited throughout Appendix C.
+   not, replace that line before upload). Also decide the acknowledgement of the hostile referee
+   passes, whose independent reimplementations are cited throughout Appendix D.
 2. **arXiv category:** primary **quant-ph**. Recommended cross-lists: `math.OA` (the Pick/Schur
    machinery and the `L²(0,∞)` cogenerator remark) and optionally `math-ph`. Post to arXiv
    *before* the QIP deadline only if the scoop watch (item 4) is clean that week; the conjecture is
@@ -137,21 +237,42 @@ Two further points a QIP referee is likely to raise, pre-empted in the text:
 3. **Supplementary material.** The arXiv version should carry the exact-arithmetic verification
    suite (`final_exact_checks.py` X1–X6, `final_v2_checks.py` V1–V6, `final_metropolis*.py`,
    `final_constants_v2.py`) plus the `openness_probes/` dumps. Decide whether to include them as
-   an ancillary tarball; Appendix C references them generically ("a fixed-seed script archived with
-   this submission"), so no text change is needed either way.
+   an ancillary tarball, and whether to add the round-2 recomputations in `campaign/paper/round2/`
+   (`round2_recompute.py`: the corrected `INNER`, the tighter `L`, every ladder number and
+   crossover; `round2_checks.py`: the scale-16 Kwapień row, the `c² = ∞` demonstration at 300
+   digits, the `H^∞` discriminating test) **and the round-3 checks in `campaign/paper/round3/`**
+   (`round3_checks.py`: per-jump frustration-freeness on 36 lattice instances, the failure of
+   `𝗗 ⪯ 0` on 400 general CP maps, the closed-form gain `0.8(1+L_pub)`, the `β = 0` comparison,
+   the crossover exponents). Appendix D references scripts generically ("a fixed-seed
+   script archived with this submission"), so no text change is needed either way.
 4. **Weekly scoop watch — the only live external risk.** Re-run to 5 Oct and once more in the
    submission week: (a) the arXiv listing for a v3 of 2405.20322; (b) the four authors' listings
    (Gilyén, Chen, Doriguello, Kastoryano); (c) the Semantic Scholar citation set (50 as of
    2026-07-31); (d) an alphaXiv/recency sweep for "discriminant", "sharp/tight constant",
    "subnormalisation". Log to `campaign/attempts/gibbs-mixing-3/openness_log.md`. **If it fires:**
    promote `qldpc-ft-2` per `final_selection.md` §2 and keep Open Problems 1–2 (the sharp
-   Metropolis constant; the Nevanlinna–Pick characterisation of admissible weights) as the pivot
+   Metropolis constant; what remains open beyond the Schur class of Proposition 13) as the pivot
    inside Gibbs mixing.
 5. **Talk vs listing title.** If the PC prefers descriptive titles, swap to candidate 2 ("Taking
    Your Pick: Pick matrices, Cauchy kernels, and the optimal discriminant bound for quantum Gibbs
    samplers"). The body needs no other change.
-6. **Two forward references to appendix figures** (§3 and §7 point at Fig. 3 in Appendix C). If
-   the venue allows 12 body pages, promoting Fig. 3 removes them — see §2 above.
-7. **Line-number citations.** All attributions to GCDK are to line numbers in the LaTeX source of
-   arXiv:2405.20322**v2** (23 Jan 2026), flagged in footnote 1 on p. 1. If a v3 appears, every one
-   of those line numbers must be re-checked (they are listed in `provenance_table.md` §A).
+6. **Forward references to appendix figures.** **CHANGED AGAIN in round 3** (decision item 9):
+   the body figure's panel (b) is now the Pick-matrix panel, so §3's "plots both criteria" and
+   §7's "the narrower sweep" point at **Fig. 1(b)**, in the body, and only §7/Open Problem 1 point
+   forward, at Fig. 3 in Appendix D. If the venue allows a body longer than 12 pages, promote
+   Fig. 3 back into §7 first — see §2 above.
+7. **Citations to GCDK — RESOLVED in round 2 (required change 14).** All attributions are now by
+   GCDK's own numbering (Lemma 6, Corollary 4, Proposition 4, Proposition 5, Theorem 5,
+   Corollary 3, Theorem 19, §§ 1.4, 1.8, 4.2.1, 6, 6.2.1), verified against the v2 source by
+   counting theorem environments including the four `restatable` ones. Only three line numbers
+   survive, all inside footnotes and all pointing at unnumbered steps inside proofs (l. 2170,
+   l. 2180–2184, and **l. 2017** — corrected from l. 2021 in round 3, decision item 7a). If a v3
+   appears, re-check those three plus the numbering map
+   (`provenance_table.md` §A); the map, not the line numbers, is now what the paper relies on.
+8. **Format, conditional on the CFP — STILL OPEN (round-1 decision §3.5, round-2 decision §4.7,
+   item 14).** We did **not** de-anonymise: the chair declined to require it, twice, on an
+   unverified premise about the 2027 CFP. Before upload, conform to the CFP on (a) anonymity and
+   (b) the extended-abstract/full-version split — the body is exactly **12 pages** and the four
+   appendices are separable at `\appendix`, with no body dependence on them except by explicit
+   cross-reference, so either format can be produced without rewriting. The `main.tex` header
+   carries no internal paths or notes-numbering comments.

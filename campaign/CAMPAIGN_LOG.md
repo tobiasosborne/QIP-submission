@@ -58,13 +58,19 @@ Campaign start: 2026-07-31.
       N_CCZ >= s(s-4)/6 lower bounds; separation theorem). Shelved: magic-3.
       Scoop watch: re-run openness sweep weekly to 5 Oct (conjecture
       verbatim in v2 of 2405.20322; all four authors active).
-- [ ] Phase 6: Paper (repairs + provenanced lit review + data-generated
-      TikZ + writer) — launched.
-- [ ] Phase 3: Solution attempts (auditioned)
-- [ ] Phase 4: Adversarial review
-- [ ] Phase 5: Loop 3–4 until 1–2 candidates
-- [ ] Phase 6: Paper writing (TikZ from data)
-- [ ] Phase 7: PC-simulation review loop
+- [x] Phase 6: Paper written and compiled. "Half Measures: the sharp
+      constant 1/2 in the discriminant bound for coherent quantum Glauber
+      dynamics". 11pp body / 17pp total, 33 verified refs (62-entry bib
+      built, 23 content-verified to file:line), 4 data-generated figures.
+      New this round: Prop N' (constructive LCU, full bookkeeping) and
+      Prop L (no LCU-family route reaches 1/2). Open items for the owner
+      in paper/SUBMISSION_NOTES.md (authorship, arXiv timing, ancillary
+      files, weekly scoop watch to 5 Oct).
+- [x] Phase 7: PC persona review loop. Round 1: +1,+1,0,0,0 -> MINOR, 20/21 changes
+      applied. Round 2 (fresh reviewers): +1,+1,+1,+1,0 -> MINOR, revised and
+      recompiled. Loop stopped after round 2 by human instruction; no rejects
+      from 10 referees. Novelty re-verified 2026-07-31 (arXiv + citation graph:
+      no prior proof; web channel failed honestly). README + AGPL + public repo.
 
 ## Notes
 - 2026-07-31: Environment verified. arXiv OK, pdflatex/latexmk OK, TIB VPN up

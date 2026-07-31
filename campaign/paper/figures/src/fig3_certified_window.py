@@ -51,7 +51,10 @@ os.makedirs(OUT, exist_ok=True)
 mp.dps = 40
 
 # ----------------------------------------------------- C_pub, all five readings
-INNER = (1 + exp(mpf(1) / 4) / (1 - exp(-mpf(1) / 4))) ** 2      # = 46.3058
+# GCDK's own chain, evaluated exactly: each of the two geometric sums carries the
+# factor 1/2 from ||S_c[A]|| <= ||A||/2 that they invoke one line earlier, so the sum is
+# (1+e^{1/4})/(2(1-e^{-1/4})) = 5.1628, not their rounded shorthand 5.81.
+INNER = (1 + (1 + exp(mpf(1) / 4)) / (2 * (1 - exp(-mpf(1) / 4)))) ** 2   # = 37.9804
 
 
 def outer(B):
@@ -73,7 +76,9 @@ READINGS = [
 CPUB = {lab: INNER * outer(B) for lab, B in READINGS}
 C_LO, C_HI, C_AD = min(CPUB.values()), max(CPUB.values()), CPUB["R2"]
 
-L_1e6 = 1 + log(1 + mpf("1e6")) / pi
+# L from inside the proof of GCDK Prop. 5 (the same statement reading R0 uses):
+#   ||S||_{inf->inf} <= 1/2 + ln(1 + ||H||/2)/pi
+L_1e6 = mpf(1) / 2 + log(1 + mpf("1e6") / 2) / pi
 C_NAIVE = mpf(3) / 8 + L_1e6 / 2
 
 # coefficient of n in the certificate for ||D||:  0.75 + 6c   (since ||T|| = ||T^dag[I]|| = 3n)
