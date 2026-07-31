@@ -1,0 +1,190 @@
+\documentclass[10pt,letterpaper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{braket}
+\usepackage[qm]{qcircuit}
+\usepackage{enumitem}
+\usepackage{color}
+
+% --- delete when using template ---
+\usepackage[notref]{showkeys}
+\usepackage{hyperref}
+\usepackage[margin=1.25in]{geometry}
+
+% --------- theorems ----------------
+\newtheorem{thm}{\protect\theoremname}
+\theoremstyle{plain}
+\newtheorem{lem}[thm]{\protect\lemmaname}
+\theoremstyle{remark}
+\newtheorem{rem}[thm]{\protect\remarkname}
+\theoremstyle{plain}
+\newtheorem*{lem*}{\protect\lemmaname}
+\theoremstyle{plain}
+\newtheorem{prop}[thm]{\protect\propositionname}
+\theoremstyle{plain}
+\newtheorem{cor}[thm]{\protect\corollaryname}
+\newtheorem{assumption}[thm]{Assumption}
+\newtheorem{defn}[thm]{Definition}
+\newtheorem{notation}[thm]{Notation}
+\newtheorem{fact}[thm]{Fact}
+
+\usepackage[USenglish]{babel}
+  \providecommand{\corollaryname}{Corollary}
+  \providecommand{\lemmaname}{Lemma}
+  \providecommand{\propositionname}{Proposition}
+  \providecommand{\remarkname}{Remark}
+\providecommand{\theoremname}{Theorem}
+\usepackage[normalem]{ulem}
+
+% ---------- algorithms ---------------
+\usepackage{algorithm}
+\usepackage{algorithmic}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% The following definitions are to extend the LaTeX algorithmic 
+%% package with SWITCH statements and one-line structures.
+%% The extension is by 
+%%   Prof. Farn Wang 
+%%   Dept. of Electrical Engineering, 
+%%   National Taiwan University. 
+%% 
+\newcommand{\SWITCH}[1]{\STATE \textbf{switch} (#1)}
+\newcommand{\ENDSWITCH}{\STATE \textbf{end switch}}
+\newcommand{\CASE}[1]{\STATE \textbf{case} #1\textbf{:} \begin{ALC@g}}
+\newcommand{\ENDCASE}{\end{ALC@g}}
+\newcommand{\CASELINE}[1]{\STATE \quad \textbf{case} #1\textbf{:} }
+\newcommand{\DEFAULT}{\STATE \textbf{default:} \begin{ALC@g}}
+\newcommand{\ENDDEFAULT}{\end{ALC@g}}
+\newcommand{\DEFAULTLINE}[1]{\STATE \textbf{default:} }
+%% 
+%% End of the LaTeX algorithmic package extension.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\title{Ground state energy estimation on near term devices}
+\author{Yu Tong}
+
+\newcommand{\Or}{\mathcal{O}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\CC}{\mathbb{C}}
+\newcommand{\wt}{\widetilde}
+\newcommand{\Tr}{\mathrm{Tr}}
+
+\newcommand{\ie}{\textit{i.e. }}
+\newcommand{\eg}{\textit{i.e. }}
+\newcommand{\etal}{\textit{et al. }}
+\newcommand{\apriori}{\textit{a priori }}
+
+\newcommand{\sign}{\mathrm{sign}}
+\newcommand{\poly}{\mathrm{poly}}
+\newcommand{\REF}{\mathrm{REF}}
+\newcommand{\PROJ}{\mathrm{PROJ}}
+
+\newcommand{\YT}[1]{\textcolor{blue}{[YT: #1]}}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Preparing ground state of any given local Hamiltonian is an QMA-complete problem. However if we are given some additional information this problem can be solved efficiently. We assume we are given an initial state with an overlap with the desired ground state that this no less than $\gamma$, that can be prepared by an oracle $U_I$, and the spectral gap between the ground energy and first excited energy is lower bounded by $\Delta$. The Hamiltonian is given in the form of a $(\alpha,m,0)$-block-encoding $U_H$ which we treat as an oracle as well. We present three algorithms for ground state preparation based on these assumptions. In the first we assume a known upper bound for the ground energy, and in the second we make no such assumption. Both algorithms query $U_H$ $\wt{\Or}(\alpha/\Delta\log(1/\epsilon))$ times and $U_I$ $\wt{\Or}(1/\gamma)$ times. We prove the query complexity to $U_H$ is essentially optimal by applying the method to unstructured search problem. In the third algorithm we assume $\gamma$ is close to 1 and we query $U_I$ only once with a close-to-1 success probability, which is suited for Quantum Zeno effect state preparation. 
+\end{abstract}
+
+\section{Introduction}
+
+\section{Block-encoding of reflector and projector}
+
+A key component in our method is a polynomial approximation of the sign function. We quote Lemma 14 of [GSLW] here with some small modification
+\begin{lem}
+\label{lem:sign_poly}
+For all $0<\delta<1$, $0<\epsilon<1$, there exists an efficiently computatble odd polynomial $S(\cdot;\delta,\epsilon)\in\RR[x]$ of degree $\ell=\Or(\frac{1}{\delta}\log(\frac{1}{\epsilon}))$, such that
+\begin{itemize}
+\item[(1)] for all $x\in [-1,1]$, $|S(x;\delta,\epsilon)|\leq 1$, and
+\item[(2)] for all $x\in[-1,-\delta]\cup[\delta,1]$, $|S(x;\delta,\epsilon)-\mathrm{sign}(x)|\leq \epsilon$.
+\end{itemize}
+\end{lem}
+
+When we have the $(\alpha,m,0)$-block-encoding of a Hermitian matrix $H=\sum_{k}\lambda_k\ket{\psi_k}\bra{\psi_k}\in\CC^{N\times N}$, $N=2^n$, $\lambda_k\leq \lambda_{k+1}$, we can construct a $(\alpha+|\mu|,m+1,0)$-block-encodin of matrix $H-\mu I$ using Lemma 29 of [GSLW] for any $\mu\in\RR$ that is not an eigenvalue. Then using QSP, by Corollary 11 of [GSLW], we can obtain an $(1,m+2,0)$-block-encoding of $-S(\frac{H-\mu I}{\alpha+|\mu|};\delta,\epsilon)$ for any $\delta$ and $\epsilon$. If we assume further that $\Delta/2 \leq \min_k |\mu-\lambda_k|$, then we let $\delta=\frac{\Delta}{4\alpha}$, and by Lemma~\ref{lem:sign_poly} all the eigenvalues of $-S(\frac{H-\mu I}{\alpha+|\mu|};\delta,\epsilon)$ are $\epsilon$-close to either 0 or 1. Therefore $S(\frac{H-\mu I}{\alpha+|\mu|};\delta,\epsilon)$ is $\epsilon$-close, in operator norm, to the reflection operator about the direct sum of eigen-subspaces corresponding to eigenvalues smaller than $\mu$:
+\[
+R_{<\mu} = \sum_{k:\lambda_k<\mu} \ket{\psi_k}\bra{\psi_k} - \sum_{k:\lambda_k>\mu} \ket{\psi_k}\bra{\psi_k},
+\]
+and thus the block-encoding is also an $(1,m+2,\epsilon)$-block-encoding of $R_{<\mu}$. We denote this block-encoding by $\REF(\mu,\delta,\epsilon)$. We omitted the dependence on $H$ because $H$ as well as its block-encoding is usually fixed in the rest of the paper.
+
+Because our goal is to prepare the ground state, we will use the projector more often than the reflector. Now we construct a block-encoding of projector using $\REF(\mu,\delta,\epsilon)$ by the following circuit
+\begin{equation}
+\label{eq:circ_proj}
+\Qcircuit @C=1em @R=.3em{
+\lstick{\ket{0}} 	   & \qw & \gate{H} & \ctrl{1}   & \gate{H} & \qw\\
+\lstick{\ket{0^{m+2}}} & \qw & \qw      & \multigate{1}{\REF(\mu,\delta,\epsilon)} & \qw & \qw \\
+\lstick{\ket{\phi}}    & \qw & \qw      & \ghost{\REF(\mu,\delta,\epsilon)} & \qw & \qw
+}
+\end{equation}
+which we denote as $\PROJ(\mu,\delta,\epsilon)$. It can be checked that
+\[
+\|(\bra{0^{m+3}}\otimes I)\PROJ(\mu,\delta,\epsilon)(\ket{0^{m+3}}\otimes I)-P_{<\mu}\|\leq \frac{\epsilon}{2},
+\]
+where $P_{<\mu}$ is the projector into the direct sum of eigen-subspaces corresponding to eigenvalues smaller than $\mu$
+\[
+P_{<\mu} = \sum_{k:\lambda_k<\mu} \ket{\psi_k}\bra{\psi_k}.
+\]
+Therefore $\PROJ(\mu,\delta,\epsilon)$ is an $(1,m+3,\epsilon/2)$-block-encoding of $P_{<\mu}$. In fact this can still be seen as an applicatio of Lemma~29 of [GSLW] because $P_{<\mu}=\frac{1}{2}(R_{<\mu}+I)$.
+
+We use the following lemma to summarize the results
+\begin{lem}
+\label{lem:be_ref_proj}
+Given a Hermitian matrix $H$ with its $(\alpha,m,0)$-block-encoding $U_H$, with the guarantee that $\mu\in\RR$ is separated from the spectrum of $H$ by a gap of at least $\Delta/2$, we can construct an $(1,m+2,\epsilon)$-block-encoding of $R_{<\mu}$, and an $(1,m+3,\epsilon/2)$-block-encoding of $P_{<\mu}$, both using $\Or(\frac{\alpha}{\Delta}\log(\frac{1}{\epsilon}))$ applications of $U_H$ and $U_H^\dagger$, and $\Or(\frac{m\alpha}{\Delta}\log(\frac{1}{\epsilon}))$ other one- and two-qubit gates.
+\end{lem}
+
+We remark that for the block-encoding $\PROJ(\mu,\delta,\epsilon)$, even a failed application of it can give us useful information. We have
+\[
+\PROJ(\mu,\delta,\epsilon)\ket{0^{m+3}}\ket{\phi}=\ket{0}\ket{0^{m+2}}P_{<\mu}\ket{\phi}+\ket{1}\ket{0^{m+2}}P_{>\mu}\ket{\phi}+\frac{1}{\sqrt{2}}\ket{{-}}\ket{\perp},
+\]
+where $P_{>\mu} = I- P_{<\mu}$ and $\ket{\perp}$ satisfies $(\bra{0^m}\otimes I)\ket{\perp}=0$ and $\|\ket{\perp}\|\leq \epsilon$. Thus when we apply the block-encoding and measure the first two registers, \ie the first $m+3$ qubits, we have probability at least $1-\frac{\epsilon^2}{2}$ to obtain an outcome with either 0 or 1 followed by $m+2$ 0's. In the former case the projection has been successful, and in the latter case we have obtained $P_{>\mu}\ket{\phi}$. In Sec.~\ref{sec:zeno} we will see this is useful for application in Quantum Zeno effect.
+
+If we do not treat the output of 1 followed by $m+2$ 0's as failure then there is another interpretation of the circuit $\PROJ(\mu,\delta,\epsilon)$: this is an approximate projective measurement $\{P_{<\mu},P_{>\mu}\}$. In fact the whole circuit can be seen as phase estimation on a reflection operator, which needs only one ancilla qubit. 
+
+\section{Algorithm with \apriori bound for ground energy}
+\label{sec:with_bound}
+
+With the approximate projector developed in the previous section we can readily design an algorithm to prepare the ground state. We assume we have the Hamiltonian $H$ given through its block-encoding as in the last section. If we are further given an initial state $\ket{\phi_0}$ prepared by a unitary $U_{I}$, \ie $U_{I}\ket{0}=\ket{\phi_0}$, and the promises that for some known $\gamma>0$, $\mu$, and $\Delta$, we have
+\begin{enumerate}[label=\textnormal{(P\arabic*)}]
+\item \label{overlap_bound} Lower bound for the overlap: $|\braket{\phi_0|\psi_0}|\geq \gamma$,
+\item \label{gap_bound} Bounds for the ground energy and spectral gap: $\lambda_0 \leq \mu - \Delta/2 < \mu + \Delta/2 \leq \lambda_1$.
+\end{enumerate}
+Here $\mu$ is an upper bound for the ground energy, $\Delta$ is a lower bound for the spectral gap, and $\gamma$ is a lower bound for the initial overlap. Now suppose we want to prepare the gound state to precision $\epsilon$, we can use Lemma~\ref{lem:be_ref_proj} to build a block-encoding of the projector $P_{<\mu}=\ket{\psi_0}\bra{\psi_0}$, and then apply it to $\ket{\phi_0}$ which we can prepare. This will give us something close to $\ket{\psi_0}$. We use fidelity to measure how close we can get. To achieve $1-\epsilon$ fidelity we need to use circuit $\PROJ(\mu,\Delta/4\alpha,\gamma\epsilon)$, and we denote,
+\[
+\wt{P}_{<\mu} = (\bra{0^{m+3}}\otimes I)\PROJ(\mu,\Delta/4\alpha,\gamma\epsilon)(\ket{0^{m+3}}\otimes I)
+\]
+then the resulting fidelity will be
+\[
+\frac{|\braket{\psi_0|\wt{P}_{<\mu}|\phi_0}|}{\|\wt{P}_{<\mu}\ket{\phi_0}\|} \geq \frac{|\braket{\psi_0|\phi_0}|-\gamma\epsilon/2}{|\braket{\psi_0|\phi_0}|+\gamma\epsilon/2} \geq
+1-\frac{\gamma\epsilon}{|\braket{\psi_0|\phi_0}|}\geq 1-\epsilon.
+\]
+This is when we have a successful application of the block-encoding. The success probability is
+\[
+\|\wt{P}_{<\mu}\ket{\phi_0}\|^2 \geq \gamma^2(1-\frac{\epsilon}{2})^2.
+\]
+With amplitude amplification [BHMT] we can boost the success probability to $\Omega(1)$ with $\Or(\frac{1}{\gamma})$ applications of $\PROJ(\mu,\Delta/4\alpha,\gamma\epsilon)$ and its inverse, as well as $\Or(\frac{m}{\gamma})$ other one- and two- qubit gates. In amplitude amplification we need to use a reflector similar to the oracle used in Grover's search algorithm [Grover 1996]. Instead of constructing a reflector from $\PROJ(\mu,\Delta/4\alpha,\gamma\epsilon)$ we can directly use $\REF(\mu,\Delta/4\alpha,\gamma\epsilon)$ constructed in the previous section.
+
+We summarize the results in the following theorem
+\begin{thm}
+\label{thm:with_bound}
+Suppose we have Hamiltonian $H=\sum_{k}\lambda_k \ket{\psi_k}\bra{\psi_k}\in\CC^{N\times N}$, where $\lambda_k\leq \lambda_{k+1}$, given through its $(\alpha,m,0)$-block-encoding $U_H$. Also suppose we have an initial state $\ket{\phi_0}$ prepared by circuit $U_{I}$, as well as the promises \ref{overlap_bound} and \ref{gap_bound}. Then the ground state $\ket{\psi_0}$ can be prepared to fidelity $1-\epsilon$ with the following costs:
+\begin{enumerate}
+\item Query complexity: $\Or(\frac{\alpha}{\gamma\Delta}\log(\frac{1}{\gamma\epsilon}))$ queries to $U_H$ and $\Or(\frac{1}{\gamma})$ queries to $U_{I}$,
+\item Number of qubits: $\Or(n+m)$,
+\item Other one- and two- qubit gates: $\Or(\frac{m\alpha}{\gamma\Delta}\log(\frac{1}{\gamma\epsilon}))$.
+\end{enumerate}
+\end{thm}
+
+
+\section{Ground energy estimation on near-term devices}
+\label{sec:near_term}
+
+\YT{Ground energy estimation on near-term devices}
+
+\section{Discussions}
+
+\end{document}

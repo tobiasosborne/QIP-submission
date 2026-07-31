@@ -50,8 +50,16 @@ Campaign start: 2026-07-31.
       chart), qldpc-ft-2 (min_B N_CCZ(F_1024)=34 vs published 70, C_min(10)
       <=16 = 4.375x overhead cut, verified end-to-end; needs lower bound +
       honest reframe). Verdicts: attempts/audition_verdicts.md.
-- [ ] Phase 5: Consolidation loop (gap closure + re-review + final
-      selection) — launched.
+- [x] Phase 5: Consolidation + final selection. All three survivors
+      openness-CLEAR and strengthened. PRIMARY: gibbs-mixing-3 ("Half
+      Measures" - sharp 1/2 GCDK constant; conf 0.93; referees: "Fix those
+      and I would sign it"; 10 enumerated PC risks, 4 blocking, all
+      framing/editorial). BACKUP: qldpc-ft-2 (8 CCZ vs published 70 = 8.75x;
+      N_CCZ >= s(s-4)/6 lower bounds; separation theorem). Shelved: magic-3.
+      Scoop watch: re-run openness sweep weekly to 5 Oct (conjecture
+      verbatim in v2 of 2405.20322; all four authors active).
+- [ ] Phase 6: Paper (repairs + provenanced lit review + data-generated
+      TikZ + writer) — launched.
 - [ ] Phase 3: Solution attempts (auditioned)
 - [ ] Phase 4: Adversarial review
 - [ ] Phase 5: Loop 3–4 until 1–2 candidates
