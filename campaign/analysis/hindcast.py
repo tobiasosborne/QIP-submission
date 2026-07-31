@@ -1,5 +1,20 @@
 #!/usr/bin/env python3
 """
+!!! SUPERSEDED -- DO NOT RUN. Superseded by hindcast_v2.py (2026-07-31). !!!
+
+This v1 script produced the "NOT_TESTABLE" verdict. That verdict was a
+data-availability artefact, not a finding: at the time it ran, data/qip_talks/
+contained only qip_2022.json and qip_2026.json. All six QIP years (2021-2026)
+are now present, 2025/2026 with back-filled arXiv ids, and an OpenAlex citation
+proxy covers 2023-2025. hindcast_v2.py runs all four now-testable lag+1 pairs
+and OVERWRITES analysis/hindcast.{json,md}; running this file again would clobber
+them with the withdrawn v1 result.
+
+Kept only for provenance and because its matcher calibration (token_set_ratio
+>= 0.75 AND token-set Jaccard >= 0.50) is reused verbatim by v2. v1 outputs are
+archived as hindcast_v1.md.bak / hindcast_v1.json.bak.
+"""
+"""
 hindcast.py -- Hindcast test of the predictor:
 
     "Papers that are top-scited on SciRate (quant-ph) in year N are strongly

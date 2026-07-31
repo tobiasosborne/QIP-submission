@@ -16,6 +16,13 @@ problem for a QIP 2027 submission (deadline **5 Oct 2026**, Singapore, 22–26 F
 
 ## 0. Read this first: two of the five signals are much weaker than the brief assumed
 
+> **SUPERSEDED IN PART — see [§6 Validation outcome (v2)](#6-validation-outcome-v2--added-after-the-hindcast-was-actually-run).**
+> Claim (i) below is **withdrawn**: the hindcast has since been run on real data and the SciRate
+> predictor is *validated* (SciRate top-25 of 2023 → 40% became QIP 2024 talks, 4.0× enrichment,
+> p = 7.9×10⁻⁵). Claim (ii) stands unchanged and is now the sole reason the weight stays at 0.10.
+> An OpenAlex citation proxy was also tested as a substitute and **refuted** (1.3% at K=100 pooled
+> over three years). Net effect on the weights and the ranking below: **none**.
+
 **(i) The SciRate predictor is unvalidated. It is not "hindcast-validated".**
 [`hindcast.md`](hindcast.md) is unambiguous: *"the hypothesis could not be tested"* — 0 of 3
 requested (SciRate year *N* → QIP *N*+1) pairs had data on both sides. `top_2024.json` and
@@ -45,7 +52,7 @@ trend, **believe the talk trend.**
 | component | weight | source | reliability |
 |---|---:|---|---|
 | (a) trend slope / ratio in QIP talk data | 0.25 | `topic_trends.json`, 765 talks | good (binomial noise ≈3pp/yr) |
-| (b) SciRate momentum 2025–2026 | 0.10 | `top_2026ytd.json` only | **poor** — see §0 |
+| (b) SciRate momentum 2025–2026 | 0.10 | `top_2026ytd.json` only | **poor** — see §0, §6 (weight re-confirmed at 0.10 after validation) |
 | (c) community / workshop buzz | 0.20 | `signals.md` | medium (leading indicator, small n) |
 | (d) PC alignment | 0.20 | `qip2027.json` | medium — only the chair is known |
 | (e) submission fit (10-page settleability) | 0.25 | judgement | n/a — this is the campaign constraint |
@@ -427,8 +434,10 @@ per the sampling artefact in §0 — they are entry points, not a complete recen
 
 ## 5. Honest limitations of this forecast
 
-- **The predictor at the heart of the brief was never validated.** No SciRate→QIP enrichment
-  factor exists in this repo; component (b) is a qualitative read of one biased 66-paper file, and
+- ~~**The predictor at the heart of the brief was never validated.**~~ **UPDATED — see §6.** A
+  SciRate→QIP enrichment factor now exists: **4.0× vs the submission pool, 50× vs all quant-ph, at
+  K=25**, measured on SciRate 2023 → QIP 2024. What remains true is that component (b) is a
+  qualitative read of one biased 66-paper file, and
   the two-snapshot sampling means a topic's absence from it (query complexity, complexity classes,
   crypto primitives, quantum advantage all scored **0**) is not evidence of decline — all four are
   healthy in the talk data.
@@ -450,3 +459,110 @@ per the sampling artefact in §0 — they are entry points, not a complete recen
 - **Buzz sampling is thin on the social-media side.** `signals.md` records that no substantive
   X/Mastodon/Bluesky researcher discussion was retrieved at all this session; column (c) is
   workshops, blogs and one stackexchange feed only.
+
+---
+
+## 6. Validation outcome (v2) — added after the hindcast was actually run
+
+`hindcast.md` / `hindcast.json` have been **rewritten**. The v1 verdict quoted in §0 above —
+*"the hypothesis could not be tested"* — is **withdrawn**. It was a data-availability artefact:
+the QIP talk lists for 2021/2023/2024/2025 were not on disk when v1 ran. All six years now are
+(2025 and 2026 with back-filled arXiv ids, 79% coverage each), and an OpenAlex citation proxy
+covers 2023–2025. **All four now-testable lag+1 pairs were run.** §0(i) of this document is
+therefore obsolete; §0(ii) is not, and that turns out to be the whole story.
+
+### What the hindcast found
+
+| lag+1 pair | K=10 | K=25 | K=50 | K=100 | expected fake hits @25 | enrich @25 vs 10% | vs 0.8% |
+|---|---|---|---|---|---|---|---|
+| **SciRate 2023 → QIP 2024** | **50.0%** (5/10) | **40.0%** (10/25) | 34.2% (14/41) | 34.2% | 0.16 | **4.0×** | **50×** |
+| OpenAlex 2023 → QIP 2024 | 10.0% | 4.0% | 2.0% | 3.0% | 0.16 | 0.40× | 5.0× |
+| OpenAlex 2024 → QIP 2025 | 0.0% | 0.0% | 0.0% | 1.0% | 0.16 | 0.00× | 0.0× |
+| OpenAlex 2025 → QIP 2026 | 0.0% | 0.0% | 0.0% | 0.0% | 0.16 | 0.00× | 0.0× |
+
+Matching rule is v1's calibrated one (`token_set_ratio ≥ 0.75 AND token-set Jaccard ≥ 0.50`, plus
+a new arXiv-id-conflict veto); re-measured residual false-positive rate on the enlarged corpus is
+0.64%/paper (the brief's bare 0.75 rule scores 8.3%/paper and remains unusable). Every hit rate
+above is printed next to its expected-fake count, and all 14 SciRate matches are verbatim title
+matches (10 of 14 at Jaccard 1.000).
+
+**The predictor is real, but it lives in the SciRate instrument, not in "citation momentum."**
+Same 114 QIP 2024 talks, same matcher, two different year-2023 rankings: SciRate scores 40% at
+K=25, OpenAlex scores 4%. Fisher exact **p = 0.0046**. SciRate also has a clean monotone rank
+gradient (50% → 33% → 25%), binomial p = 7.9×10⁻⁵ against the 10% submission-pool base rate, and
+survives the conservative sensitivity cut (restricting to the Feb–Sep 2023 submission window
+leaves 9/31 = 29.0%, p = 0.0026). OpenAlex has no gradient at any depth and, pooled over all three
+years, 4 hits / 300 papers = 1.3% at K=100 against ~1.9 expected fakes (p = 0.22 even against the
+0.8% all-quant-ph base rate). Its per-year hit counts run 3 → 1 → 0, i.e. exactly the direction
+post-hoc citation accumulation would produce.
+
+The structural reason is population, not method: the OpenAlex top-10s are Qiskit, quantum imaging,
+satellite QKD, metrology reviews and "Quantum computing for finance" — the citation elite of all
+of quant-ph. SciRate scites are cast by the quant-ph theory community, which is the same
+population that submits to QIP.
+
+### Decision on the weights — decisive
+
+**(b) SciRate momentum stays at 0.10. Do not raise it. The ranking in §1 does not change, and no
+row moves.**
+
+The 0.10 rested on two arguments. Argument (i) — "the predictor is unvalidated" — is now dead.
+Argument (ii) — "`top_2026ytd.json` is not a top-scited year ranking, it is two Wayback snapshots
+of the *recent* listing (2026-02-06, 2026-04-02), median ~2 scites, 27 of 66 papers with ≤2
+scites" — is untouched, and it is the binding one. The instrument that scored 40%@25 is a
+**trailing-365-day scite ranking**; the file feeding component (b) is not that object. This
+hindcast is itself the cleanest possible demonstration that a validation does not transfer across
+instruments — holding the target list and the matcher fixed and swapping only the ranking moved
+the hit rate by a factor of ten. Promoting (b) to 0.30 on the strength of a number measured on a
+different file would commit precisely the error this exercise just quantified, and it would
+promote learning/tomography to #1 and demote Shannon theory to #8 for no measured reason.
+
+**Do not patch the gap with OpenAlex.** The obvious repair — use `top_cited_2025.json` for the
+momentum column, since `top_2025.json` is empty — is now measured and refuted (0/100 against QIP
+2026, 1/100 against QIP 2025). Keep the OpenAlex files as a sanity check on what is visible
+outside the QIP bubble; keep them out of column (b).
+
+**What would justify raising (b) to 0.25–0.30:** exactly one artefact — a trailing-365-day SciRate
+quant-ph top list for 2026, obtained by a route that respects scirate.com's robots.txt (site
+owner, API key, or a permitted archive). That single acquisition converts a 0.10 qualitative
+column into a 0.30 measured one, and it is now the highest-value unblocked item in the campaign.
+
+### Separate flag: component (a) is weaker than component (b)'s problem, not stronger
+
+A leave-one-year-out validation of the trend model itself (fit the same OLS share-slope used by
+`topic_trends.json` on 2021–2025, predict 2026, score against held-out actuals; 30 topics, fully
+offline from `talk_topics.json`):
+
+| model | MAE (pp) | RMSE (pp) | Spearman vs actual |
+|---|---|---|---|
+| trend (OLS slope 2021–2025) | 2.28 | 2.92 | 0.596 |
+| persistence (= 2025 share) | 2.29 | 2.82 | **0.677** |
+| **mean 2021–2025** | **1.97** | **2.39** | 0.594 |
+
+**Slope extrapolation does not beat doing nothing.** The flat 2021–2025 mean wins on MAE and RMSE;
+plain persistence wins on rank correlation; the trend model loses to the mean baseline in all
+three rolling held-out years (2024, 2025, 2026); its direction-of-change accuracy is 17/30 = 57%,
+a coin flip. Its biggest misses are large: `entanglement_theory` predicted 10.5% vs 3.8% actual,
+`nonlocality_selftesting` predicted 1.7% vs 7.6% actual, `quantum_algorithms_optimization`
+predicted 7.0% vs 12.0% actual.
+
+Consequence for §1: component (a) should be read as a **level** (recent 2-year share), not as a
+slope extrapolation. The rows most exposed are the slope-driven promotions — **#4 fault tolerance**
+(slope +1.39pp/yr, a = 9.5) above all — which should not be treated as more secure than the
+level-driven #1 (codes, 12.1% recent) and #2 (learning, 12.7% recent). This does not reorder the
+table on its own, but it means the top-4 ordering is inside the noise and #4's position is the
+softest claim in it.
+
+### Caveats carried forward
+
+- **OpenAlex citation counts are as-of-today (late July 2026)**, not as-of the QIP deadline —
+  reverse causality inflates them, and the 2023 list most of all. This makes the OpenAlex null
+  *stronger*, not weaker: even with post-hoc inflation it cannot beat chance.
+- **SciRate 2023 window skew**: `top_2023.json` is 41 papers from a single 2024-02-29 Wayback
+  snapshot on a trailing-365d window, so it really covers ~Mar-2023..Feb-2024, K=25 is the deepest
+  honest cut, and the Oct–Dec 2023 tail postdates the QIP 2024 announcement. The 29% in-window
+  figure is the number to quote if you want the reverse-causality-safe version.
+- **QIP 2024 id coverage is 0/114**, so both `→ QIP 2024` rows are fuzzy-only and get no benefit
+  from the id-conflict veto; they carry the full 0.64%/paper residual FP rate.
+- **One SciRate year only.** The headline rests on a single pair (n = 41). Highly significant
+  within itself; unreplicated.

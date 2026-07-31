@@ -21,10 +21,15 @@ Campaign start: 2026-07-31.
   - Ranked eligible targets (analysis/predictions.md): qLDPC 8.35,
     learning 7.88, magic 7.85, FT 7.80, Shannon 7.65, Gibbs 7.43, entropies
     7.30, Lieb-Robinson 7.10.
-  - Hindcast v1: NOT TESTABLE as run (path bug + SciRate robots.txt blocks
-    ClaudeBot - respected, not evaded). Patch running: SciRate2023->QIP2024
-    pair, OpenAlex citation proxy for momentum, arXiv-id backfill for exact
-    matching, leave-one-year-out trend validation.
+  - Hindcast v2 (supersedes v1 "not testable"): SciRate->QIP VALIDATED -
+    40% of SciRate-2023 top-25 became QIP 2024 talks (4x enrichment,
+    p=7.9e-5, monotone rank gradient, 29% floor under the reverse-causality
+    cut). OpenAlex citation counts REFUTED as predictor (head-to-head 40%
+    vs 4% @K=25, Fisher p=0.0046). Trend-slope extrapolation FAILED
+    leave-one-year-out (mean baseline wins all 3 held-out years) - use
+    recent LEVEL, not slope. Momentum weight stays 0.10; ranking unchanged;
+    fault tolerance #4 flagged as slope-driven hence least secure of top 4.
+    arXiv ids backfilled: 130/164 (QIP 2025), 125/158 (QIP 2026).
 - [x] Phase 2: Open-problem mining + tex ground truth (62 verified-open
       problems across 6 areas, 0 quote mismatches, ~100 tex sources in
       campaign/literature/). Shortlist: analysis/problem_shortlist.md — 8

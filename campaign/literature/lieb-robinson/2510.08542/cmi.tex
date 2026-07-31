@@ -1,0 +1,412 @@
+\section{Decay of conditional mutual information at high temperature}
+\label{sec:cmi}
+
+The goal of this section is to prove the following.
+
+\cmi*
+
+We begin by recalling that CMI can be bounded by the performance of a corresponding \emph{recovery map}:
+
+\begin{fact}[{Bounding CMI through recovery maps \cite[Eq.\ (10)]{fr15} and \cite{bsw15}}]
+    \label{fact:cmi-to-recovery-map}
+    Let $\sigma$ be a mixed state on $\qubits$ qubits, and let $A, B, C$ be disjoint subsets of $[\qubits]$.
+    Let $\rho$ be a ``recovered'' state, attained by discarding the $C$ register of $\sigma$, and applying a channel to the $B$ channel to create a new $C$ register.
+    Then
+    \begin{align*}
+        I_{\sigma}(A : C \mid B) \leq 7 \abs{A} \trnorm{\sigma - \rho}^{1/2}.
+    \end{align*}
+\end{fact}
+
+For a set $C \subseteq [\qubits]$ and a radius $\Delta \in \N$, our recovery map will be to evolve with respect to the Lindbladian $\calL^*_{ \ball(C, \Delta) } =  \sum_{i \in \ball(C, \Delta)} \calL_i^*$, where $\calL_i^*$ is defined in \cref{def:our-l}.
+This map is not local, but quasi-local; so, we will evolve according to a truncated evolution, $\calL_{i, \delta}^*$.
+
+\begin{claim}[Rapid mixing on a subsystem]
+    \label{claim:cmi-mixing}
+    For a subset $C \subseteq [\qubits]$, let $\rho$ be such that $\tr_C(\rho) = \tr_C(\sigma)$.
+    Then, for any integer $\Delta \geq 1$ and any time $t > 0$,
+    \begin{align*}
+        \trnorm{e^{\calL^*_{ \ball(C, \Delta) }  t} (\rho) - \sigma} \leq 2 (e^{-t/2}\abs{C} + e^{2t} 10^{-\Delta}).
+    \end{align*}
+\end{claim}
+\begin{proof}
+Let $X = \rho - \sigma$.
+By assumption, $\tr_C(X) = 0$, so by \cref{lem:w1-few-site} it has a transport plan whose cost vector $x$ satisfies
+\begin{align*}
+    x \vleq \trnorm{X} e_C \vleq 2 e_C\,,
+\end{align*}
+where $e_C$ is the indicator vector of the subsystem $C$. 
+Consequently, by \cref{lem:stationarity},
+\begin{equation*}
+    e^{\calL^*_{ \ball(C, \Delta) }  t} (\rho) - \sigma = e^{\calL^*_{ \ball(C, \Delta) } t}(X)
+\end{equation*}
+has a transport plan with cost vector $y$, where
+\begin{align*}
+    y
+    \vleq e^{t \sum_{i \in \ball(C, \Delta)} Q^{(i)}} x
+    \vleq 2 e^{t \sum_{i \in \ball(C, \Delta)} Q^{(i)}} e_C
+    = 2 e^{4t \sum_{i \in \ball(C, \Delta)} (-E_{\braces{i}} + \frac14\wh{Q}^{(i)}) } e_C
+    \vleq 2 e^{t \sum_{i \in \ball(C, \Delta)} 4t R^{(i)} } e_C
+\end{align*}
+where $Q^{(i)}$ is as defined in \cref{thm:wasserstein-growth-from-jump} and $R^{(i)}$ is as defined in \cref{lem:cmi-contraction}.
+Finally, by \cref{lem:cmi-contraction},
+\begin{equation*}
+    \norm{y}_1
+    \leq 2 \norm{e^{t \sum_{i \in \ball(C, \Delta)} 4t R^{(i)} } e_C}_1
+    \leq 2 (e^{-t/2}\abs{C} + e^{2t} 10^{-\Delta}). \qedhere
+\end{equation*}
+\end{proof}
+
+\begin{claim}[Locality of the recovery map]
+    \label{claim:cmi-locality}
+    The map can be truncated to a radius of $\Delta + \bigO{\log(1/\delta)}$ around $C$ while incurring $\delta$ error.
+    \begin{align*}
+        \dnorm{e^{\sum_{i \in \ball(C, \Delta)} \calL_{i, \delta}^* t} - e^{\sum_{i \in \ball(C, \Delta)} \calL_i^* t}} \leq t \delta \abs{\ball(C, \Delta)} \leq t \delta (1 + \Delta)^\power \abs{C}.
+    \end{align*}
+\end{claim}
+\begin{proof}
+This follows from \cref{lem:truncation-error,lem:truncation-evolution-error}.
+    \ewindefer{TODO}
+\end{proof}
+
+\begin{proof}[Proof of \cref{thm:cmi-main}]
+We use \cref{fact:cmi-to-recovery-map}, so it suffices to find a recovery map.
+Our choice of recovery map will be the following circuit:
+\begin{enumerate}
+    \item Given $\sigma_B$, adjoin $\abs{C}$ qubits initialized to the maximally mixed state;
+    \item To $\sigma_B \otimes (\frac{1}{2^{\abs{C}}}\id)_C$, apply the Lindbladian
+    \begin{align*}
+        e^{\sum_{i \in \ball(C, \Delta)} \calL_{i, \delta}^* t}
+    \end{align*}
+    for $\Delta = \dist(A, C) / 4$, $\delta = e^{-\const{}\dist(A, C)}$ and $t = \dist(A, C) / 8$.
+\end{enumerate}
+Call the final state over $A$, $B$, and $C$ $\rho$.
+We choose parameters such that $\Delta + \bigO{\log(1 / \delta)} < \dist(A, C)$, so this channel is not supported on $A$.
+The distance between the recovered state and the original state can be bounded in the following way.
+By \cref{claim:cmi-mixing} and \cref{claim:cmi-locality},
+\begin{align*}
+    \trnorm{\sigma - \rho}
+    &\leq \trnorm{\sigma - e^{\sum_{i \in \ball(C, \Delta)} \calL_{i}^* t}(\sigma_{AB} \otimes (\tfrac{1}{2^{\abs{C}}}\id)_C)}
+    + \trnorm{e^{\sum_{i \in \ball(C, \Delta)} \calL_{i}^* t}(\sigma_{AB} \otimes (\tfrac{1}{2^{\abs{C}}}\id)_C) - \rho} \\
+    &\leq 2(e^{-t/2} \abs{C} + e^{2t} 10^{-\Delta}) + t \delta (1 + \Delta)^\power \abs{C} \\
+    &\leq 2(e^{-t/2} \abs{C} + e^{2t} 10^{-\Delta}) + t \delta (1 + \Delta)^\power \abs{C} \\
+    &= \bigO{\power^{\power}\abs{C} e^{-\const{}\dist(A, C)}}
+\end{align*}
+Plugging this into \cref{fact:cmi-to-recovery-map}, we have the desired bound:
+\begin{align*}
+    I_\sigma(A : C \mid B) = \bigO{\power^{\power}\abs{A}\abs{C} e^{-\const{}\dist(A, C)}}
+\end{align*}
+\end{proof}
+
+\begin{comment}
+\subsection{Key Wasserstein contraction lemma (warmup: on a line)}
+
+Our primary goal is to show the desired statement for a line.
+Suppose
+
+\begin{lemma}[Wasserstein contraction on a subset of the space]
+    Let $R^{(i)}$ be the matrix
+    \begin{align*}
+        R^{(i)} \coloneqq - E_{\braces{i}} + \frac{1}{4} r^{(i)} (r^{(i)})^\dagger
+        \text{ where } r_j^{(i)} \coloneqq 1/100^{\abs{i - j}}.
+    \end{align*}
+    Then
+    \begin{align*}
+        \norm[\big]{e^{t \sum_{i=1}^\Delta R^{(i)}} e_{\braces{1}}}_1
+        \leq e^{-t/2} + e^{3t} 6^{-\Delta}.
+    \end{align*}
+    In particular, taking $t = \Delta / 5$, we get that $\norm{e^{t \sum_{i=1}^\Delta R^{(i)}} e_{\braces{1}}}_1 \leq 2e^{-\Delta/10}$.
+\end{lemma}
+
+\begin{fact}[Convergence of a sum over paths on a line]
+    \label{fact:cmi-paths-sum}
+For a constant $c \in (0, 1 / 10)$, and for some initial point $i_0 \in \Z$ and final point $i_\ell \in \Z$, the sum
+\begin{equation} \label{eq:cmi-distance-sum-converges}
+\begin{split}
+    \sum_{i_1, \dots, i_{\ell - 1} \in \Z} c^{\abs{i_\ell - i_{\ell - 1}} + \dots + \abs{i_1 - i_0}}
+    \leq 1.5^{\ell - 1} (4c)^{\abs{i_\ell - i_0}}.
+\end{split}
+\end{equation}
+\end{fact}
+\begin{proof}
+The sum is invariant under swapping $i_0$ and $i_\ell$; without loss of generality, we take $i_0 \leq i_\ell$.
+We prove this by induction.
+The base case is $\ell = 1$, in which case the above inequality is that $c^{\abs{i_1 - i_0}} \leq (4c)^{\abs{i_1 - i_0}}$, which is clearly true.
+For the inductive case, we write
+\begin{equation}
+\begin{split}
+    & \sum_{i_1, \dots, i_{\ell - 1} \in \Z} c^{\abs{i_\ell - i_{\ell - 1}} + \dots + \abs{i_1 - i_0}} \\
+    &= \sum_{i_{\ell - 1} \in \Z} c^{\abs{i_\ell - i_{\ell - 1}}} \sum_{i_1, \dots, i_{\ell - 2} \in \Z} c^{\abs{i_{\ell - 1} + i_{\ell - 2}} + \abs{i_{\ell - 2} - i_{\ell - 3}} + \dots + \abs{i_1 - i_0}} \\
+    &\leq \sum_{i_{\ell - 1} \in \Z} c^{\abs{i_\ell - i_{\ell - 1}}} 1.5^{\ell - 2} (4c)^{\abs{i_{\ell - 1} - i_0}}  \\
+    &= 1.5^{\ell - 2} \parens[\Big]{\sum_{i_{\ell - 1} < i_0} c^{i_\ell - i_{\ell - 1}} (4c)^{i_0 - i_{\ell - 1}} + \sum_{i_0 \leq i_{\ell - 1} \leq i_\ell} c^{i_\ell - i_{\ell - 1}} (4c)^{i_{\ell - 1} - i_0} + \sum_{i_{\ell - 1} > i_\ell} c^{i_{\ell - 1} - i_\ell} (4c)^{i_{\ell - 1} - i_0} } \\
+    &= (1.5)^{\ell - 2} c^{i_\ell - i_0} \parens[\Big]{\sum_{i_{\ell - 1} < i_0} c^{2(i_0 - i_{\ell - 1})} 4^{i_0 - i_{\ell - 1}} + \sum_{i_0 \leq i_{\ell - 1} \leq i_\ell} 4^{i_{\ell - 1} - i_0} + \sum_{i_{\ell - 1} > i_\ell} c^{2(i_{\ell - 1} - i_\ell)} 4^{i_{\ell - 1} - i_0}} \\
+    &= (1.5)^{\ell - 2} c^{i_\ell - i_0} \parens[\Big]{\frac{4c^2}{1 - 4c^2} + \sum_{i_0 \leq i_{\ell - 1} \leq i_\ell} 4^{i_{\ell - 1} - i_0} + 4^{i_\ell - i_0}\frac{4c^2}{1 - 4c^2}} \\
+    &\leq (1.5)^{\ell - 2}(4c)^{i_\ell - i_0} \parens[\Big]{\frac{4}{3} + \frac{8c^2}{1 - 4c^2}} \\
+    &\leq (1.5)^{\ell - 1}(4c)^{i_\ell - i_0}
+\end{split}
+\end{equation}
+For the series to converge, we use that $4c^2 < 1$; for the last inequality, we use that $c < 1/10$.
+\end{proof}
+
+\begin{proof}
+We begin by making a few observations.
+First, by \cref{fact:cmi-paths-sum},
+\begin{equation} \label{eq:cmi-inner-products}
+\begin{split}
+    (r^{(i)})^\dagger r^{(j)}
+    = \sum_{k=1}^\qubits 1/100^{\abs{i - k} + \abs{k - j}}
+    \leq 1.5/25^{\abs{i - j}}.
+\end{split}
+\end{equation}
+Further, let $\wh{R}^{(i)} = r^{(i)} (r^{(i)})^\dagger$.
+Then by a similar argument,
+\begin{equation} \label{eq:cmi-R-1-1}
+\begin{split}
+    \norm[\Big]{\sum_{i=1}^\qubits \wh{R}^{(i)}}_{1 \to 1}
+    &\leq \max_{j \in [\qubits]} \sum_{i=1}^\qubits \norm{\wh{R}^{(i)} e_j}_1 \\
+    &= \max_{j \in [\qubits]} \sum_{i=1}^\qubits (r^{(i)})^\dagger e_j \norm{r^{(i)}}_1 \\
+    &\leq \max_{j \in [\qubits]} \sum_{i=1}^\qubits \parens[\Big]{1/100^{\abs{i - j}} \sum_{j' = 1}^{\qubits} 1/100^{\abs{i - j'}}} \\
+    &\leq 1.1.
+\end{split}
+\end{equation}
+Then we write
+\begin{align}
+    e^{t \sum_{i=1}^\Delta R^{(i)}} e_{\braces{1}}
+    &= e^{\frac{t}{4} \sum_{i=1}^\Delta \wh{R}^{(i)} - t\sum_{i=1}^\Delta E_{\braces{i}} } e_{\braces{1}} \nonumber \\
+    &= e^{\frac{t}{4} \sum_{i=1}^\Delta \wh{R}^{(i)} + t\sum_{i=\Delta+1}^\qubits E_{\braces{i}} } e^{-t} e_{\braces{1}} \nonumber \\
+    &= e^{\frac{t}{4} \sum_{i=1}^\Delta \wh{R}^{(i)} + t\wh{R}^{\Delta + 1} } e^{-t} e_{\braces{1}} \nonumber 
+\intertext{
+    The last line follows by pulling out a factor of $t \id = t \sum_{i=1}^\qubits E_{\braces{i}}$, where we denote $\wh{R}^{\Delta + 1} \coloneqq \id_{[\Delta + 1, \qubits]} \coloneqq \sum_{i=\Delta+1}^\qubits E_{\braces{i}}$.
+    The $e^{-t}$ is a scalar we can factor out; then, we expand out the exponential, to get
+}
+    &= e^{-t}\sum_{k \geq 0} \frac{t^k}{k!} \parens[\Big]{\frac{1}{4} \sum_{i=1}^\Delta \wh{R}^{(i)} + \wh{R}^{\Delta + 1} }^k e_{\braces{1}} \nonumber
+\intertext{
+    For a sequence $i = (i_1,\dots,i_k) \in [\Delta+1]^k$, let $h(i)$ be the set of indices $j$ for which $i_j = \Delta + 1$.
+    Then we can rewrite the summation as follows.
+}
+    &= e^{-t} \sum_{k \geq 0} \frac{t^k}{k!} \sum_{T \subseteq [k]} \frac{1}{4^{k - \abs{T}}} \underbrace{\sum_{\substack{i \in [\Delta + 1]^k \\ h(i) = T}} \wh{R}^{(i_k)} \dots \wh{R}^{(i_1)} e_1}_{\coloneqq s_T}.
+    \label{eq:cmi-main-bound}
+\end{align}
+We now consider these sums $s_T$ individually.
+Notice that the summation $s_T$ splits into a product over summations.
+Let $\wh{R}[0] \coloneqq \sum_{i=1}^\Delta \wh{R}^{(i)}$ and $\wh{R}[1] \coloneqq \wh{R}^{(\Delta + 1)}$.
+Then
+\begin{align*}
+    s_T &= \wh{R}[\iver{k \in T}] \dots \wh{R}[\iver{1 \in T}] e_1.
+\end{align*}
+First, consider the case that $T = \varnothing$.
+Then, by \eqref{eq:cmi-R-1-1},
+\begin{align*}
+    \norm[\big]{s_T}_1 &= \norm[\big]{\wh{R}[0]^k e_1}_1
+    \leq \norm[\big]{\wh{R}[0]}_{1 \to 1}^k
+    \leq 1.1^k.
+\end{align*}
+Now, suppose $T \neq \varnothing$.
+Let $j^*$ be the smallest $j$ for which $j \in T$.
+If $j^* = 1$, then $s_T = 0$; this is because $\wh{R}^{(\Delta + 1)} e_1 = \sum_{i=\Delta + 1}^{\qubits} E_{\braces{i}} e_1 = 0$.
+Otherwise,
+\begin{align*}
+    \norm{s_T}_1
+    &= \norm[\big]{\wh{R}[\iver{k \in T}] \dots \wh{R}[\iver{j^* + 1 \in T}] \wh{R}[1] \wh{R}[0]^{j^* - 1} e_1}_1 \\
+    &\leq \norm[\big]{\wh{R}[0]}_{1 \to 1}^{k - j^* - \abs{T}+1} \norm[\big]{\wh{R}[1]}_{1 \to 1}^{\abs{T} - 1} \norm[\big]{\wh{R}[1] \wh{R}[0]^{j^* - 1} e_1}_1 \\
+    &\leq 1.1^{k - j^* - \abs{T} + 1} \norm[\big]{\wh{R}[1] \wh{R}[0]^{j^* - 1} e_1}_1
+\end{align*}
+What remains is to compute the final norm expression:
+\begin{align*}
+    \wh{R}[1] \wh{R}[0]^{j^* - 1} e_1
+    &= \sum_{i_1,\dots,i_{j^* - 1} \in [\Delta]} \wh{R}[1] \wh{R}^{(i_{j^* - 1})} \dots \wh{R}^{(i_1)}  e_1 \\
+    &= \sum_{i_1,\dots,i_{j^* - 1} \in [\Delta]} (\wh{R}[1] r^{(i_{j^* - 1})}) \dots \parens[\big]{(r^{(i_{3})})^\dagger r^{(i_{2})}} \parens[\big]{(r^{(i_{2})})^\dagger r^{(i_{1})}} \parens[\big]{(r^{(i_{1})})^\dagger e_1}.
+\end{align*}
+Consequently,
+\begin{align*}
+    \norm{\wh{R}[1] \wh{R}[0]^{j^* - 1} e_1}_1
+    &\leq \sum_{i_1,\dots,i_{j^* - 1} \in [\Delta]} \norm{\wh{R}[1] r^{(i_{j^* - 1})}}_1 \parens[\Big]{\prod_{j=1}^{j^* - 2} \parens[\big]{(r^{(i_{j+1})})^\dagger r^{(i_{j})}}} (r^{(i_{1})})^\dagger e_1  \\
+    &\leq \sum_{i_1,\dots,i_{j^* - 1} \in [\Delta]} 1.1 \cdot 100^{-\abs{(\Delta + 1) - i_{j^* - 1}}} \parens[\Big]{\prod_{j=1}^{j^* - 2} 1.5 / 25^{\abs{i_{j+1} - i_j}}} 100^{-\abs{i_{1} - 1}} \\
+    &\leq 1.5^{j^*}\sum_{i_1,\dots,i_{j^* - 1} \in [\Delta]} 1/25^{\abs{(\Delta + 1) - i_{j^* - 1}} + \dots + \abs{i_3 - i_2} + \abs{i_{2} - i_1} + \abs{i_1 - 1} } \\
+    &\leq 2.25^{j^*}(4/25)^{\Delta} \\
+    &\leq 3^{k}/6^{\Delta}.
+\end{align*}
+\ewin{using \cref{fact:cmi-paths-sum}}
+In summary, we have shown that $s_T \leq 2.25^k / 6^\Delta$ for non-empty $T$, while $s_{\varnothing} \leq 1.1^k$.
+We can then plug this back into the derivation in \eqref{eq:cmi-main-bound} to get
+\begin{align*}
+    \norm[\big]{e^{t \sum_{i=1}^\Delta R^{(i)}} e_{\braces{1}}}_1
+    &\leq e^{-t} \sum_{k \geq 0} \frac{t^k}{k!} \sum_{T \subseteq [k]} \frac{1}{4^{k - \abs{T}}} \norm{s_T}_1 \\
+    &\leq e^{-t} \sum_{k \geq 0} \frac{t^k}{k!} \parens[\Big]{\frac{1.1^k}{4^k} + \sum_{\substack{T \subseteq [k] \\ T \neq \varnothing}} \frac{1}{4^{k - \abs{T}}} 3^k/6^{\Delta}} \\
+    &\leq e^{-t} \sum_{k \geq 0} \frac{t^k}{k!} \parens[\Big]{\frac{1.1^k}{4^k} + 3^{k}6^{-\Delta}(1 + 1/4)^k} \\
+    &= e^{-t}(e^{1.1t/4} + e^{15t/4} 6^{-\Delta}) \\
+    &\leq e^{-t/2} + e^{3t} 6^{-\Delta}
+\end{align*}
+\end{proof}
+\end{comment}
+
+\subsection{Key lemma: local contraction in Wasserstein norm}
+
+\ewindefer{Here's what we actually need to prove.}
+\begin{lemma}[Wasserstein contraction on a subset of the space] \label{lem:cmi-contraction}
+    Let $R^{(i)}$ be the matrix
+    \begin{align*}
+        R^{(i)} \coloneqq - E_{\braces{i}} + \frac{1}{4} r^{(i)} (r^{(i)})^\dagger
+        \text{ where } r_j^{(i)} \coloneqq c^{\dist(i, j)}.
+    \end{align*}
+    Where $c < 1/(\const{}e^{8\power})$.
+    Then, for a subset $C \subseteq [\qubits]$
+    \begin{align*}
+        \norm[\big]{e^{t \sum_{i \in \ball(C, \Delta)} R^{(i)}} e_{C}}_1
+        \leq e^{-t/2}\abs{C} + e^{2t} 10^{-\Delta}
+    \end{align*}
+    \ewindefer{Sufficiently small $1/c > 10^{10} e^{-8 \power}$; sloppy with constants here}
+\end{lemma}
+
+\begin{lemma}[Convergence of a sum over paths]
+    \label{lem:cmi-paths-sum}
+For a constant $c \in (0, 1)$, and for some initial point $i_0 \in [\qubits]$ and final point $i_\ell \in [\qubits]$, the sum
+\begin{equation} \label{eq:cmi-distance-sum-converges}
+\begin{split}
+    \sum_{i_1, \dots, i_{\ell - 1} \in [\qubits]} c^{\dist(i_\ell, i_{\ell - 1}) + \dots + \dist(i_1, i_0)}
+    \leq \const{}^{\ell - 1} \sum_{k \geq \dist(i_\ell, i_0)} (1 + k)^\power \sqrt{c}^k
+\end{split}
+\end{equation}
+where $\const{} = (\sum_{x \geq 0} (1 + x)^\power \sqrt{c}^{x})^2$.
+In particular, for $c < \frac{1}{1000} e^{-2 \power}$, we have that
+\begin{equation} \label{eq:cmi-distance-sum-converges-tighter}
+\begin{split}
+    \sum_{i_1, \dots, i_{\ell - 1} \in [\qubits]} c^{\dist(i_\ell, i_{\ell - 1}) + \dots + \dist(i_1, i_0)}
+    \leq 1.1^\ell (e^\power \sqrt{c})^{\dist(i_\ell, i_0)}
+    \leq 1.1^\ell / 25^{\dist(i_\ell, i_0)}.
+\end{split}
+\end{equation}
+
+\end{lemma}
+\begin{proof}
+We prove this by induction.
+The base case is $\ell = 1$, in which case the above inequality is that $c^{\abs{i_1 - i_0}} \leq (4c)^{\abs{i_1 - i_0}}$, which is clearly true.
+For the inductive case, we write
+\begin{equation}
+\begin{split}
+    & \sum_{i_1, \dots, i_{\ell - 1} \in [\qubits]} c^{\dist(i_\ell, i_{\ell - 1}) + \dots + \dist(i_1, i_0)} \\
+    &= \sum_{i_{\ell - 1} \in [\qubits]} c^{\dist(i_\ell, i_{\ell - 1})} \sum_{i_1, \dots, i_{\ell - 2} \in [\qubits]} c^{\dist(i_{\ell - 1}, i_{\ell - 2}) + \dist(i_{\ell - 2}, i_{\ell - 3}) + \dots + \dist(i_1, i_0)} \\
+    &\leq \sum_{i_{\ell - 1} \in [\qubits]} c^{\dist(i_\ell, i_{\ell - 1})} \const{}^{\ell - 2} \sum_{k \geq \dist(i_{\ell - 1}, i_0)} (1 + k)^\power \sqrt{c}^k  \\
+    &= \const{}^{\ell - 2} \sum_{\Delta_1 \geq 0} \sum_{\Delta_2 \geq 0} \abs[\Big]{\ball(i_{\ell}, \Delta_1) \cap \ball(i_0, \Delta_2)} c^{\Delta_1} \sum_{k \geq \Delta_2 } (1 + k)^\power \sqrt{c}^k \\
+    &\leq \const{}^{\ell - 2} \sum_{\Delta_1 \geq 0} \sum_{\Delta_2 \geq 0} \iver{\Delta_1 + \Delta_2 \geq \dist(i_\ell, i_0)} (1 + \min(\Delta_1, \Delta_2))^\power c^{\Delta_1} \sum_{k \geq \Delta_2 } (1 + k)^\power \sqrt{c}^k \\
+    &\leq \const{}^{\ell - 2} \sum_{k' \geq \dist(i_\ell, i_0)} \sum_{j=0}^{k'} (1 + \min(j, k' - j))^\power c^{k' - j} \sum_{k \geq j } (1 + k)^\power \sqrt{c}^k \\
+    &= \const{}^{\ell - 2} \sum_{k' \geq \dist(i_\ell, i_0)} \sum_{j=0}^{k'} (1 + \min(j, k' - j))^\power c^{k' - j} (1 + j)^\power \sqrt{c}^j \sum_{x \geq 0} \parens[\Big]{\frac{1 + x + j}{1 + j}}^\power \sqrt{c}^{x} \\
+    &\leq \const{}^{\ell - 1.5} \sum_{k' \geq \dist(i_\ell, i_0)} \sum_{j=0}^{k'} (1 + \min(j, k' - j))^\power c^{k' - j} (1 + j)^\power \sqrt{c}^j \\
+    &\leq \const{}^{\ell - 1.5} \sum_{k' \geq \dist(i_\ell, i_0)} (1 + k')^\power \sqrt{c}^{k'} \sum_{j=0}^{k'} (1 + k' - j)^\power \sqrt{c}^{k' - j} \\
+    &= \const{}^{\ell - 1.5} \sum_{k' \geq \dist(i_\ell, i_0)} (1 + k')^\power \sqrt{c}^{k'} \sum_{j'=0}^{k'} (1 + j')^\power \sqrt{c}^{j'} \\
+    &\leq \const{}^{\ell - 1} \sum_{k' \geq \dist(i_\ell, i_0)} (1 + k')^\power \sqrt{c}^{k'}
+\end{split}
+\end{equation}
+For the series to converge, we use that $c < 1$.
+When $c < \frac{1}{1000}e^{2\power}$, we can continue bounding, using that $1 + x \leq e^x$, so that
+\begin{align*}
+    \const{} = \parens[\Big]{\sum_{x \geq 0} (1 + x)^\power \sqrt{c}^x }^2
+    \leq \parens[\Big]{\sum_{x \geq 0} (e^\power\sqrt{c})^x }^2
+    \leq \parens[\Big]{\sum_{x \geq 0} 1000^{-x/2} }^2
+    \leq 1.1.
+\end{align*}
+Consequently,
+\begin{equation*}
+    \sum_{i_1, \dots, i_{\ell - 1} \in [\qubits]} c^{\dist(i_\ell, i_{\ell - 1}) + \dots + \dist(i_1, i_0)}
+    \leq 1.1^{\ell - 1} \sum_{k \geq \dist(i_\ell, i_0)} (e^\power \sqrt{c})^k
+    \leq 1.1^{\ell} (e^\power \sqrt{c})^{\dist(i_\ell, i_0)}.
+\end{equation*}
+\end{proof}
+
+\begin{proof}[Proof of \cref{lem:cmi-contraction}]
+Let $\wh{R}^{(i)} = r^{(i)} (r^{(i)})^\dagger$.
+Then we can write
+\begin{align}
+    e^{t \sum_{i \in \ball(C, \Delta)} R^{(i)}} e_{C}
+    &= e^{\frac{t}{4} \sum_{i \in \ball(C, \Delta)} \wh{R}^{(i)} - t\sum_{i \in \ball(C, \Delta)} E_{\braces{i}} } e_{C} \nonumber \\
+    &= e^{\frac{t}{4} \sum_{i \in \ball(C, \Delta)} \wh{R}^{(i)} + t\sum_{i \not\in \ball(C, \Delta)} E_{\braces{i}} } e^{-t} e_{C} \nonumber \\
+    &=  e^{-t} e^{\frac{t}{4} \sum_{i \in \ball(C, \Delta)} \wh{R}^{(i)} + t\wh{R}^{(0)} } e_{C} \nonumber \\
+\intertext{
+    The last line follows by pulling out a factor of $t \id = t \sum_{i=1}^\qubits E_{\braces{i}}$, where we denote $\wh{R}^{0} \coloneqq \sum_{i \not\in \ball(C, \Delta)} E_{\braces{i}}$.
+    The $e^{-t}$ is a scalar we can factor out; then, we expand out the exponential, to get
+}
+    &= e^{-t}\sum_{k \geq 0} \frac{t^k}{k!} \parens[\Big]{\frac{1}{4} \sum_{i \in \ball(C, \Delta)} \wh{R}^{(i)} + \wh{R}^{(0)} }^k e_{C} \nonumber
+\intertext{
+    For a sequence $i = (i_1,\dots,i_k) \in (\ball(C,\Delta) \cup \braces{0})^k$, let $z(i)$ be the set of indices $j$ for which $i_j = 0$.
+    Then we can rewrite the summation as follows.
+}
+    &= e^{-t} \sum_{k \geq 0} \frac{t^k}{k!} \sum_{T \subseteq [k]} \frac{1}{4^{k - \abs{T}}} \underbrace{\sum_{\substack{i \in (\ball(C, \Delta) \cup \braces{0})^k \\ z(i) = T}} \wh{R}^{(i_k)} \dots \wh{R}^{(i_1)} e_C}_{\coloneqq s_T}.
+    \label{eq:cmi-main-bound}
+\end{align}
+We now consider these sums $s_T$ individually.
+Notice that the summation $s_T$ splits into a product over summations.
+Let $\wh{R}[0] \coloneqq \wh{R}^{(0)}$ and $\wh{R}[1] \coloneqq \sum_{i \in \ball(C, \Delta)} \wh{R}^{(i)}$.
+Then
+\begin{align*}
+    s_T &= \wh{R}[\iver{k \not\in T}] \dots \wh{R}[\iver{1 \not\in T}] e_C.
+\end{align*}
+In order to bound these sums, we make three observations.
+First, we can bound sums of entries of $r^{(i)}$:
+\begin{align*}
+    \sum_{j \in S} r_j^{(i)}
+    \leq \sum_{j : \dist(j, i) \geq \dist(S, i)} r_j^{(i)}
+    \leq \sum_{k \geq \dist(S, i)} (1 + k)^\power c^k
+    \leq \sum_{k \geq \dist(S, i)} (e^\power c)^k
+    \leq 1.1 (e^\power c)^{\dist(S, i)}.
+\end{align*}
+Next, by \cref{lem:cmi-paths-sum},
+\begin{equation} \label{eq:cmi-inner-products}
+\begin{split}
+    (r^{(i)})^\dagger r^{(j)}
+    = \sum_{k=1}^\qubits c^{\dist(i, k) + \dist(k,j)}
+    \leq 1.1 (e^\power \sqrt{c})^{\dist(i, j)}.
+\end{split}
+\end{equation}
+By a similar argument,
+\begin{equation} \label{eq:cmi-R-1-1}
+\begin{split}
+    \norm[\Big]{\sum_{i=1}^\qubits \wh{R}^{(i)}}_{1 \to 1}
+    &\leq \max_{j \in [\qubits]} \sum_{i=1}^\qubits \norm{\wh{R}^{(i)} e_j}_1 \\
+    &= \max_{j \in [\qubits]} \sum_{i=1}^\qubits (r^{(i)})^\dagger e_j \norm{r^{(i)}}_1 \\
+    &\leq \max_{j \in [\qubits]} \sum_{i=1}^\qubits \parens[\Big]{c^{\dist(i, j)} \sum_{j' = 1}^{\qubits} c^{\dist(i, j')}} \\
+    &\leq 1.1.
+\end{split}
+\end{equation}
+First, consider the case that $T = \varnothing$.
+Then, by \eqref{eq:cmi-R-1-1},
+\begin{align*}
+    \norm[\big]{s_T}_1 &= \norm[\big]{\wh{R}[1]^k e_C}_1
+    \leq \norm[\big]{\wh{R}[1]}_{1 \to 1}^k \abs{C}
+    \leq 1.1^k \abs{C}.
+\end{align*}
+Now, suppose $T \neq \varnothing$.
+Let $j^*$ be the smallest $j$ for which $j \in T$.
+If $j^* = 1$, then $s_T = 0$; this is because $\wh{R}^{(0)} e_C = \sum_{i \not\in \ball(C, \Delta)} E_{\braces{i}} e_C = 0$.
+Otherwise,
+\begin{align*}
+    \norm{s_T}_1
+    &= \norm[\big]{\wh{R}[\iver{k \not\in T}] \dots \wh{R}[\iver{j^* + 1 \not\in T}] \wh{R}[0] \wh{R}[1]^{j^* - 1} e_C}_1 \\
+    &\leq \norm[\big]{\wh{R}[1]}_{1 \to 1}^{k - j^* - \abs{T}+1} \norm[\big]{\wh{R}[0]}_{1 \to 1}^{\abs{T} - 1} \norm[\big]{\wh{R}[0] \wh{R}[1]^{j^* - 1} e_C}_1 \\
+    &\leq 1.1^{k - j^* - \abs{T} + 1} \norm[\big]{\wh{R}[1] \wh{R}[0]^{j^* - 1} e_1}_1
+\end{align*}
+What remains is to compute the final norm expression:
+\begin{align*}
+    \wh{R}[0] \wh{R}[1]^{j^* - 1} e_C
+    &= \sum_{i_1,\dots,i_{j^* - 1} \in \ball(C, \Delta)} \wh{R}[0] \wh{R}^{(i_{j^* - 1})} \dots \wh{R}^{(i_1)}  e_C \\
+    &= \sum_{i_1,\dots,i_{j^* - 1} \in \ball(C, \Delta)} (\wh{R}[0] r^{(i_{j^* - 1})}) \dots \parens[\big]{(r^{(i_{3})})^\dagger r^{(i_{2})}} \parens[\big]{(r^{(i_{2})})^\dagger r^{(i_{1})}} \parens[\big]{(r^{(i_{1})})^\dagger e_C}.
+\end{align*}
+Consequently,
+\begin{align*}
+    \norm{\wh{R}[0] \wh{R}[1]^{j^* - 1} e_C}_1
+    &\leq \sum_{i_1,\dots,i_{j^* - 1} \in \ball(C, \Delta)} \norm{\wh{R}[0] r^{(i_{j^* - 1})}}_1 \parens[\Big]{\prod_{j=1}^{j^* - 2} \parens[\big]{(r^{(i_{j+1})})^\dagger r^{(i_{j})}}} (r^{(i_{1})})^\dagger e_C  \\
+    &\leq \sum_{i_1,\dots,i_{j^* - 1} \in \ball(C, \Delta)} 1.1 (e^\power c)^{-\dist([\qubits] \setminus \ball(C, \Delta), i_{j^* - 1})} \parens[\Big]{\prod_{j=1}^{j^* - 2} 1.1 (e^\power \sqrt{c})^{\dist(i_{j+1}, i_j)}} 1.1 (e^\power c)^{-\dist(i_{1}, C)} \\
+    &\leq 1.1^{j^*} \sum_{i_1,\dots,i_{j^* - 1} \in \ball(C, \Delta)} (e^\power \sqrt{c})^{\dist([\qubits] \setminus \ball(C, \Delta), i_{j^* - 1}) + \dots + \dist(i_3, i_2) + \dist(i_{2}, i_1) + \dist(i_1, C) } \\
+    &\leq 1.25^{j^*} / 10^{\Delta + 1} \\
+    &\leq 1.25^{k} / 10^{\Delta + 1}
+\end{align*}
+\ewindefer{using \cref{fact:cmi-paths-sum}}
+In summary, we have shown that $s_T \leq 1.25^k / 10^\Delta$ for non-empty $T$, while $s_{\varnothing} \leq 1.1^k \abs{C}$.
+We can then plug this back into the derivation in \eqref{eq:cmi-main-bound} to get
+\begin{align*}
+    \norm[\big]{e^{t \sum_{i=1}^\Delta R^{(i)}} e_{\braces{1}}}_1
+    &\leq e^{-t} \sum_{k \geq 0} \frac{t^k}{k!} \sum_{T \subseteq [k]} \frac{1}{4^{k - \abs{T}}} \norm{s_T}_1 \\
+    &\leq e^{-t} \sum_{k \geq 0} \frac{t^k}{k!} \parens[\Big]{\frac{1.1^k}{4^k}\abs{C} + \sum_{\substack{T \subseteq [k] \\ T \neq \varnothing}} \frac{1}{4^{k - \abs{T}}} 1.25^k/10^{\Delta}} \\
+    &\leq e^{-t} \sum_{k \geq 0} \frac{t^k}{k!} \parens[\Big]{\frac{1.1^k}{4^k}\abs{C} + 1.25^{k}10^{-\Delta}(1 + 1/4)^k} \\
+    &\leq e^{-t}(e^{1.1t/4}\abs{C} + e^{2t} 10^{-\Delta}) \\
+    &\leq e^{-t/2}\abs{C} + e^{2t} 10^{-\Delta}
+\end{align*}
+\end{proof}

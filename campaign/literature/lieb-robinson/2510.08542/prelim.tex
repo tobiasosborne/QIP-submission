@@ -1,0 +1,607 @@
+\section{Preliminaries and background}
+
+\paragraph{Notation.}
+First, some basic notation.
+We denote $\ii \coloneqq \sqrt{-1}$.
+We use the Iverson bracket: for a proposition $P$, $\iver{P}$ is equal to 1 if $P$ is true, and 0 otherwise, so that $\sum_{k \geq 0} \frac{1}{2k+1} = \sum_{\ell \geq 0} \frac{1}{\ell} \iver{\ell \text{ is odd}}$.
+
+We use $\bigO{\cdot}$ and $\bigOmega{\cdot}$ for big O notation.
+Throughout, our expressions will include parameters which we will eventually take to be $0$, or limit to zero.
+For example, we might write $e^x = \lim_{\delta \to 0} (1 + \delta x + \delta^2 x)^{1/\delta}$.
+In such instances, we use a special form of big O notation, $1 + \delta x + \bigOs{\delta^2}$, to denote such terms which will eventually vanish due to these limits (\cref{def:big-o-star}).
+
+\paragraph{Linear algebra.}
+We work in the Hilbert space corresponding to a system of $\qubits$ qubits, $\mathbb{C}^2 \otimes \dots \otimes \mathbb{C}^2$; we use $\dims = 2^\qubits$ to refer to the dimension of the space.
+We use $\id$ to refer to the identity matrix, but we abuse notation and use $0$ to refer to a zero scalar, vector, or matrix, depending on context.
+For a subset of indices $S$, we let $e_S$ to be the indicator vector for the set: it is $1$ when for indices $i \in S$ and $0$ otherwise.
+When $\abs{S} = 1$, we sometimes abuse notation to write $e_i$ instead of $e_{\braces{i}}$; we will clarify when this causes confusion.
+We let $E_S$ be defined similarly: $E_S = e_Se_S^\dagger$, so in other words, $[E_S]_{i,j} = \iver{i \in S \text{ and } j \in S}$.
+
+For a vector $v$, we use $\norm{v}$ to denote its Euclidean norm and $\norm{v}_1$ to denote its $\ell_1$ norm.
+We may also write vectors with the notation $v = (v_i)_{i \in [\dims]}$; when brackets are used instead of parentheses, it denotes a set.
+For vectors with real entries, we use $u \vleq v$ to refer to entrywise comparison, i.e.\ $u_i \leq v_i$ for all entries $i$.
+% \ewindefer{Define entrywise for matrices and use that as well?}
+
+For a matrix $A$, we use $A^\dagger$ to denote its conjugate transpose, $\opnorm{A}$ to denote its operator norm (Schatten $\infty$-norm), $\trnorm{A}$ to denote its trace norm (Schatten $1$-norm), and $\norm{A}_{1 \to 1} = \max_{i \in \dims} \norm{Ae_{\braces{i}}}_1$ to denote its $1 \to 1$ operator norm.
+
+We will also work with channels, i.e.\ trace-preserving, completely positive linear maps from density matrices to density matrices.
+We will sometimes relax these conditions, and work with more general classes of functions on operators.
+We will call such a function a \emph{linear map}, or a \emph{map} for short, if it is linear and takes Hermitian matrices to Hermitian matrices.
+We use $\calI$ to denote the identity map (as opposed to $I$, which denotes the identity matrix).
+
+For a linear map on matrices $\Phi$, we use $\dnorm{\Phi}$ to denote its diamond norm:
+\begin{definition}[{Diamond norm \cite[Definition 3.43]{watrous18}}]
+Let $\Phi$ be a linear map.
+Its \emph{diamond norm} is defined by
+\[
+    \dnorm{\Phi}
+    =\sup_{\rho : \trnorm{\rho} = 1 }\,
+    \trnorm{ (\Phi\otimes \calI)(\rho) }\,,
+\]
+where the maximization is over extensions of the domain of $\Phi$.
+\end{definition}
+
+A useful basis for us to work in is the basis of (tensor products of) Pauli matrices.
+
+\begin{definition}[Pauli matrices] \label{def:paulis}
+    The Pauli matrices are the following $2 \times 2$ Hermitian matrices.
+    \begin{equation*}
+    \sigma_\id = \begin{pmatrix}
+        1 & 0 \\ 0 & 1
+    \end{pmatrix}, \qquad \sigma_x = \begin{pmatrix}
+        0 & 1 \\
+        1 & 0
+    \end{pmatrix}, \qquad \sigma_y = \begin{pmatrix}
+        0 & -\ii \\
+        \ii & 0
+    \end{pmatrix}, \qquad \sigma_z = \begin{pmatrix}
+        1 & 0\\
+        0& -1
+    \end{pmatrix}.
+    \end{equation*}
+    %These matrices are unitary and (consequently) involutory.
+    %Further, $\sigma_x \sigma_y = \ii \sigma_z$, $\sigma_y \sigma_z = \ii \sigma_x$, and $\sigma_z \sigma_x = \ii \sigma_y$, so the product of Pauli matrices is a Pauli matrix, possibly up to a factor of $\{\ii, -1, -\ii\}$.
+    %The non-identity Pauli matrices are traceless.
+    We also consider tensor products of Pauli matrices, $P_1 \otimes \dots \otimes P_\qubits$ where $P_i \in \{\sigma_\id, \sigma_{x}, \sigma_{y}, \sigma_{z}\}$ for all $i \in [\qubits]$.
+    The set of such products of Pauli matrices, form an orthogonal basis for the vector space of $2^\qubits \times 2^\qubits$ (complex) Hermitian matrices under the trace inner product.
+    %The product of two elements of $\mathcal{P}$ is an element of $\mathcal{P}$, possibly up to a factor of $\{\ii, -1, -\ii\}$.
+\end{definition}
+
+\begin{definition}[Support of an operator]
+    For an operator $P \in \mathbb{C}^{2^\qubits \times 2^\qubits}$ on $\qubits$ qubits, its \emph{support}, $\supp(P) \subseteq [\qubits]$ is the subset of qudits that $P$ acts non-trivially on.
+    That is, $\supp(P)$ is the minimal set of qubits such that $P$ can be written as $P = O_{\supp(P)} \otimes \id_{[n] \setminus \supp(P)}$ for some operator $O$.
+\end{definition}
+
+
+\subsection{Lindbladian evolution}
+
+Next, we introduce the notion of Lindbladian evolution, the quantum analog of continuous-time Markov chain evolution.
+We follow the notation from lecture notes of Lidar~\cite{lidar19} and Lin~\cite{Lin24}.
+
+\begin{definition}[General Lindbladian~\cite{lindblad76,gorini1976completely}] \label{def:lindbladian}
+For a Hermitian matrix $G \in \C^{2^\qubits \times 2^\qubits}$ and matrices $K_k \in \C^{2^\qubits \times 2^\qubits}$, the Lindbladian with coherent term $G$ and jump operators $K_k$ maps $\rho$ to
+\[
+    \calL(\rho) = - \ii [G, \rho] + \sum_k \parens[\big]{K_k \rho K_k^\dagger - \frac{1}{2} \braces{K_k^\dagger K_k, \rho} }\,.
+\]
+The Lindbladian $\calL$ induces a family of quantum channels $e^{\calL t}$ by defining
+\begin{align*}
+    e^{\calL t} \coloneqq \lim_{\delta \to 0} \parens[\Big]{\calI + \delta \calL}^{t / \delta}.
+\end{align*}
+\end{definition}
+The above family $e^{\calL t}$ is a dynamical semigroup, meaning that $e^{\calL s} e^{\calL t} = e^{\calL (s + t)}$ and $e^{\calL 0} = \calI$.
+Conversely, all dynamical semigroups of quantum channels take the form of $e^{\calL t}$ for some $\calL$ of the above form, up to some mild boundedness conditions \cite[Proposition 5]{lindblad76}.
+So, there is a formal sense in which all Markovian, time-independent dynamics can be described by Lindbladian evolution.\footnote{
+    For those coming from the classical Markov chains literature, recall the analogous result there: $e^{Qt}$ is a valid transition matrix for all $t$ if and only if $Q$'s on-diagonal entries are non-positive, its off-diagonal entries are non-negative, and its columns sum to zero \ewin{Theorem 2.1.2 of Markov Chains Norris}.
+}
+As with classical systems, quantum thermalization is not always accurately modeled by such a semigroup; the standard derivation of the Lindblad equation shows how it arises under some assumptions.
+
+The norm of a Lindbladian describes the rate at which the system evolves.
+One natural choice of norm to use is diamond norm.
+We can relate the diamond norm of a Lindbladian to the operator norm of its associated matrices.
+
+\begin{lemma}[Size of a Lindbladian] \label{lem:dnorm-channel}
+    Consider the map $\calL(\rho) = - \ii [G,\rho] + K \rho K^\dagger - \frac12 \braces{K^\dagger K, \rho}$.
+    Then its diamond norm can be bounded as $\dnorm{\calL} \leq 2\opnorm{G} + 2\opnorm{K}^2$.
+\end{lemma}
+\begin{proof}
+By properties of the diamond norm, and using that $\calL$ maps Hermitian matrices to Hermitian matrices~\cite[Theorem 3.51]{watrous18}, it suffices to bound the trace norm of $(\calL \otimes \calI)(uu^\dagger)$, where $u$ is a unit vector in a higher-dimensional space.
+\begin{align*}
+    [\calL \otimes \calI](uu^\dagger)
+    &= - \ii [G,uu^\dagger] + K uu^\dagger K^\dagger - \frac12 \braces{K^\dagger K, uu^\dagger} \\
+    \trnorm{[\calL \otimes \calI](uu^\dagger)}
+    &\leq 2\opnorm{G}\trnorm{uu^\dagger} + \opnorm{K}^2 \trnorm{uu^\dagger} + \opnorm{K^\dagger K}\trnorm{uu^\dagger} \\
+    &= 2\opnorm{G} + 2\opnorm{K}^2.
+\end{align*}
+This gives the desired bound on the diamond norm of $\calL$.
+\end{proof}
+
+An important feature of Lindbladians is that the diamond norm of $\calI + \calL$ is essentially $1 + \bigO{\dnorm{\calL}^2}$.
+The dependence being quadratic and not linear explains why $e^{\calL t}$ is a valid quantum channel.
+
+\begin{lemma}[Size of a Lindbladian timestep] \label{lem:dnorm-lindblad-bound}
+    Consider the map $\Phi(\rho) = \rho - \ii [G,\rho] + K \rho K^\dagger - \frac12 \braces{K^\dagger K, \rho}$.
+    Then its diamond norm can be bounded by $\dnorm{\Phi} \leq 1 + 2\opnorm{G}^2 + \frac12 \opnorm{K^\dagger K}^2$.
+\end{lemma}
+\begin{proof}
+We use that a map which can be written in terms of Kraus operators, $\rho \mapsto \sum_k K_k \rho K_k^\dagger$, has a diamond norm equal to $\opnorm{\sum_k K_k^\dagger K_k}$.
+
+So, we can rewrite $\Phi$ in terms of Kraus operators:
+\begin{align*}
+    \Phi(\rho)
+    &= \underbrace{K \rho K^\dagger + (\id - \tfrac12 K^\dagger K - \ii G) \rho (\id - \tfrac12 K^\dagger K + \ii G)}_{\Phi_1(\rho)} - \underbrace{(-\tfrac12 K^\dagger K - \ii G) \rho (-\tfrac12 K^\dagger K + \ii G)}_{\Phi_2(\rho)}.
+\end{align*}
+Then, we bound the diamond norm of $\Phi$ through its Kraus operators.
+\begin{align*}
+    \dnorm{\Phi}
+    &\leq \dnorm{\Phi_1} + \dnorm{\Phi_2} \\
+    &= \opnorm[\Big]{K^\dagger K + (\id - \tfrac12 K^\dagger K + \ii G)(\id - \tfrac12 K^\dagger K - \ii G)} + \opnorm[\Big]{(-\tfrac12 K^\dagger K + \ii G)(-\tfrac12 K^\dagger K - \ii G)} \\
+    &= \opnorm[\Big]{\id + (-\tfrac12 K^\dagger K + \ii G)(- \tfrac12 K^\dagger K - \ii G)} + \opnorm[\Big]{(-\tfrac12 K^\dagger K + \ii G)(-\tfrac12 K^\dagger K - \ii G)} \\
+    &\leq 1 + 2\opnorm[\Big]{(-\tfrac12 K^\dagger K + \ii G)(-\tfrac12 K^\dagger K - \ii G)} \\
+    &= 1 + 2\opnorm[\Big]{\frac14 (K^\dagger K)^2 + G^2} \\
+    &\leq 1 + \frac12 \opnorm{K^\dagger K}^2 + 2\opnorm{G}^2 
+\end{align*}
+where the last equality follows from observing that $( K^\dagger K + \ii G)( K^\dagger K - \ii G) =  \Paren{ K^\dagger K}^2 + G^2$.
+\end{proof}
+
+\begin{definition}[Big O for infinitesimals] \label{def:big-o-star}
+    When working with a Lindbladian evolution, we will typically work with $\delta$-sized time steps, eventually taking $\delta \to 0$:
+    \begin{align*}
+        e^{t \calL}(\rho) = \lim_{\delta \to 0} (\calI + \delta \calL)^{t/\delta}(\rho).
+    \end{align*}
+    When working with these $\delta$-sized time steps, errors on the order of $\delta^2$ will be zero after this limit is taken.
+    As a result, we will introduce the big O notation $\bigOs{\delta^2}$ to refer to big O notation where all problem parameters like $\terms$ and $\qubits$ are suppressed, and we only keep the dependence on parameters like $\delta$ which will eventually be taken to zero.
+\end{definition}
+
+For example, applying \cref{lem:dnorm-lindblad-bound} to a $\delta$-sized Lindblad step, we get the following:
+
+\begin{corollary}[Trace norm growth under a Lindblad step]
+\label{cor:trace-norm-lindblad-step}
+Let $\Phi(X) = X - \delta(i [G, X] + K\rho K^\dagger - \frac12 \braces{K^\dagger K, \rho})$ for some operator $G$.
+Then, using that $\trnorm{\Phi(X)} \leq \dnorm{\Phi} \cdot \trnorm{X}$,
+\begin{align*}
+    \trnorm{\Phi(X)} \leq \parens{1+\bigOs{\delta^2}} \cdot \trnorm{X}.
+\end{align*}
+\end{corollary}
+
+\subsection{Quantum Wasserstein distance} \label{subsec:wass}
+
+We use the quantum Wasserstein distance of order 1, introduced by De Palma, Marvian, Trevisan, and Lloyd~\cite{dmtl21}, as a distance metric over quantum states.
+We describe the properties of this metric, and refer the reader to the original work for the proofs of these properties.
+
+\begin{definition}[Quantum Wasserstein distance {\cite[Definition 6]{dmtl21}}]
+\label{def:quantum-wasserstein}
+    For a traceless Hermitian operator $X$, we define its quantum Wasserstein norm of order 1 as follows:
+    \begin{align*}
+        \wnorm{X} = \min \parens*{\frac{1}{2} \sum_{i=1}^n \trnorm{X_{i}} \,\Big|\, \tr_i(X_{i}) = 0,\, X = \sum_{i=1}^n X_{i},\, X_{i} \text{ Hermitian}}
+    \end{align*}
+    This minimum is achieved by some $\parens{X_{i}}_{i \in [\qubits]}$.
+\end{definition}
+
+This distance is a transportation metric: for $X = \rho - \sigma$, it represents the smallest mass that must be moved to take $\rho$ to $\sigma$, where mass can only be moved across edges of the Boolean cube.\footnote{
+    More precisely, on classical distributions, this metric reduces to classical Wasserstein (Earth Mover) distance: for $p$ and $q$ distributions over $\braces{0,1}^\qubits$, $W_1(p, q) = \min_{\pi \text{ coupling of } (p, q)} \E_{(x,y) \sim \pi}[h(x, y)]$ where $h(x, y)$ is the distance is the Hamming distance between bitstrings $x$ and $y$.
+}
+In order to get finer control over these transportation costs, we introduce the notion of a `plan' for how to move mass, and the site-specific cost associated with a plan.
+
+\begin{definition}[Transport plan and cost vector]
+    For a traceless Hermitian matrix $X$, we say it has a \emph{transport plan} of $\parens{X_i}_{i \in [\qubits]}$ if:
+    \begin{enumerate}[label=(\alph*)]
+        \item The $X_i$'s are also Hermitian and traceless;
+        \item $X = \sum_{i=1}^\qubits X_i$;
+        \item For every $i \in [\qubits]$, $\tr_i(X) = 0$.
+    \end{enumerate}
+    For a transport plan $\parens{X_i}_{i \in [\qubits]}$, we define its \emph{cost vector} to be the length-$\qubits$ vector of trace norms,
+    \begin{align*}
+        \mu(\parens{X_i}_i)
+        = \parens[\Big]{\frac12 \trnorm{X_i}}_{i \in [\qubits]}
+        = \Paren{\wnorm{X_i}}_{i \in [\qubits]}.
+    \end{align*}
+    (The last equality follows from \cref{lem:w1-to-trace}.)
+\end{definition}
+With these definitions, we can write $\wnorm{X}$ as the problem of minimizing the $\ell_1$ cost over transport plans of $X$:
+\begin{align*}
+    \wnorm{X} = \min_{\parens{X_i}_i \text{ plan}} \norm{ \mu(\parens{X_i}_i) }_1.
+\end{align*}
+Because transport plans are linear, they combine in the expected way.
+\begin{fact}[Linearity of transport plans] \label{fact:linear-plans}
+    If two traceless Hermitian matrices $X$ and $Y$ have transport plans $\parens{X_i}_{i \in [\qubits]}$ and $\parens{Y_i}_{i \in \qubits}$ with cost vectors $x$ and $y$, then for all $\alpha, \beta \in \R$, the matrix $\alpha X + \beta Y$ has a transport plan $\parens{\alpha X_i + \beta Y_i}_{i \in [\qubits]}$ with a cost vector $z$ which satisfies $z \vleq \alpha x + \beta y$.
+\end{fact}
+
+%For our setting of interest, it suffices to consider one particular choice of transport plan, which we refer to as the canonical plan.
+%\ewin{This definition currently isn't used}
+%\begin{definition}[Canonical plan]
+%    For a traceless Hermitian matrix $X$, its \emph{canonical transport plan} is defined to be
+%    \begin{align*}
+%        X_i = \frac{\id_{[1,i-1]}}{2^{i-1}} \otimes \tr_{[1,i-1]}(X) - \frac{\id_{[1,i]}}{2^i} \otimes \tr_{[1,i]}(X).
+%    \end{align*}
+%    The cost vector associated to the canonical plan is denoted $\mu^X = \mu(\parens{X_i}_i)$.
+%\end{definition}
+
+Quantum Wasserstein distance can be related to trace distance, in the same way that they can be related in the classical setting.
+%We will re-prove these here, in order to reveal the underlying transport plans and cost vectors.
+%\ewindefer{We should include the proofs here eventually.}
+
+\begin{lemma}[Relating Wasserstein to trace~{\cite[Proposition 2]{dmtl21}}] \label{lem:w1-to-trace}
+    For a traceless matrix $X$,
+    \begin{align*}
+        \frac12 \trnorm{X} \leq \wnorm{X} \leq \frac{n}{2} \trnorm{X}.
+    \end{align*}
+    Moreover, if $\tr_i(X) = 0$ for some $i \in [\qubits]$, then there is a transport plan with cost vector $\frac12 \trnorm{X} e_i$. In particular, this implies that $\frac12\trnorm{X} = \wnorm{X}$.
+\end{lemma}
+
+We can refine the upper bound on quantum Wasserstein when the operator $X$ is zero after tracing out a small subsystem, $\tr_S(X) = 0$.
+Again recalling that we will eventually take $X = \rho - \sigma$, if $\tr_S(X) = 0$, then $\rho$ and $\sigma$ are identical outside of $S$.
+So, intuitively, to convert $\rho$ to $\sigma$, one only has to move mass within $S$.
+The following lemma formalizes this intuition.
+
+\begin{lemma}[{Relating Wasserstein to trace for few-site deviations \cite[Proposition 5]{dmtl21}}] \label{lem:w1-few-site}
+    Let $X$ be a traceless Hermitian operator such that, for some $S \subseteq [\qubits]$, $\tr_S(X) = 0$.
+    Then there is a transport plan of $X$ whose cost vector $x$ satisfies $x \vleq \trnorm{X} e_S$.
+    In particular, this implies that $\wnorm{X} \leq \abs{S} \trnorm{X}$.
+\end{lemma}
+
+As a corollary, the Wasserstein distance of a commutator can be bounded via trace norm, if one of the operators in the commutator has small support.
+This uses the cyclicity of partial trace.
+
+\begin{fact}[Cyclicity of partial trace] \label{fact:cyclicity}
+    For two matrices $A$ and $B$, $\tr_{\supp(A)}(AB) = \tr_{\supp(A)}(BA)$.
+\end{fact}
+
+Thus, we know that $\tr_{\supp(A)}([A, B]) = 0$, and can conclude the following.
+
+\begin{corollary}[Wasserstein norm of a commutator] \label{lem:w1-commutator}
+    For two Hermitian matrices $A$ and $B$, the Hermitian matrix $\ii[A, B]$ has a transport plan whose cost vector $x$ satisfies $x \vleq \trnorm{\ii[A, B]} \cdot  e_{\supp(A)}$.
+    In particular, $\wnorm{\ii [A, B]} \leq \abs{\supp(A)} \trnorm{\ii [A, B]}$.
+\end{corollary}
+
+We will eventually be trying to show that certain maps act as contractions in Wasserstein norm, $\wnorm{\Phi(X)} < \wnorm{X}$.
+To do this, we need to track how to take a transport plan of $X$ and construct a transport plan for $\Phi(X)$, mirroring coupling arguments for classical Markov chains.
+A useful notion for us will be that of an \emph{update matrix}.
+
+\begin{definition}[Update matrix] \label{def:wasserstein-dynamics}
+    % \ewindefer{Incorporate this definition?}
+    Let $\Phi$ be a trace-preserving map.
+    Then $Q$ is an update matrix of $\Phi$ if, for any traceless Hermitian matrix $X$ and any transport plan $\parens{X_i}_i$ of $X$, the matrix $\Phi(X)$ has a transport plan with cost vector $y \vleq Q x$, where $x$ is the cost vector of $\parens{X_i}_i$.
+\end{definition}
+
+The behavior of cost vectors under evolution need not be linear: we merely bound it in a linear way.
+A linear bound is natural because transport plans (and therefore cost vectors) can be combined linearly (\cref{fact:linear-plans}).
+This will be sufficient for us.
+
+For a continuous-time evolution, its update matrix takes the form of a matrix exponential.
+
+\begin{lemma}[Update matrices of continuous-time evolutions]
+    \label{lem:update-matrix}
+    Let $\calL$ be a trace-preserving map such that, for all sufficiently small $\delta > 0$, $\calI + \delta \calL$ has an update matrix of the form $\id + \delta Q + \bigOs{\delta^2}$.
+    Then, for all $t \geq 0$, $e^{\calL t} = \lim_{\delta \to 0} [\calI + \delta \calL]^{t/\delta}$ is a map with an update matrix of the form $e^{Qt}$.
+\end{lemma}
+\begin{proof}
+Update matrices compose as expected, in the sense that if $\Phi$ and $\Phi'$ have update matrices of $Q$ and $Q'$, then $Q' Q$ is an update matrix of $\Phi'$ composed with $\Phi$.
+Consequently, $[\calI + \delta \calL]^{t/\delta}$ has an update matrix of the form $(\id + \delta Q + \bigOs{\delta^2})^{t / \delta}$ for sufficiently small $\delta > 0$.
+Taking $\delta \to 0$, we get that $e^{Q t}$ is an update matrix for $e^{\calL t}$.
+\end{proof}
+
+\subsection{Hamiltonian class} \label{subsec:ham}
+
+We now describe the class of Hamiltonians we work with, expanding on the exposition in \cref{subsubsec:ham}.
+We work with local Hamiltonians on qubit systems; we expect our results to extend to other kinds of systems in a natural way.
+Recall our definition of a Hamiltonian.
+
+\ham*
+
+\begin{definition}[$\locality$-locality of a Hamiltonian]
+    Let $H = \sum_a H_a$ be a Hamiltonian.
+    The \emph{locality} of $H$, which we denote $\locality$, is the largest support size of any term: $\locality = \max_{a \in [\terms]} \abs{\supp(H_a)}$.
+\end{definition}
+
+We will be referring to supports of terms often, so we give them a shorthand.
+
+\begin{definition}[Notation for a cluster]
+For a sequence of terms $\cluster{a} = (a_1,\dots,a_k)$, we let
+\begin{align}
+    S_{\cluster{a}} = \supp(H_{a_1}) \cup \dots \cup \supp(H_{a_k})
+\end{align}
+be the supports of the associated terms.
+We use boldface letters $\cluster{a}$ to refer to sequences of terms.
+With this in mind, we will sometimes write the summation $\sum_{k \geq 0} \sum_{a_1,\dots,a_k \in [\terms]}$ as $\sum_{\cluster{a}}$, with the understanding that we are summing over $\cluster{a} \in \bigcup_{k \geq 0} [\terms]^k$.
+Typically, $\cluster{a}$ will also obey a connectedness ``cluster'' property which we define in \cref{lem:hadamard}; we will specify when the sum is only over clusters.
+\end{definition}
+
+\begin{definition}[Restricted Hamiltonian]
+    For a subset of sites $S \subseteq [\qubits]$, we define the Hamiltonian restricted to those sites to be
+    \begin{align*}
+        H^{(S)} = \sum_{\substack{a \in [\terms] \\ \supp(H_a) \subseteq S}} H_a.
+    \end{align*}
+\end{definition}
+
+\subsubsection{Geometrically local Hamiltonians}
+
+\begin{definition}[Graphs and distances induced by a Hamiltonian]
+    For an $\qubits$-qubit Hamiltonian $H = \sum_{a=1}^\terms H_a$, we define its underlying \emph{interaction hypergraph} $\graf$ to have vertices labeled by sites, $\braces{1,2,\dots,\qubits}$, and hyperedges corresponding to $\supp(H_a)$ for every $a \in \braces{1,2,\dots,\terms}$.
+
+    This interaction graph induces a distance metric on sites, which we denote by $\dist$.
+    For $i, j \in [\qubits]$,
+    \begin{align*}
+        \dist(i, j) = \min \braces{k : \text{some } \cluster{a} = (a_1,\dots,a_k) \in [\terms]^k \text{ is a path on } \graf \text{ connecting } i \text{ and } j}.
+    \end{align*}
+    We can similarly extend this metric to sets, where $\dist(S, T)$ is the length of the smallest path connecting $S$ and $T$.
+    We will consider balls in this metric:
+    \begin{align*}
+        \ball(S, r) = \braces[\big]{i \in [\qubits] : \dist(i, S) \leq r}.
+    \end{align*}
+    We define $H$'s underlying \emph{dual interaction graph} $\graph$ to have vertices labeled by $\braces{1,2,\dots,\terms}$ and an edge between $a$ and $b$ if and only if $\supp(H_a) \cap \supp(H_b) \neq \varnothing$.
+\end{definition}
+
+\begin{definition}[Degree $\degree$ of a Hamiltonian]
+    Let $H = \sum_a H_a$ be a Hamiltonian.
+    The \emph{degree} of $H$, which we denote $\degree$, is the maximum degree of a vertex in $\graph$.
+\end{definition}
+
+The degree of a Hamiltonian is sometimes defined as the degree of the hypergraph $\graf$; these quantities differ by a factor of at most $\locality$.
+The locality and degree parameters are more standard definitions: the class of Hamiltonians where these are bounded are known as \emph{low-intersection} Hamiltonians.
+
+\begin{definition}[Growth parameters $\growth$, $\power$ of a Hamiltonian]
+    \label{def:ham-growth-parameter}
+    Let $H = \sum_a H_a$ be a Hamiltonian.
+    The \emph{exponential growth parameter} $\growth$ of $H$ is the smallest $\growth \geq 1$ such that
+    \begin{align*}
+        \abs{\braces{j \in [\qubits] \mid \dist(i, j) \leq r}} &\leq \growth^r
+        \text{ for all $i \in [\qubits]$ and for all $r \geq 0$.}
+    \intertext{Further, the \emph{polynomial growth parameter} $\power$ of $H$ is the smallest $\power \geq 1$ such that}
+        %\sum_{r \geq s} \growth^{-r}\abs{S_r} \leq 2^{1-s}\abs{S}
+        \abs{\braces{j \in [\qubits] \mid \dist(i, j) \leq r}} &\leq (1 + r)^\power
+        \text{ for all $i \in [\qubits]$ and for all $r \geq 0$.}
+    \end{align*}
+    
+\end{definition}
+
+We define our exponential and polynomial growth parameters in terms of sizes of balls in $\graph$, but it's common to see these alternatively defined as the constants which make the series $\sum_{j \in [\qubits]} \growth^{-\dist(i, j)}$ and $\sum_{i \in [\qubits]} \frac{1}{(1 + \dist(i, j))^\power}$ converge~\cite{hk06}.
+These definitions are equivalent up to constants.
+
+Concretely, local Hamiltonians on constant-degree graphs will have bounded $\locality$, $\degree$, and $\growth$ parameters, but if the graph is an expander $\power$ will scale with system size.
+Local Hamiltonians on a constant-degree lattice will have all parameters bounded.
+
+Bounded polynomial growth implies bounded exponential growth, since from the definition we know that $\growth \leq e^\power$.
+Further, bounded locality and degree imply bounded exponential growth, by an induction argument: $\growth \leq (\degree + 1)(\locality - 1)$.
+
+\begin{fact}[Bounds on growth parameter for local Hamiltonians on graphs]
+    If a Hamiltonian $H = \sum_a H_a$ is $\locality$-local and has degree $\degree$, then $\growth \leq (\degree + 1)(\locality - 1)$.
+\end{fact}
+\begin{proof}
+Fix a site $i \in [\qubits]$.
+This site $i$ has at most $\degree + 1$ terms which are supported on it; then, each such term adds at most $\locality-1$ new sites to $\abs{\ball(i, 1)}$.
+By inducting this argument, we have that $\abs{\ball(i, r)} \leq ((\degree + 1)(\locality - 1))^r$.
+\end{proof}
+
+Throughout this paper, we will assume an arbitrary Hamiltonian as specified in \cref{def:hamiltonian}, and use all of the above parameters at will.
+We assume throughout the non-degeneracy conditions that $\degree \geq 2$ and $\locality \geq 1$.
+
+\subsubsection{Lemmas on converging series}
+
+Next, we describe how to prove convergence properties of several series that appear in our analysis.
+These arguments follow from analyzing the combinatorics associated to the Hamiltonian; the analyses in later sections will have the same basic themes, but with greater sophistication in order to control Wasserstein norm.
+
+\begin{lemma} \label{lem:hadamard}
+    For all matrices $X$ and all $\alpha \in \C$, the following equality holds:
+    \begin{align*}
+        e^{\alpha H} X e^{-\alpha H}
+        = \sum_{k \geq 0} \sum_{a_1,\dots,a_k \in [\terms]} \frac{\alpha^k}{k!} [H_{a_k},[\dots[H_{a_2},[H_{a_1}, X]]\dots]].
+    \end{align*}
+    Further, the size of the $k$th order term can be bounded as follows:
+    $$\opnorm{[H_{a_k},[\dots[H_{a_2},[H_{a_1}, X]]\dots]]} \leq 2^k \opnorm{X}.$$
+    Moreover, this nested commutator is zero unless, for all $\ell \in [k]$, $H_{a_\ell}$'s support intersects the support of some $H_{a_1},\dots,H_{a_{\ell-1}}$ or $X$.
+    When $\cluster{a} = (a_1,\dots,a_k)$ satisfies this criterion, we call it a \emph{cluster from $\supp(X)$}; if $\supp(X) \subseteq \supp(H_b)$ for some $b \in [\terms]$, the number of clusters of length $k$ from $\supp(X)$ is at most $k!(\degree+1)^k$.
+\end{lemma}
+
+\begin{proof}
+The equality is the Hadamard formula:
+\begin{align*}
+    e^{\alpha H} X e^{-\alpha H}
+    &= \sum_{k \geq 0} \frac{1}{k!} [\alpha H, X]_k
+    %&= \sum_{k \geq 0} \frac{1}{k!} [H, X]_k \\
+    %&= \sum_{k \geq 0} \frac{(-\beta/4)^k}{k!} [H, P]_k, \\
+    %&= \sum_{k \geq 0} \sum_{a_1,\dots,a_k}\underbrace{\frac{(-\beta/4)^k}{k!} [H_{a_k},[\dots[H_{a_2},[H_{a_1}, P]]\dots]]}_{A_a^P},
+\end{align*}
+where $[\alpha H, X]_k$ denotes the nested commutator, $[A, B]_k = [A, [A, B]_{k-1}]$ with $[A, B]_1 = [A, B] = AB - BA$.
+To get the equality in the lemma statement, we use bi-linearity of the commutator to write
+\begin{align*}
+    [\alpha H, X]_k = \alpha^k \sum_{a_1,\dots,a_k} [H_{a_k},[\dots[H_{a_2},[H_{a_1}, X]]\dots]].
+\end{align*}
+The operator norm bound on this commutator follows from observing that, for any $A$ and $B$, $\opnorm{[A, B]} \leq 2\opnorm{A}\opnorm{B}$ by triangle inequality.
+Iterating this argument, we get $$\opnorm{[H_{a_k},[\dots[H_{a_2},[H_{a_1}, X]]\dots]]} \leq 2^k \opnorm{X}.$$
+The nested commutator $[H_{a_k},[\dots[H_{a_2},[H_{a_1}, X]]\dots]]$ is equal to zero if some $H_{a_\ell}$ commutes with $[H_{a_{\ell - 1}},[\dots[H_{a_2},[H_{a_1}, X]]\dots]]$: a necessary condition for not commuting is that the $\supp(H_{a_\ell})$ intersects $\supp(H_{a_{\ell - 1}}) \cup \dots \cup \supp(H_{a_{\ell - 1}}) \cup \supp(X)$, because if that is the case, the $\ell$th commutator in the nested commutator is between two matrices with disjoint supports.
+
+When $\supp(X) \subseteq \supp(H_b)$ for some $b \in [\terms]$, we can count the number of clusters in the dual interaction graph $\graph$: this necessary condition holds if $a_{\ell}$ neighbors at least one of $a_{\ell - 1}, \dots, a_1, b$.
+There are at most $\ell(\degree + 1)$ options for $a_\ell$ which satisfy the cluster property; thus, the number of clusters of size $k$ is at most
+\begin{equation*}
+    \prod_{\ell = 1}^k (\ell(\degree + 1)) \leq \ell! (\degree + 1)^\ell. \qedhere
+\end{equation*}
+\end{proof}
+
+\begin{lemma}[Bounded support Hadamard expansion] \label{lem:had-bounds}
+    When $0 \leq \beta < 1/(2(\degree + 1))$ and $X$ is a matrix with $\supp(X) \subseteq \supp(H_b)$ for some $b \in [\terms]$,
+    \begin{align}
+        \sum_{k \geq 0} \sum_{a_1,\dots,a_k \in [\terms]} \opnorm[\Big]{\frac{\beta^k}{k!} [H_{a_k},[\dots[H_{a_2},[H_{a_1}, X]]\dots]]}
+        &\leq \frac{1}{1 - 2\beta(\degree + 1)}\label{eq:had-exp-1}
+    \end{align}
+\end{lemma}
+\begin{proof}
+We use \cref{lem:hadamard} to conclude that
+\begin{align*}
+    \opnorm[\Big]{\frac{\beta^k}{k!} [H_{a_k},[\dots[H_{a_2},[H_{a_1}, X]]\dots]]}
+    \leq \frac{(2\beta)^k}{k!}.
+\end{align*}
+Further, when $(a_1,\dots,a_k)$ is not a cluster, the above expression is zero.
+So,
+\begin{align*}
+    \text{\eqref{eq:had-exp-1}}
+    &\leq \sum_{k \geq 0} \sum_{a_1,\dots,a_k \in [\terms]} \frac{(2\beta)^k}{k!} \iver{(a_1,\dots,a_k) \text{ is a cluster from } \supp(X)} \\
+    &= \sum_{k \geq 0} \frac{(2\beta)^k}{k!} \sum_{a_1,\dots,a_k \in [\terms]} \iver{(a_1,\dots,a_k) \text{ is a cluster from } \supp(X)} \\
+    &\leq \sum_{k \geq 0} \frac{(2\beta)^k}{k!} (k! (\degree + 1)^k) \\
+    &= \sum_{k \geq 0} (2\beta(\degree + 1))^k \\
+    &= \frac{1}{1 - 2\beta(\degree + 1)}. \qedhere
+\end{align*}
+% \end{equation*}
+\end{proof}
+
+\begin{lemma}[Proposition 3.6 in~\cite{hkt21}] \label{lem:num-clusters}
+    When $\degree \geq 2, \locality\geq 1$, the number of connected clusters of size $\ell$ containing a particular $a \in [\terms]$ is at most $e^2 (e\degree)^{\ell - 1} \ell!$.
+\end{lemma}
+\begin{proof}
+    Note that \cite{hkt21} gives a bound for \emph{unordered} clusters, i.e.\ multisets of size $\ell$.
+    We get a bound for ordered clusters by multiplying by the number of orderings, which is at most $\ell!$.
+
+    This bound is slightly tighter than the stated bound in \cite{hkt21}.
+    However, we can conclude this bound from the tight closed form bound for the number of connected clusters presented in Equations 28 and 29 of the proof of Proposition 3.6 in \cite{hkt21}.
+    \begin{align*}
+        & \sum_{k = 1}^\ell \frac{\degree}{k(\degree - 1) + 1} \binom{k(\degree - 1) + 1}{k - 1} \binom{\ell - 1}{k - 1} \\
+        &\leq \sum_{k = 1}^\ell \parens[\Big]{e\frac{k(\degree - 1) + 1}{k - 1}}^{k-1} \binom{\ell - 1}{k - 1} \\
+        &= \sum_{k = 1}^\ell (e(\degree - 1))^{k-1} \parens[\Big]{1 + \frac{\degree}{(\degree - 1)(k-1)}}^{k-1} \binom{\ell - 1}{k - 1} \\
+        &\leq e^2 \sum_{k = 1}^\ell (e(\degree - 1))^{k-1} \binom{\ell - 1}{k - 1} \\
+        &= e^2 (e(\degree - 1) + 1)^{\ell - 1}
+    \end{align*}
+    In the last inequality, we use that $\degree \geq 2$; the base of the exponent is at most $e \degree$.
+\end{proof}
+\begin{comment}
+\begin{proof}
+\ainesh{Repeating the proof for me, put in appendix or just delete altogether.} For a fixed degree $\degree$, the graph that maximizes the number of connected clusters is the $\degree$-ary infinite tree. W.l.o.g. we can assume $a$ the root of the tree and therefore, we are looking to upper bound the number of connected rooted sub-trees of the $\degree$-ary infinite tree. Next, we note that the cluster is allowed to pick each node with multiplicity larger than $1$. Instead, consider the case where multiplicity is disallowed. Then, our task is to just count the number of connected sub-trees of the infinite tree of size $\ell$, and we denote this by $D_\ell$. Next, let $F_k$ be the number of ways to build a (potentially empty) sub-tree of size $k$. The root has $\degree$ many children, and let each child construct a subtree of size $k_1, k_2, \ldots , k_{\degree} \in \Z_{\geq 0}$.  Then, the number of sub-trees are $\prod_{i \in [\degree]} F_{k_i}$ subject to the constraint that $1+ \sum_{i \in [\degree]} k_i = \ell$, where the constraint captures that the size of the component is $\ell$. Then, we obtain the following expression for $D_{\ell}$:
+\begin{equation*}
+    D_{\ell} = \sum_{ k_1 + k_2 + \ldots + k_{\degree} = \ell-1 } \hspace{0.1in}\prod_{i \in [\degree]} F_{k_i} 
+\end{equation*}
+Next, consider the generating function corresponding to $F_k$: 
+\begin{equation*}
+    F(x) = \sum_{k = 0}^{\infty} F_k  \cdot x^k \,.
+\end{equation*}
+For any intermediate vertex $v$ that is not the root, there are $\degree - 1$ forward edges and $1$ edge going back to the root. The root edge contributes no new subtrees. Each forward edge is an independent choice of building a sub-tree, contributing $(F(x))^{\degree - 1}$. Therefore, we have the following recurrence: 
+\begin{equation*}
+\begin{split}
+    F(x) & = 1 + x ( F(x) )^{\degree -1} \\
+    &= 1 + \sum_{m = 0}^{\infty} \Paren{ \sum_{j_1 + \ldots + j_{\degree-1}=m  } F_{j_1}\cdot F_{j_2}\ldots\cdot F_{j_{\degree-1}} } x^{m+1}\\
+    % & = 1 + \sum_{k = 1}^{\infty} \Paren{ \sum_{j_1 + \ldots + j_{\degree-1}= k-1  } F_{j_1}\cdot F_{j_2}\ldots F_{j_{\degree-1}} } x^{k}
+\end{split}
+\end{equation*}
+%where the second equality follows from plugging in the multinomial formula. 
+To solve this recurrence, let $U(x) = F(x)-1$. Then, $U(x)= x(1 + U(x) )^{\degree -1}$. Matching coefficients, note that $U^k$ corresponds to the coefficient of $U^{k-1}$ in the expansion of $(1 + U(x) )^{\degree -1}$. Using Lagrangian inversion theorem, we have 
+\begin{equation*}
+    U^k = \frac{1}{k} \cdot \Paren{ \textrm{ coefficient of $U^{k-1}$ in $(1+U)^{(\degree- 1) k}$ }}
+\end{equation*}
+Using the Binomial Theorem, 
+\begin{equation*}
+    (1+U)^{(\degree- 1) k} = \sum_{i = 0}^{ (\degree-1)k } \binom{(\degree- 1) k}{i} U^{i}\,,
+\end{equation*}
+and therefore,
+\begin{equation}
+\label{eqn:closed-form-F_k}
+    F_k = U^k = \frac{1}{k} \binom{(\degree -1) k }{k-1}
+\end{equation}
+Now, consider the generating function corresponding to $D_{\ell}$: $D(x) = \sum_{k = 0}^{\infty} D_k x^k$. It is easy to see that $D(x)$ satisfies the following recurrence: 
+\begin{equation*}
+    D(x) = x \cdot \Paren{ F(x) }^{\degree} = x \cdot \Paren{ 1 + U(x) }^{\degree}
+\end{equation*}
+We are after the coefficient of $x^{\ell}$ in $D(x)$ which is equivalent to the coefficient of $x^{\ell-1}$ in $(1 + U(x))^{\degree}$. Recall, the Lagrange-Bürmann formula says that for any power series $P(x) = x \cdot \phi( P(x) )$, where $\phi$ is another power series, and any analytic function $H$, the coefficient $x^m$ in $H(P(x))$ is given by the coefficient of $P^{m-1}$ in $\frac{1}{m} H'(P) \phi(P)^m$. Applying it with $P(x) = x(1+ U(x))^{\degree}$, $m = \ell -1$, $H(P)= (1+ P)^\degree$ and $\phi(P) = (1+P)^{\degree -1 }$, we have the coefficient of $x^{\ell-1}$ reduces to finding the $x^{\ell-2}$ coefficient in $$H'(P) \phi(P)^{\degree-1} = \degree \cdot (1+P)^{\degree - 1} \cdot(1+P)^{(\degree - 1)(\ell-1)}  = \degree \cdot (1+P)^{(\degree - 1)(\ell)}\,,   $$
+which is $\degree \cdot \binom{ (\degree - 1)\ell  }{\ell-2}$. Combining everything, we have the coefficient of $x^\ell$ in $D(x)$ is given by 
+\begin{equation*}
+   D_{\ell} = \frac{\degree}{\ell-1} \cdot  \binom{ (\degree - 1)\ell  }{\ell-2} 
+\end{equation*}
+Using that $\binom{a}{b}\leq (ea/b)^b$, we can conclude $D_\ell \leq  (2 e \degree )^{\ell-1}$, as desired. To count trees with multiplicity, it suffices to assign a positive integer to each node. If we have $k$ nodes in a subtree, the number of ways to do this such that the sum is $k$ is given by $\binom{ \ell -1}{ k  -1}$ and therefore, the overall count is 
+\begin{equation*}
+    \sum_{k = 1}^{\ell} D_k \binom{ \ell -1}{ k  -1} \leq (2 e \degree)^{\ell}\,,
+\end{equation*}
+as claimed.
+\end{proof}
+\end{comment}
+
+\begin{corollary} \label{lem:num-clusters-quasi}
+    For some site $i \in [\qubits]$, summing over all the clusters of size $\ell \geq 1$, we have that
+    \begin{align*}
+        \sum_{\cluster{a} \in [\terms]^\ell} (10 \growth)^{-\dist(S_{\cluster{a}}, i)} \leq 2 \locality (2 e \degree)^{\ell - 1} \ell!.
+    \end{align*}
+\end{corollary}
+\begin{proof}
+We reorganize the sum according to the distance from $S_{\cluster{a}}$ to $i$.
+Then, the number of clusters at a given distance from $i$ can be related to the size of balls centered at $i$.
+\begin{multline}
+        \sum_{\cluster{a} \in [\terms]^\ell} (2 \growth)^{-\dist(S_{\cluster{a}}, i)}
+        = \sum_{r \geq 0} \sum_{\substack{\cluster{a} \in [\terms]^\ell\\ \dist(S_{\cluster{a}}, i) = r }} (2 \growth)^{-r} \\
+        \leq \sum_{r \geq 0} (\# \textrm{ of $j \in [\qubits]$ distance $r$ from $i$}) \cdot (\# \textrm{ of clusters containing $j$}) \cdot  (2 \growth)^{-r} \\
+        \leq \sum_{r\geq 0} \growth^r \cdot (\degree + 1) \cdot e^2(e \degree)^{\ell - 1} \ell! \cdot (2 \growth)^{-r}  \leq 2e^2 (e \degree)^{\ell - 1} \ell!
+\end{multline}
+The number of clusters of size $\ell$ which are distance $r$ from $i$ can be counted as follows.
+Such a cluster $\cluster{a}$ must contain a site which is distance $r$ from $i$.
+There are $\growth^r$ such sites, by \cref{def:ham-growth-parameter}.
+For each site, there are at most $\degree + 1$ terms which include it.
+By \cref{lem:num-clusters}, every term has at most $e^2(e\degree)^{\ell - 1}$ clusters which include it.
+\end{proof}
+
+\begin{corollary} \label{lem:num-clusters-quasi-2}
+    For some site $i \in [\qubits]$, summing over all the clusters of size $\ell \geq 1$, we have that
+    \begin{align*}
+        \sum_{\cluster{a} \in [\terms]^\ell} (2 \growth)^{-\max(0,\dist(S_{\cluster{a}}, i) - 1)} \leq 3 e^2 \growth (e \degree)^{\ell - 1} \ell!\,.
+    \end{align*}
+\end{corollary}
+\begin{proof}
+We proceed similarly as above, but handle the case where $r = 0$ separately.
+This gives the following bound.
+\begin{align*}
+    \sum_{\cluster{a} \in [\terms]^\ell} (2 \growth)^{-\max(0,\dist(S_{\cluster{a}}, i) - 1)}
+    \leq (\degree + 1) e^2(e \degree)^{\ell - 1} \ell!\parens[\Big]{1 + \sum_{r \geq 1} \growth^r (2\growth)^{-(r-1)}}
+    \leq e^2(e \degree)^{\ell - 1}(1 + 2\growth) \ell!
+\end{align*}
+Since $\growth \geq 1$, this implies the desired statement.
+\end{proof}
+
+\begin{comment}
+\ewin{IIRC the rest of this subsubsection is currently not used.}
+
+\ewin{All of these bounds roughly follow from the exposition of Hastings--Koma, Spectral gap and exponential decay of correlations.}
+
+
+\begin{fact}[Equivalence to the power law decay bounds of Hastings and Koma \ewin{TODO}]
+    \label{fact:poly-growth-hk}
+    \ewin{Hastings Koma Assumption 2.1}
+    This is equivalent to the condition that $\sum_{j \in [\qubits]} (1 + \dist(i,j))^{-\alpha} \leq \infty$, up to some mild parameter loss.
+    \begin{align*}
+        \sum_{j \in [\qubits]} \frac{1}{(1 + \dist(i,j))^{\power + 2}}
+        \leq \sum_{r \geq 0} \frac{\abs{\ball(i, r)}}{(1 + r)^{\power + 2}}
+        \leq \sum_{r \geq 0} \frac{1}{(1 + r)^2}
+        \leq 2
+    \end{align*}
+    Further, if we have 
+    \begin{align*}
+        \abs{\ball(i, r)}
+        = (1 + r)^\alpha \sum_{j \in \ball(i, r)} \frac{1}{(1 + r)^\alpha}
+        \leq (1 + r)^\alpha \sum_{j = 1}^{\qubits} \frac{1}{(1 + \dist(i,j))^\alpha}
+        \leq \lambda (1 + r)^\alpha
+        \leq (1 + r)^{\alpha + \log_2(\lambda)}
+    \end{align*}
+\end{fact}
+
+\begin{lemma}[Bounds on walks]
+    \label{lem:poly-growth-hk-bounds}
+    For a Hamiltonian $H$ with $\power$-polynomial growth, the following additional bound holds: for all $i, j \in [\qubits]$,
+    \begin{align*}
+        \sum_{k = 1}^\qubits \frac{1}{(1 + \dist(i, k))^{\power + 2}} \frac{1}{(1 + \dist(k, j))^{\power + 2}} \leq \frac{2^{\power + 4}}{(1 + \dist(i, j))^{\power + 2}} 
+    \end{align*}
+    Further, for $c < e^{-(\power + 2)}$,
+    \begin{align*}
+        \sum_{k = 1}^\qubits c^{\dist(i, k) + \dist(k, j)} \leq (e^{\power+2}c)^{\dist(i, j)} 2^{\power + 4}.
+    \end{align*}
+\end{lemma}
+\begin{proof}
+We first prove the first equation.
+\begin{align*} 
+    &\sum_{k = 1}^\qubits \frac{1}{(1 + \dist(i, k))^{\power + 2}} \frac{1}{(1 + \dist(k, j))^{\power + 2}} \\
+    &\leq \frac{1}{(1 + \dist(i, j))^{\power + 2}} \sum_{k = 1}^\qubits \frac{(1 + \dist(i, k) + \dist(k, j))^{\power + 2}}{(1 + \dist(i, k))^{\power + 2}(1 + \dist(k, j))^{\power + 2}} \\
+    &\leq \frac{1}{(1 + \dist(i, j))^{\power + 2}} \sum_{k = 1}^\qubits 2^{\power + 2}\frac{(1 + \dist(i, k))^{\power + 2} + (1 + \dist(k, j))^{\power + 2}}{(1 + \dist(i, k))^{\power + 2}(1 + \dist(k, j))^{\power + 2}} \\
+    &\leq \frac{1}{(1 + \dist(i, j))^{\power + 2}} 2^{\power + 4}
+\end{align*}
+The last line follows from \cref{fact:poly-growth-hk}.
+For the second equation,
+\begin{align*}
+    \sum_{k = 1}^\qubits c^{\dist(i, k) + \dist(k, j)} 
+    &\leq \sum_{k = 1}^\qubits \frac{(e^{\power+2}c)^{\dist(i, k) + \dist(k, j)}}{(1 + \dist(i, k))^{\power + 2}(1 + \dist(k, j))^{\power + 2}} \\
+    &\leq (e^{\power+2}c)^{\dist(i, j)} \sum_{k = 1}^\qubits \frac{1}{(1 + \dist(i, k))^{\power + 2}(1 + \dist(k, j))^{\power + 2}} \\
+    &\leq (e^{\power+2}c)^{\dist(i, j)} 2^{\power + 4}.
+\end{align*}
+The last line follows from what we proved above.
+\end{proof}
+\end{comment}

@@ -1,0 +1,628 @@
+\section{Introduction}
+
+Thermal states of local Hamiltonians are the cornerstone of quantum simulation and quantum many-body physics.
+They capture the finite-temperature behavior of well-studied models in chemistry and material science~\cite{Georges1996DMFT, Sandvik2010Vietri, Schollwock11}, underpin algorithms for computing reaction rates and phase diagrams~\cite{CraigManolopoulos2004RPMDcorr, Habershon2013RPMDreview, Selisko2022qVQT}, and are often viewed as an avenue to achieving quantum advantage~\cite{lloyd96, tovpv11, Pre18} \ewin{I would maybe use different citations here for the chemistry and material science stuff.. TODO}.
+Yet, preparing these states on quantum devices and understanding their structural properties, such as locality of correlations, information flow, and mixing under natural dynamics, remains notoriously challenging. 
+
+
+Strikingly, quantum systems lack the flexible and powerful theory developed for classical spin systems over three decades ago. In the classical setting, a well-established toolkit, consisting of Dobrushin conditions, path coupling, and functional inequalities~\cite{dobrushin1970prescribing, dobrushin1987completely, bd97}, yields equivalences and implications between \emph{dynamical properties} of Gibbs measures, such as rapid mixing and \emph{structural properties} such as strong spatial mixing, and exponential decay of correlations~\cite{stroock1992equivalence, weitz2005combinatorial}.
+These methods offer simple ways to analyze a model of interest and, by tying dynamical behavior to structural behavior, show that a phase transition cannot change one without the other.\ewin{good?}
+In the quantum setting, non-commutativity blunts this established toolkit.
+Here, the existing techniques are fragmented and largely incomparable to their classical counterparts. 
+
+To understand what can be shown for quantum systems, the community has primarily converged around studying the dynamical property of \emph{rapid mixing} of natural Markovian evolutions and the structural property of \emph{decay of conditional mutual information (CMI)} for Gibbs states.\footnote{
+    This is on the path towards developing the quantum version of the aforementioned classical equivalence, since both are weakened versions of the respective classical notions of temporal and spatial mixing used there.
+}
+However, existing results on both ends are unsatisfying.
+
+On the dynamical side, the goal is to prove \emph{rapid mixing}: show that a natural, efficiently-implementable choice of Markovian evolution takes an input state to a Gibbs state in time logarithmic in system size, the fastest possible rate of convergence.
+Existing results on mixing form a patchwork of sufficient conditions: many attempts, particularly those generalizing classical conditions like log-Sobolev inequalities, apply only to commuting Hamiltonians~\cite{kb16,crf20,bcglpr23,cgkr24,kacr25} or one-dimensional Hamiltonians~\cite{lucia2025spectral}.\footnote{
+    There is a closely-related body of work deriving Gibbs state preparation algorithms from structural properties of Gibbs states~\cite{bk18,kb19,kaa21,cr25}.
+    These algorithms are not direct Markovian evolution, so they have less of a physical interpretation, but compared to the aforementioned results, they work in greater generality assuming more natural structural properties.
+}
+The situation has been improved with two recent works of Rouzé, França, and Alhambra~\cite{rfa24,rfa24a}, with the latter one proving rapid mixing via contraction in a norm inspired by the classical literature.
+Even with these works, though, their tools are isolated, and do not provide the same level of clarity and cohesion as the classical theory.
+
+On the structural side, focus has coalesced around analyzing the rate of decay of CMI.
+It has been conjectured that, for Gibbs states, the amount of correlation between two regions after conditioning on the rest of the system decays exponentially in the distance between the regions, even when the size of said regions scales with system size; this property is referred to as clustering of CMI or approximate (global) Markovianity~\cite{kuwahara24}.
+Markovianity is a foundational property of classical Gibbs distributions, and is vital to essentially all results about them~\cite{HC71}.
+Yet, despite substantial effort~\cite{brown2012quantum,kb16, kkb20, bluhm2022exponential, kuwahara24, kk25, cr25}, a rigorous proof of the exponential decay of CMI in the quantum setting has remained elusive.
+
+These dynamical and structural properties have important applications beyond the theory of thermal many-body systems.
+Preparing Gibbs states through mixing of Markovian evolution is currently being considered as a strong candidate for practical and useful quantum advantage, since Gibbs states are the target of many simulation questions, and Markovian dynamics are believed to mimic how nature prepares its systems~\cite{tovpv11,ckbg23,ckg23}.
+Simultaneously, in the broader context of understanding quantum phases, the past two decades of research has shown that bi-partite correlation measures alone are insufficient, evidenced by the fact that topologically ordered phases exhibit genuinely multi-partite correlations~\cite{chen2010local,wen2017colloquium}.  This realization has driven the search for information-theoretic measures that capture multi-partite correlations. Conditional mutual information (CMI) has emerged as the leading candidate for quantifying tri-partite correlations~\cite{christandl2004squashed, bsw15,sutter2018approximate}. It underpins the definition of topological entanglement entropy~\cite{kitaev2006topological, levin2006detecting, kato2016information} and characterizes information scrambling~\cite{ding2016conditional,iyoda2018scrambling}. It has also found applications in identifying measurement-based quantum phase transitions~\cite{gullans2020dynamical,ippoliti2021entanglement, koh2023measurement} and studying entanglement in conformal field theories~\cite{hayden2013holographic, rota2016tripartite, maric2023universality}. 
+
+The aforementioned applications are limited by a lack of techniques to analyze mixing and decay of CMI, even for simple Gibbs state models.
+Perhaps unsurprisingly, the interplay between these two properties of Gibbs states also remains poorly understood, largely due to the ad-hoc nature of establishing mixing time bounds.
+Unlike in the classical theory, there is still no unifying framework that translates the quantitative convergence of local quantum dynamics into strong structural consequences.
+
+%\ewin{I think here we should say, (1) quantum has struggled to develop analogous results. In the quantum setting, the dynamical and structural properties which people consider are rapid mixing and CMI. (2) but results on both are limited. And then (3) these notions are important for quantum advantage and for topological quantum phases or whatever. the current structure feels wrong}
+%In particular, the quantum literature has struggled to develop a cohesive theory for analyzing dynamical properties of Gibbs states, particularly establishing rapid mixing of natural local Markovian evolutions. 
+%Existing results form a patchwork of sufficient conditions: some admit a natural classical analog, such as log-sobolev inequalities, but only apply to commuting Hamiltonians~\cite{kb16, capel2020modified, kacr25}. Other conditions lack classical counterparts, implying  sub-exponential mixing times~\cite{cr25},  work only in one dimension~\cite{bardet2023rapid,lucia2025spectral}, or detour through purifications of Gibbs states, relying on perturbative arguments~\cite{rfa24,rfa24a}.
+%\ewin{We should probably refer to a future section where we discuss this in more detail. This ``lack of a framework'' probably needs to be justified, both for the classical people who aren't familiar, and to the quantum people who have a ton of papers on various frameworks}
+%
+%\ewin{I would swap this paragraph and the below.}
+%Simultaneously, in the broader context of understanding quantum phases, the past two decades of research has shown that bi-partite correlation measures alone are insufficient, evidenced by the fact that topologically ordered phases exhibit genuinely multi-partite correlations~\cite{chen2010local,wen2017colloquium}.  This realization has driven the search for information-theoretic measures that capture multi-partite correlations. Conditional mutual information (CMI) has emerged as the leading candidate for quantifying tri-partite correlations~\cite{christandl2004squashed, bsw15,sutter2018approximate}. It underpins the definition of topological entanglement entropy~\cite{kitaev2006topological, levin2006detecting, kato2016information} and characterizes information scrambling~\cite{ding2016conditional,iyoda2018scrambling}. It has also found applications in identifying measurement-based quantum phase transitions~\cite{gullans2020dynamical,ippoliti2021entanglement, koh2023measurement} and studying entanglement is conformal field theories~\cite{hayden2013holographic, rota2016tripartite, maric2023universality}. 
+%
+%Therefore, on the structural side, the focus has coalesced around analyzing the rate of decay of CMI. It is one of the most stringent structural properties for Gibbs states, and implies several other structural properties, such as clustering of correlations, local indistinguishability, and strong thermal area laws~\cite{kuwahara24}. However, despite substantial effort~\cite{brown2012quantum,kb16, kkb20, bluhm2022exponential, kuwahara24, kk25, cr25}, a rigorous proof of the exponential decay of CMI has remained elusive. Perhaps unsurprisingly, the interplay between dynamical and structural properties of Gibbs states also remains poorly understood, largely due to the ad-hoc nature of establishing mixing time bounds. Unlike in the classical theory, there is still no unifying framework that translates the quantitative convergence of local quantum dynamics into strong structural consequences, like the exponential decay of CMI.
+
+\subsection{Results}
+In this work, we present a general quantum framework that brings the clarity and versatility of the classical theory to high-temperature Gibbs states of local Hamiltonians.
+We introduce a natural quantum generalization of the \emph{Dobrushin condition}, first studied by Dobrushin in 1970~\cite{dobrushin1970prescribing}.
+We show that, when this condition is satisfied, rapid mixing follows via a concise quantum \emph{path coupling} argument, paralleling the classical analysis of Bubley and Dyer~\cite{bd97} and refined by Dyer, Goldberg and Jerrum~\cite{dgj09}. 
+Our framework makes explicit the bridge between dynamics and structure: the same analysis that establishes rapid mixing also yields the first rigorous proof of exponential decay of conditional mutual information for high-temperature quantum Gibbs states, thereby resolving a central open question in the theory of open quantum systems.
+
+%We begin by introducing a natural quantum analog of the Dobrushin influence matrix. Dobrushin~\cite{dobrushin1970prescribing}  defined the $(i,j)$-th entry of the influence matrix to measure how much changing spin $i$ can alter the one-site resampling law at site $j$, i.e., for any two configurations that only differ at site $i$, what is the total variation distance between distributions induced by applying a transition matrix at site $j$. We lift this definition to trace-preserving linear maps applied to density matrices, with the small  tweak that we track a quantum analog of Wasserstein distance~\cite{dmtl21} instead of trace distance (see \cref{def:quantum-dobrushin} for a formal definition). We note that trace distance would have sufficed for our purposes if the underlying Lindbladian dynamics were truly local, as opposed to quasi-local.   
+Our framework begins with the \emph{Dobrushin influence matrix}.
+Dobrushin~\cite{dobrushin1970prescribing} defines the $(i,j)$-th entry of the influence matrix to measure how much changing spin $j$ can alter the behavior of Glauber dynamics, a natural local Markov chain, when updating site $i$.
+Specifically, for any two configurations that only differ at site $j$, this entry bounds the total variation distance between distributions induced by applying the one-site resampling law at site $i$.
+We lift this definition to trace-preserving linear maps applied to density matrices, with the small tweak that we track a quantum analog of Wasserstein distance~\cite{dmtl21} instead of trace distance (see \cref{def:quantum-dobrushin} for a formal definition).
+We note that trace distance would suffice for our purposes if the underlying dynamics were truly local, as opposed to quasi-local.   
+
+Our \emph{quantum Dobrushin condition} is then a maximum column-norm bound on the aforementioned influence matrix, matching Dobrushin's condition for establishing uniqueness of the Gibbs measure~\cite{dobrushin1970prescribing}. In 2005, Weitz showed that the Dobrushin condition is sufficient to obtain rapid mixing for Glauber dynamics\ewin{can we say Glauber here? the reader won't know what block dynamics is}, via a path coupling argument~\cite{weitz2005combinatorial}. We provide a quantum analog of Weitz's result, obtaining a simple proof that any map over density matrices that satisfies the quantum Dobrushin condition admits a unique fixed point, and any initial state rapidly converges to the fixed point. We believe this framework is of independent interest and can help obtain mixing time bounds beyond currently known settings.
+
+% To obtain this result, we also use a \emph{path coupling} argument, except our underlying metric is the one induced by the quantum Wasserstein distance, as opposed to the Hamming metric used by Weitz. 
+We then introduce a \emph{(detailed) balanced Lindbladian} and show that the fixed point of this evolution is the Gibbs state. Our Lindbladian is a close cousin of the one introduced by Chen, Kastoryano and Gilyén~\cite{ckg23}. For high-temperature Gibbs states, it enjoys several nice properties, including Kubo-Martin-Schwinger detailed balance, quasi-locality, and efficient implementation on a quantum computer. The jump operators are the imaginary time evolution of $1$-local Pauli operators (see \cref{def:our-l}). We show that our Lindbladian satisfies the quantum Dobrushin condition, and thus, we obtain rapid mixing at high temperature:
+
+\begin{theorem}[Rapid mixing of Lindbladian evolution (informal)]
+\label{thm:rapid-mixing-informal}
+Given a geometrically local Hamiltonian, let $\sigma$ be the corresponding Gibbs state at inverse temperature $\beta$. For any $\beta < \beta_c$, where $\beta_c$ is a fixed constant, and any initial state $\rho$, the Lindbladian evolution runs for $\bigO{\log(n/\eps)}$ time and outputs a state $\hat{\rho}$ such that $\trnorm{ \hat{\rho} - \sigma} \leq \eps$. 
+\end{theorem}
+
+Obtaining such mixing time bounds for Lindbladian evolution had been a major open question in the quantum Markov chain literature. The recent result~\cite{rfa24a} attains a qualitatively similar result, using a different set of conditions and analysis (see~\cref{sec:formalresults-relatedwork} for a comparison).
+
+As mentioned in the introduction, in the classical setting, it is well-known that strong temporal mixing (rapid mixing of a local Markov chain such as Glauber dynamics) implies strong spatial mixing~\cite{weitz04}.
+Strong spatial mixing, a structural property of a Gibbs measure, roughly states that the effect of conditioning on the state of a subsystem decays exponentially in the distance to that subsystem, and that moreover, this decay property also holds uniformly for all conditional measures.
+\ewin{old:"conditioning on sites only affects the Gibbs measure around those sites, with correlations dying off exponentially in the distance to the sites, uniformly across the system, even with boundary conditions." Did I get this right? Wanted to make it sound a bit more CMI-like. Old version:
+Strong spatial mixing roughly states that tiny perturbations to the boundary spins on a small part of the boundary die off exponentially in the distance to the perturbation, uniformly over the system size and location.} \ainesh{this seems weaker than weak spatial mixing}
+Strong spatial mixing is the most stringent structural property of Gibbs measures and implies other structural properties such as uniqueness and exponential decay of correlations. In fact, Weitz showed that strong spatial mixing and strong temporal mixing are equivalent, demonstrating that the right tools for establishing rapid mixing can also be used to prove structural properties of Gibbs measures.
+
+We demonstrate the versatility of our quantum framework by using the rapid mixing of Lindbladian dynamics to establish exponential decay of CMI, resolving a central problem in the theory of open quantum systems: 
+
+
+\begin{theorem}[Exponential decay of CMI (informal)]
+Let $\sigma$ be the Gibbs state of a local Hamiltonian on a lattice at inverse temperature $\beta$.
+Let $A, B, C$ be any tripartition of $[n]$.
+For any $\beta < \beta_c$, where $\beta_c$ is a fixed constant, 
+\ewin{define $I_\sigma$}
+\begin{equation*}
+    I_{\sigma}( A : C \mid B ) \leq \bigO{ \abs{A} \cdot \abs{C} }  \cdot \exp\Paren{- \dist(A,C) /\zeta } \,,
+\end{equation*}
+for a fixed universal constant $\zeta$.
+\end{theorem}
+
+A recent result of Kuwahara~\cite{kuwahara24} establishes exponential decay of CMI when the subsystems size of $A$ and $C$ is at most a constant, which Chen and Rouzé~\cite{cr25} improved to exponential decay when the minimum size is at most a constant.
+These results hold at any constant temperature.
+Our CMI bound holds only at high temperature, but is unencumbered by such restrictions on the size of $A$ and $C$.
+Another recent result by Kuwahara and Kato applies to growing $A$ and $C$, but the rate of decay remains sub-exponential~\cite{kk25}.   
+Our bound is the first to scale linearly in $\abs{A}$, $\abs{C}$, and decay exponentially in $\dist(A, C)$; these are the conjectured-optimal scaling for all three of these parameters.\footnote{
+    The absolute strongest version of this conjecture~\cite[Theorem 1]{kkb20} makes two improvements beyond these scalings: first, it depends on the size of the boundaries of the regions, $I_\sigma(A : C \mid B) \leq \bigO{\min(\abs{\partial A}, \abs{\partial C})\exp(-\dist(A, C) / \zeta)}$; second, it holds even when $A, B, C$ do not cover the entire space.
+    With these improvements, this bound becomes one of the most stringent structural properties for Gibbs states, implying several other structural properties, such as clustering of correlations and strong thermal area laws~\cite{kkb20}.
+    We are not aware of any results which attain these improvements.
+}
+
+Our approach relies on a well-known result~\cite{fr15,bsw15} that bounds the CMI relative to $\sigma$ by the accuracy of a \emph{recovery map}, a map with the goal of, given only the $B$ subsystem of $\sigma_{AB}$, to reconstruct the $C$ subsystem to recover $\sigma$ in full.
+We use the semigroup generated by our balanced Lindblandian as the recovery map and show that the subsystem $C$ rapidly converges to its thermal state in Wasserstein norm, with any residual deviations decaying exponentially in the distance from $C$. The key technical challenge is how to track the effect of updating a site in subsystem $C$ on sites in $A$. Since the Lindbladian is quasi-local, there is a small chance that a site in $A$ is updated, and apriori, this could significantly perturb the configurations in $A$. 
+
+To address this challenge, we build on the optimal transport interpretation of the quantum Wasserstein norm: for any two states $\sigma$ and $\rho$, let $X = \sigma - \rho$ represent the amount of signed ``mass'' that needs to be moved to transform $\sigma$ to $\rho$.
+Then, a \emph{transport plan} is a decomposition $X = \sum_{i \in [n]} X_i$ such that each $X_i$ is Hermitian and $\tr_i(X_i) = 0$ (so $X_i$ only transports ``mass'' between configurations that differ at site $i$).
+A transport plan has an associated \emph{cost vector}, a length $n$ vector that tracks $\trnorm{X_i}$ for each $i \in [n]$, and can be interpreted as how much ``mass'' is being routed through each site. 
+The Wasserstein norm is the minimum $\ell_1$ norm of a cost vector, minimizing over all transport plans of $X$.
+
+Our key insight is to directly analyze the transport plans underlying the Wasserstein norm.
+When we initialize the $C$ subsystem, the resulting state $\sigma_{AB} \otimes \rho_C$ only deviates from the Gibbs state on that subsystem; so, the corresponding transport plan between the two is supported only on the $C$ subsystem.
+Applying our Lindbladian evolution changes these transport plans and their cost vectors.
+With our key insight, we show that it induces a classical linear differential equation acting on cost vectors.
+This differential equation essentially states that updating any site in $C$ can only increase the cost vector at a site $j$ by at most $\exp(-\dist(C,j))$. Tracking cost vectors in this way supplies precisely the missing control needed for the CMI bound.
+
+
+
+
+% \ainesh{briefly describe how we use our mixing time techniques.}
+
+% \newpage
+
+% \ainesh{intro plan}
+% \ewin{looks good. i think we can keep this pretty short \& sweet because we want the reader to get to the technical content}
+
+% \begin{enumerate}
+%     \item Thermal states of local Hamiltonians play a central role in quantum simulation, has applications in quantum chemistry etc and remain a promising candidate for quantum advantage 
+%     \item Preparing thermal states and understanding their structural properties remains a major challenge in quantum information 
+%     \item Recent progress has established fast algorithms for preparing Gibbs states, based on algorithms that estimate the partition function. These results also show that high-temperature Gibbs states are separable. 
+%     \item However, there's been significant interest in analyzing the mixing time of a natural dynamics, yet proving effective bounds on the mixing time remains a notoriously hard problem. \ewin{I would want to hit this point quite hard: the best quantum techniques are not even comparable with the best classical techniques from 30 years ago. these techniques are flexible, powerful, and simple. without these techniques, basic-seeming facts are hard to reason about or prove}
+%     \item We begin by identifying a natural quantum generalization of the well-studied Dobrushin condition. Explain that we use quantum wasserstein instead of total variation. We do this because QW1 induces a locality sensitive metric on the underlying states.
+%     \item We show that whenever our quantum Dobrushin is satisfied we obtain rapid mixing via a simple path coupling argument. Further, we show that high-temperature thermal states of local hamiltonians satisfy the quantum Dobrushin condition : Informal Theorem 1
+%     \item In fact, we crucially observe that using QW1 induces a "transport plan" that tracks how much mass is moving across each site. This helps us track how a Lindblad update to any site i affects the underlying state at site j. This pov helps us prove new structural results on the behavior of quantum correlations in thermal states. 
+%     \item Conditional mutual information is well-studied, citation dump and motivation for CMI. Rigourous proofs remain limited, even in 1D, there's onyl sub-exponential decay of CMI. 
+%     \item We show that using the transport plan formalism, we can prove the first rigorous exponential decay of CMI for super constant sub-systems. Informal theorem 2. 
+% \end{enumerate}
+
+
+% Our goal is to prepare the Gibbs state,
+% \begin{align*}
+%     \sigma = e^{-\beta H} / \tr e^{-\beta H}.
+% \end{align*}
+
+
+
+%\subsection{Results}
+
+
+% \subsection{Related work}
+
+
+
+\section{Technical overview}
+
+%To show our results, we provide a quantum generalization of the \emph{Dobrushin influence} matrix~\cite{dobrushin1970prescribing}. We then show that under a natural condition on the quantum Dobrushin influence matrix (matching the classical Dobrushin condition), we can execute a quantum generalization of \emph{path coupling} to obtain rapid mixing for the Lindbladian dynamics.  
+In this section, we define and motivate our key mathematical concepts; then, we describe how to apply them to get the desired statements; finally, we formally state our results.
+We also provide a modern treatment of the classical literature, since this is the theory that we generalize~\cite{lp17,liu2023lecturenotes}.
+
+\subsection{Key ideas}
+
+For the sake of exposition, in this section, we begin with some natural simplifications: the evolutions will be local instead of quasi-local, and we will be working with the discrete setting instead of continuous.
+Handling these changes takes up the brunt of this work; without them, our ideas are conceptually and technically clean.
+
+Recall that our goal is to prove \emph{rapid mixing} of a quantum channel.
+Let $\Phi$ be a quantum channel; we want to show that, for a fixed point $\sigma$ of $\Phi$,
+\begin{equation}
+    \label{eq:tech-mixing}
+    \trnorm{\Phi^t(\rho) - \sigma} \leq \eps
+\end{equation}
+for some $t = \bigO{\log(n/\eps)}$. From the classical literature, we know that bounding mixing time is tightly related to showing that $\Phi$ is a contraction in an appropriate distance measure.
+Such a contraction statement takes roughly the following form: for some notion of distance $D$, for any state $\rho$ and the fixed point $\sigma$, $D(\Phi(\rho) \| \sigma)  < (1-\gamma) D(\rho \| \sigma)$, where $\gamma$ is the amount of contraction. 
+For example, the two standard functional-inequality routes to mixing time bounds are through (i) a Poincaré inequality (equivalently, a lower bound on the spectral gap) and (ii) a (modified) log-Sobolev inequality.
+These correspond contraction in $\chi^2$-divergence and in relative entropy, respectively.
+
+Poincar\'{e} inequalities only imply mixing times that scale polynomially in the system size, $t = \poly(n)$, so they are not strong enough for our purposes.
+On the other hand, (modified) log-Sobolev inequalities do imply rapid mixing.
+However, establishing such strong functional inequalities in the quantum setting remains notoriously difficult and is currently known only in restricted regimes, most notably for certain classes of commuting Hamiltonians~\cite{crf20,kacr25}.
+This motivates us to revisit classical techniques for rapid mixing; among these, \emph{path coupling} offers the simplest and most direct route. 
+
+
+% \ewin{in some sense they are equivalent?}, meaning that under some distance measure $D(\rho \| \sigma)$, for any state $\rho$ and the fixed point $\sigma$, $D(\rho \| \sigma) < (1-\gamma) D(\Phi(\rho) \| \sigma)$\ainesh{uhh what?}.
+% For example, the two standard methods for proving mixing times are through bounding the spectral gap (proving a Poincar\'{e} inequality) and proving a modified log-Sobolev inequality.
+% These two bounds are equivalent to showing that $\Phi$ is a contraction in chi-squared divergence and in relative entropy, respectively \ewin{CITES; taking this from Kuikui's lecture 12}.
+% These two techniques for proving rapid mixing have been studied extensively in the quantum literature, but proofs for them are far from straightforward; 
+
+\paragraph{Path coupling.}
+In the classical Markov chain literature, path coupling, introduced by Bubley and Dyer~\cite{bd97}, is a technique that proves a contraction in Wasserstein $1$-norm (Earth-Mover distance). The key insight of path coupling is to reduce proving a global contraction to a local contraction.  
+% reduces proving contraction for any $\rho$ and $\varrho$ to proving contraction for simple cases of $\rho$ and $\varrho$.
+Consider imposing a locality graph on the space of configurations; in the case of $\qubits$ bits, this space is $\braces{0,1}^\qubits$, so we could consider the hypercube graph, where there is an edge between two bitstrings if they differ in exactly one bit.
+To prove a global contraction between any two configurations $\sigma, \rho \in  \braces{0,1}^\qubits$, it suffices to prove contraction for the \emph{edges} of this locality graph: consider two random variables $Z$, $Z'$ initialized to points $b$ and $b'$ on the hypercube, so the distance between them is 1.
+Then, find a way to couple the distributions $\Phi(Z)$ and $\Phi(Z')$ such that the expected distance between them is smaller than $1$:
+\begin{equation}
+    \label{eq:tech-classical-wass}
+    \inf_{\text{coupling } R} \E_{(a, a') \sim R}[\dist(a, a')] \leq (1 - \gamma) \dist(b, b'),
+\end{equation}
+where $R$ is a coupling if it is a distribution over $2\qubits$ bits whose marginal on the first $\qubits$ bits is $\Phi(Z)$ and second $\qubits$ bits is $\Phi(Z')$ and $a, a'$ are the corresponding points on the hypercube. 
+\ewindefer{From Kuikui's lecture note 3}
+Finally, for two arbitrary configurations $\sigma, \rho$, consider the shortest path metric on the locality graph. Running the coupling argument for the neighbor couplings along this path independently, along each edge, and using linearity yields a global contraction.
+
+% Here, the natural distance to use is the path metric of the locality graph, where the distance between points on the hypercube equals the length of the shortest path between them.
+
+
+
+% Then, this ``coupling'' distance between $\Phi(\rho)$ and $\Phi(\varrho)$ is called a \emph{transportation}, or \emph{Wasserstein} metric.
+% Path coupling proves contraction in this Wasserstein metric.
+% The equation \eqref{eq:tech-classical-wass} is equivalent to showing that edges of the locality graph contract in Wasserstein.
+% Consequently, paths contract as well, and therefore, so do distributions over paths, which is what is tracked by the Wasserstein metric.
+% \ewin{better explanation?}
+
+Path coupling solves two issues in bounding mixing times.
+First, it reduces the difficult task of showing contraction for all states to the simpler task of showing it along neighboring configurations.
+Second, it makes the locality of the dynamics quantitative: a single-site update changes the expected distance by a local rule that depends only on the neighborhood of the updated site.
+% Second, it produces an explicit description of the dynamics of the Markov chain, particularly its locality structure. \ewindefer{be more specific?} \aineshdefer{i am not sure what you mean by explicit description of the dynamics} 
+For example, with path coupling, we can understand which areas of the space contract with a particular jump, and prove statements about mixing on pieces of a larger state space.
+For these reasons, it remains a workhorse for proving rapid mixing, including for sampling problems involving graph colorings~\cite{vigoda1999improved,chen2019improved}, independent sets in hypergraphs~\cite{bordewich2006stopping}, and linear extensions of a partial order~\cite{bd97}.
+
+\paragraph{Quantum path coupling.}
+Next, we describe our quantum generalization of path coupling. Prior work has extensively studied generalizing transportation metrics to the quantum setting.
+We use the quantum Wasserstein norm of order $1$ introduced by De Palma, Marvian, Trevisan, and Lloyd~\cite{dmtl21}. For a traceless Hermitian operator, this norm is defined as follows: 
+\begin{equation*}
+        \wnorm{X} = \inf_{X_{1} \ldots , X_{n} } \braces*{\frac{1}{2} \sum_{i=1}^n \trnorm{X_{i}} \,\Big|\, \tr_i(X_i) = 0,\, X = \sum_{i=1}^n X_{i},\, X_{i} \text{ Hermitian}}.
+\end{equation*}
+For any two states, $\rho, \sigma$, we can informally interpret $X = \sigma - \rho $ as the ``signed'' amount of mass that we need to rearrange to turn $\rho$ into $\sigma$. The decomposition of $X$ into $\sum_i X_i$ induces a path between $\sigma$ and $\rho$ with a well-defined notion of a ``neighbor'', i.e.\ we can interpret $X_{i}$ as the portion of $\rho$ that differs from $\sigma$ at site $i$. The condition on $\tr_i(X_{i})$ enforces that the signed mass is only moved between states that differ at site $i$. \aineshdefer{should i do an example? } 
+
+
+% Prior work has generalized the relevant transportation metrics to the quantum setting; the metric we will use is the quantum Wasserstein distance of order 1 \ewin{CITE}.
+% This is not defined in terms of coupling, since this runs into issues \ewin{cite On quantum versions of the classical Wasserstein distance}.
+% Instead, this metric is defined to be the largest metric which satisfies that ``neighboring'' states have distance at most one.
+% Its definition is as follows: for $X$ a traceless Hermitian matrix,
+% \begin{equation}
+%     \wnorm{X} = \inf_{\text{plan } (X_1,\dots,X_\qubits)}  \sum_{i=1}^\qubits \frac{1}{2}\trnorm{X_i},
+% \end{equation}
+% where we call $(X_1,\dots,X_\qubits)$ a \emph{plan} or \emph{transport plan} of $X$ if $X_1 + \dots + X_\qubits = X$ and $\tr_i(X_i) = 0$ for all $i \in [\qubits]$.
+% We will take $X$ to be the difference of two states, $\rho - \sigma$; then, we can think about $X_i$ as describing the portion of $\rho$ which differs from $\sigma$ on site $i$.
+
+This definition recovers classical Wasserstein distance with the hypercube graph as discussed above: for classical density matrices $\rho$ and $\sigma$, $\wnorm{\rho - \sigma}$ is the Wasserstein distance between their respective distributions.
+With this, our goal becomes to prove contraction for a quantum channel $\Phi$ in Wasserstein norm: for all states $\rho$ and $\varrho$,
+\begin{equation}
+    \wnorm{\Phi(\rho) - \Phi(\varrho)} \leq (1 - \gamma) \wnorm{\rho - \varrho}.
+\end{equation}
+Equivalently, our goal is to prove that for any traceless Hermitian $X$, $\wnorm{\Phi(X)} \leq (1 - \gamma) \wnorm{X}$.
+If we can prove this, then the channel $\Phi$ mixes as in \eqref{eq:tech-mixing} in $\bigO{\frac{1}{\gamma} \log\frac{\qubits}{\eps}}$ applications.
+
+\begin{remark}[Prior work on Wasserstein norm]
+Wasserstein norm has appeared several times in the literature of mixing times of open quantum systems~\cite{cgkr24,bardet2024entropy,kacr25}.
+To our knowledge, though, we are the first to prove contraction in Wasserstein norm.
+\end{remark}
+
+\paragraph{A Dobrushin condition for rapid mixing.}
+With proving contraction in Wasserstein distance in mind, we now aim to give a Dobrushin condition for rapid mixing.\footnote{
+    A historical remark: the Dobrushin condition predates path coupling, and was originally defined as a condition for uniqueness of the Gibbs measure.
+    Modern treatments of the Dobrushin condition treat it as a sufficient condition for proving rapid mixing via path coupling; this is the perspective we take here.
+    We additionally note that Dobrushin conditions are sometimes defined in terms of the Gibbs distribution instead of the relevant dynamics, since the update rules of Glauber dynamics come from conditional probabilities of the Gibbs distribution.
+}
+% The classical Dobrushin condition is traditionally a sufficient condition for the mixing of Glauber dynamics.
+Consider a fully classical channel $\Phi$.
+Suppose we can write $\Phi$ as a linear combination of updates, $\Phi = \frac{1}{\qubits}(\Phi_1 + \dots + \Phi_\qubits)$, where the update $\Phi_i$ only changes site $i$, though in a way which can depend on the configuration of other sites.
+Classical Glauber dynamics takes this form.
+Then we can define a corresponding \emph{influence matrix} $D$, where $D_{i,j}$ corresponds to the amount that an update on site $i$ affects the behavior on site $j$:
+\ewindefer{If I did it correctly, $D$ below is exactly the transpose of $R$ as it is defined in the ``matrix norms'' paper}
+\ewindefer{Maybe write this as TV distance}
+\begin{equation}
+    \label{eq:tech-classical-dobrushin}
+    D_{i,j}^{(\textup{c})} = \max_{(b, b') \text{ $j$-neighbors}} \frac12\trnorm{\tr_{[\qubits] \setminus \braces{i}}(\Phi_i(\proj{b} - \proj{b'}))}.
+\end{equation}
+\ewindefer{Add a connector so this sentence doesn't look like it applies to the previous equation}
+The influence matrix controls the behavior of $\Phi$ in Wasserstein norm.
+For two configurations that differ on site $j$, applying $\Phi_i$, for $i \neq j$, will increase the distance between them by at most $ D^{(\textup{c})}_{i,j}$, since by definition, $D^{(\textup{c})}_{i,j}$  is the maximum amount the marginal at site $i$ can change when the chain updates site $i$. In the case where $i = j$, updating $i$ will move the configurations closer, by decreasing the distance between them by $\geq 1 - D^{(\textup{c})}_{j,j}$.
+Since $\Phi$ is a uniform mixture of the $\Phi_i$'s, $\Phi$ contracts the distance between these neighboring configurations provided $\sum_{i \neq j} D^{(\textup{c})}_{i,j} < 1 - D^{(\textup{c})}_{j,j}$.
+In other words, if the columns of $D^{(\textup{c})}$ sum to at most $1 - \gamma$, then $\Phi$ is a contraction in Wasserstein metric.
+This assumption on the column sums is the Dobrushin condition.\footnote{
+    This is technically the \emph{Dobrushin--Shlosman} condition; the \emph{Dobrushin} condition would be a bound on the maximum row sum.
+    However, the actual choice of norm is not important: max row sum, max column sum, and spectral norm bounds (operator $\infty$, $1$, and $2$-norm respectively) all suffice, as do any submultiplicative matrix norm in general.
+    This can be seen as an easy consequence of~\cite{dgj09}. 
+}
+
+
+The Dobrushin condition, as described above, is specialized to the structure of Glauber dynamics; in particular, it uses that Glauber dynamics updates only one site per iteration.
+We cannot expect this to ever hold in the quantum setting; the best we can hope for is that $\Phi$ updates two sites at a time.\footnote{
+    In fact, even classical Glauber dynamics no longer satisfies this property in the quantum world, since it needs to measure nearby sites in order to perform its update rule.
+    If the sites are qubits, then this changes the state of those sites.
+}
+However, the principle underlying the proof of rapid mixing extends beyond this setting.
+By tracking how a local rule redistributes influence, we obtain Dobrushin-type contraction criteria for any sufficiently local update. This is exactly the level of control needed for analyzing the quantum dynamics.
+
+\begin{remark}[Prior work on mixing conditions]
+    We know of one prior attempt to give a Dobrushin-like conditions for rapid mixing in the quantum setting.
+    Rouzé, França, and Alhambra prove rapid mixing via contraction in ``oscillator norm'' (in the dual space).
+    We perform a more detailed comparison in \cref{rmk:osc}; in short, we observe that this norm is in fact related to Wasserstein norm.
+    The relative strength of these norms for proving mixing is not clear, but since Wasserstein norm has a path-coupling interpretation, it has additional flexibility which we use later to prove CMI.
+\end{remark}
+
+\paragraph{Transport plan dynamics.}
+In the classical world, for a coupling $R$ of two distributions $(\mu, \nu)$, we can define its associated cost vector to be $r_i = \Pr_{(b, b') \sim R}[b_i \neq b_i']$, so that $r_i$ only tracks disagreement between configurations at site $i$. Then, the vector $r= (r_1, r_2, \ldots, r_n)$ represents where the disagreement between $\mu$ and $\nu$ resides. 
+By definition, $\sum_{i=1}^\qubits r_i = \E_{(b, b') \sim R}[\dist(b, b')]$, so for an optimal coupling, this sum equals the Wasserstein distance between $\mu$ and $\nu$. 
+%This cost vector decomposes the Wasserstein distance into parts based on which site disagreement occurs.
+
+Recall that Glauber dynamics chooses a site $i$ uniformly at random and updates that site. We can then analyze the effect of this update on a fixed site $j$. If $j=i$, which happens with probability $1/n$, we fix the disagreement between $\mu$ and $\nu$, and by definition it can be at most $D^{(\textup{c})}_{j,j}$. Otherwise, we pick some $i \neq j$, and the disagreement at $j$ can only be sustained by the influence of $i$ on $j$. Therefore, in the worst case, the total contribution to site $j$ is $\sum_{i \in n} D^{(\textup{c})}_{i,j}$, scaled by the chance of picking $i$. Combining these effects together, the cost vector admits the following coordinate-wise update:
+\begin{equation*}
+    r_j' = \parens[\Big]{1 - \frac{1}{n}} r_j + \frac{1}{n}\sum_{i \in [n]} D^{(\textup{c})}_{i,j} r_i 
+\end{equation*}
+We can then describe this update succinctly using the matrix $\wh{D} \coloneqq (1 - \frac{1}{\qubits}) I + \frac{1}{\qubits} D^{(\textup{c})}$: if $\mu$ and $\nu$ have a coupling with cost vector $r$, then after one step of Glauber dynamics, we can construct a new coupling between $\Phi(\mu)$ and $\Phi(\nu)$ with cost vector entrywise bounded by $\wh{D}r$.
+% The key lemma used to prove mixing from the Dobrushin condition is as follows: if there is a coupling between $\mu$ and $\nu$ with cost vector $r$, then there is a coupling between $\Phi(\mu)$ and $\Phi(\nu)$ with cost vector entrywise bounded by $\wh{D}r$, where $\wh{D} \coloneqq (1 - \frac{1}{\qubits}) I + \frac{1}{\qubits} D^{(\textup{c})}$.
+% The classical literature refers to $\wh{D}$ as the \emph{update matrix}.
+By iterating this, we can then conclude that
+\begin{align*}
+    \wnorm{\Phi^t(\mu) - \Phi^t(\nu)} \leq \norm{\wh{D}^{t} r}_1 \leq \norm{\wh{D}}_{1 \to 1}^t \norm{r}_1 = \norm{\wh{D}}_{1 \to 1}^t \wnorm{\mu - \nu}.
+\end{align*}
+If $\norm{D^{(\textup{c})}}_{1 \to 1} \leq 1 - \gamma$, then $\norm{\wh{D}}_{1 \to 1} \leq 1 - \frac{\gamma}{\qubits}$, and so we get the desired contraction.
+
+% The central object of study is the \emph{update matrix} of the dynamics.
+
+
+
+We show that this entire argument lifts to the quantum setting.
+Quantumly, for a transport plan $(X_1, \dots, X_\qubits)$, we can define its associated cost vector to be $x_i = \frac12 \trnorm{X_i}$.\footnote{
+    It turns out that a coupling between classical distributions induces a transport plan whose `quantum' cost vector is equal to the coupling's `classical' cost vector.
+}
+Then we can consider the dynamics induced on the cost vector: from a transport plan of $\rho - \varrho$ with cost vector $x$, we can construct a transport plan of $\Phi(\rho - \varrho)$ with cost vector $y$ which is entrywise bounded by $Q x$. The update matrix $Q$ determines the behavior of the cost vector under evolution by $\Phi$; if it contracts, then $\Phi$ is rapidly mixing. Crucially, we have now managed to reduce the contraction of a quantum channel $\Phi$ to the contraction of the `classical' update matrix $Q$ applied to a cost vector.
+This demonstrates rapid mixing in the same way as before:
+\begin{align*}
+    \wnorm{\Phi^t(\rho - \varrho)}
+    \leq \norm{Q^t x}_1
+    \leq \norm{Q}_{1 \to 1}^t \norm{x}_1
+    = \norm{Q}_{1 \to 1}^t \norm{\rho - \varrho}_1.
+\end{align*}
+For continuous-time, these cost vector dynamics take the form of a linear differential equation, $e^{Q t} x$.
+With the update matrix in hand, we derive a Dobrushin condition which suffices to show that $\norm{Q}_{1 \to 1}$ is smaller than $1$.
+To do so, we define an influence matrix like the classical one:
+\begin{equation}
+    \label{eq:tech-quantum-dobrushin}
+    D_{i,j}^{(\Phi)} = \max_{(\rho, \varrho) \text{ $j$-neighbors}} \wnorm{\Phi_i(\rho - \varrho)}.
+\end{equation}
+Then, if the column sums of $D^{(\Phi)}$ are smaller than $1$, then $\Phi$ satisfies rapid mixing (\cref{thm:dobrushin-implies-mixing}).
+Our influence matrix has one minor difference: we work with quantum Wasserstein distance instead of total variation distance.
+This tweak is to handle dynamics which are less structured than Glauber dynamics: if an update acts on more than one site, this will lead to a commensurate increase in Wasserstein distance.
+
+\begin{remark}[Prior work with related techniques]
+    Describing path coupling through a dynamics over transport plans appears to be a fairly novel perspective, even in the classical Markov chain literature.
+    These dynamics commonly appear implicitly, and are discussed more explicitly in more sophisticated path coupling arguments~\cite{dgj09,weitz04}.
+    
+    In the quantum information literature, reducing analyzing a quantum dynamics to analyzing a linear differential equation is a technique that appears with some frequency.
+    For example, Lieb--Robinson bounds can be proven in this manner~\cite{aly23}.
+    However, these linear differential equations typically only have a loose, intuitive relationship to the underlying dynamics.
+    The update matrices we define here explicitly control these dynamics in Wasserstein norm, which we find useful for a variety of applications, as we discuss later.
+\end{remark}
+
+
+\paragraph{A detailed balanced Lindbladian.}
+We study the quantum channel $\Phi(\rho) = e^{\calL t}(\rho)$, where the Lindbladian $\calL$ is defined as follows: 
+\begin{equation}
+\label{eqn:lindbladian-intro}
+    \calL(\rho) = \sum_{j = 1}^{n} \sum_{P \in \jumps{j}} \underbrace{ - \ii [G^P , \rho] }_{\textrm{coherent term}} + \underbrace{ A^P \rho (A^P)^\dagger - \frac12\braces{(A^P)^\dagger A^P, \rho} }_{\textrm{dissipative term}} \,,
+\end{equation}
+where $P$ iterates over the set of single-qubit Paulis, $[\cdot , \cdot]$ is the matrix commutator, and $\braces{\cdot, \cdot}$ is the matrix anti-commutator (see~\cite{lidar19} for background on the Lindblad equation). 
+With the goal of preparing the Gibbs state $\sigma = e^{-\beta H}/ \tr(e^{-\beta H})$ in mind, we introduce a set of jump operators $A^P =  \sigma^{1/4} P  \sigma^{-1/4}$ and set the corresponding coherent term to be  
+\begin{equation*}
+    G^P = -\frac{\ii}{2} \cdot \Paren{ (A^P)^\dagger A^P } \circ \braces*{\frac{\sigma_i^{1/2} - \sigma_j^{1/2}}{\sigma_i^{1/2} + \sigma_j^{1/2}}}_{ij}\, , 
+\end{equation*}
+where $\circ$ is the Hadamard product. We then show that for our choice of jump operators and coherent terms, the Gibbs state $\sigma$ is a fixed point. Further, our Lindbladian satisfies a Kubo--Martin--Schwinger detailed balance condition (see \cref{sec:detail} for details), though this not a necessary condition for our analysis. We analyze the coherent and dissipative terms separately and we show that both these terms are quasi-local. This makes our Lindbladian amenable to applying our mixing time framework to obtain guarantees on how quickly the Lindbladian evolution converges to the Gibbs state. 
+
+
+
+\paragraph{Proving that the Dobrushin condition holds.}
+In light of our framework, to prove rapid mixing, it suffices to show that the Lindbladian evolution satisfies our quantum Dobrushin condition.
+Most of our technical work is to describe update matrices for the site-specific updates of the operator $\Phi$, which eventually enable us to bound the column sums. For the purposes of this overview, we assume the Hamiltonian given to us is $2$-local on a $2d$-lattice (see \cref{def:ham-params} for a general definition and the technical sections for the exact dependence on locality and degree). 
+
+We can use the properties of the quantum Wasserstein distance to find update matrices for channels.
+We begin by describing a toy example: consider the following two-local channel,
+\begin{align*}
+    \Phi_i(\rho) = 0.6\rho + 0.3\Delta_i(\rho) + 0.1\Psi_{i,i+1}(\rho),
+\end{align*}
+which with probability $0.6$ leaves $\rho$ unchanged, with probability $0.3$ applies a fully depolarizing channel (i.e.\ replaces the $i$-th site of $\rho$ with a maximally mixed state), and with probability $0.1$ applies a channel to sites $i$ and $i+1$.
+Then, using elementary facts about Wasserstein norm (\cref{subsec:wass}), we can show that $\Phi_i$ has an update matrix of
+\begin{align*}
+    Q^{(i)} = 0.6 I + 0.3(I - E_{\braces{i}}) + 0.1 E_{\braces{i,i+1}},
+\end{align*}
+where $E_S$ is the matrix where $E_{i,j} = 1$ if $i \in S$ and $j \in S$.
+Here, we use that update matrices combine linearly, so we just need to describe the update matrices of the components of $\Phi_i$.
+The depolarizing channel on site $i$ contracts configurations that disagree on site $i$.
+
+The principle behind this local example extends to our quasi-local Lindbladian.
+We work with a first-order approximation of the Lindbladian, denoted by $\Phi(\rho) = \calI + \frac{\delta}{n} \calL$, where we eventually take the limit $\delta \to 0$. We then consider decomposing $\Phi(\rho) = \frac{1}{n} \sum_{i \in [n]} \Phi_i(\rho)$, where  
+\begin{equation*}
+    \Phi_i(\rho ) = \rho + \delta \sum_{P \in \jumps{j}}  \Paren{  - \ii [G^P , \rho]   +   A^P \rho (A^P)^\dagger - \frac12\braces{(A^P)^\dagger A^P, \rho}   }\,.
+\end{equation*}
+Our task now is to bound the appropriate norm of the quantum Dobrushin influence matrix, $\norm{D^{(\Phi)}}_{1 \to 1}$, where $$ D^{(\Phi)}_{i,j}= \max_{X} \left\{  \frac{1}{n} \wnorm{\Phi_i(X)} \,\Big|\, \tr_j(X)=0 \,,\,   \wnorm{X} = 1  \right\} \,.$$
+To this end, we show that $\Phi_i$ has an update matrix of $I + \delta Q^{(i)} $.\footnote{For the purposes of this overview, we drop $\bigO{\delta^2}$ terms.}
+The matrix $Q^{(i)}$ inherits the quasi-locality of the Lindbladian:
+\begin{equation}
+\label{eqn:quantum-update-matrix}
+    Q^{(i)} = -4 E_{\braces{i}} + \underbrace{  \sum_{k > 0} \sum_{\substack{\cluster{a} \in [\terms]^k \\ \cluster{a} \text{ cluster from } i}} \sum_{r > 0} \mu_{\cluster{a}, r} \cdot E_{S_{\cluster{a}, r}}  }_{ \Gamma^{(i)} } \, ,
+\end{equation}
+\ewin{It probably makes more sense for this sum to be over subsets of sites, but that might be too big of a change.}
+where $S_{\cluster{a}} = \supp(H_{a_1}) \cup \dots \cup \supp(H_{a_k})$ is the support of cluster $\cluster{a}$ and $S_{\cluster{a},r}$ is the set of all sites within distance $r$ of $S_{\cluster{a}}$.
+\ewin{You haven't defined the Hamiltonian yet, so $H_a$ and $m$ are not defined.}\ainesh{done at the top.}
+Further,  we can bound $\mu_{\cluster{a}, r} $ by $\bigO{ \beta^k \Paren{4\beta }^{r-1} /( (k-1)!)     }$ (see \cref{thm:wasserstein-growth-from-jump} for a formal statement).
+Establishing \cref{eqn:quantum-update-matrix} is the bulk of the technical analysis, and relies on proving quasi-locality properties of the coherent and dissipative terms. We then show that whenever $\beta < \bigO{1}$, $\norm{\Gamma^{(i)} }_{1\to 1} \leq 1$. To obtain this bound, we require understanding the combinatorics of clusters in a graph: in particular, we show that the number of connected clusters of size $\ell$ in the graph induced by the Hamiltonian interactions that contain a particular site $a$ is at most $( c e )^{\ell-1} \ell!$, for a fixed constant $c$. Putting everything together allows us to conclude that $\norm{D^{(\Phi)}}_{1\to 1} \leq 1 - \delta/n$ whenever $\beta < \bigO{1}$, establishing the Dobrushin condition above this critical temperature (see \cref{lemma:gibbs-sat-dobrushin} for a formal statement). The quantum path coupling framework then immediately implies rapid mixing, establishing \cref{thm:rapid-mixing-informal}.
+\ewin{Why not assume that $H$ is 2-local on a 2-d lattice and replace all of the parameters with constants?}\ainesh{fixed.}
+
+% \ainesh{describe the discretization and decomposition into single-site operators and how to bound their corresponding update matrix. }
+
+
+% Finally, channels which only act on a subset of sites have update matrices which only affects cost on those sites.
+% \ewindefer{cref to the relevant places}
+% These properties of update matrices make reasoning about them fairly straightforward, even given the difficulties arising from non-commutativity in the quantum setting.
+
+
+% \ewin{(in tech overview?) justify this condition,
+% argue that operator norm is the best possible thing to expect,
+% relate to the classical argument (which has dobrushin condition in 1 norm)}
+
+% \ainesh{well who's to say its the best possible? but it is weaker than OG Dobrushin (row norm) and Dobrushin Shloshman, which is column norm. } 
+
+% \ainesh{add some discussion of classical spin systems, where Dobrushin is not tight. }
+
+\paragraph{Clustering of conditional mutual information.}
+Next, we describe how to derive the exponential decay of CMI, a structural property of the Gibbs state, from rapid mixing of the Lindbladian evolution, a dynamical property.  We begin with the notion of a \emph{recovery map}, where we imagine that we are given a Gibbs state, except that a region of sites is corrupted and replaced with an arbitrary state. If we have a local recovery map that mixes rapidly, we can repair the corrupted state by operating in a small ball around the corrupted region.
+Good recovery maps imply bounds on CMI (\cref{fact:cmi-to-recovery-map}): given a tripartition of $[n]$ into $\calA, \calB, \calC$, and a mixed state $\sigma$ on $[n]$, let $\rho$ be the state attained by discarding the  $\calC$ register of $\sigma$ and applying a recovery map to $\sigma_{\calA \calB}$. Then, $I_{\sigma}(A : C \mid B) \leq \bigO{ \abs{A}} \trnorm{\sigma - \rho}^{1/2}.$
+
+This reduces our task to exhibiting a sufficiently accurate and local recovery map. We pick the recovery map to be the evolution corresponding to the Lindbladian defined in \cref{eqn:lindbladian-intro}, but restricted to a $\Delta$-neighborhood around $\calC$. In particular, let $\calC_{\Delta}$ be the set of sites that are within distance $\Delta$ of $\calC$. Then, the recovery map is $e^{ \calL_{\textrm{CMI} } t}$, where 
+\begin{equation*}
+    \calL_{\textrm{CMI}}  = \sum_{j \in \calC_{\Delta}} \sum_{P \in \jumps{j}}   - \ii [G^P , \rho]   +   A^P \rho (A^P)^\dagger - \frac12\braces{(A^P)^\dagger A^P, \rho} \,,
+\end{equation*}
+and the jump operators and coherent terms are restricted to $\calC_{\Delta}$ (see~\cref{def:our-l-truncated} for details).
+%\ewin{These are not the correct expressions. $A^P$ is the same $A^P$, we just do the jumps on $C_\Delta$.}\ainesh{we talked about this no? you said you don't want the jumps to evolve to $\calA$}
+The key statement we prove is that $\calL_{\textrm{CMI}}$ mixes exponentially fast on $\calC_\Delta$, but the size of the boundary needs to scale linearly in the evolution time:
+\begin{equation*}
+    \trnorm{ e^{ \calL_{\textrm{CMI}} t}( \sigma_{\calA\calB} \otimes \rho_{\calC} ) - \sigma_{\calA \calB\calC}  } \leq e^{-t/2} \cdot \abs{\calC } + e^{2t} \cdot 10^{-\Delta},
+\end{equation*}
+which can be balanced by picking $ t = \dist(\calA,\calC)/4$ and $\Delta= \dist(\calA,\calC)/8$. Unfortunately, the dynamics induced by $\calL_{\textrm{CMI}}$ is not strictly local, a necessary condition for the recovery map. However, using the support size of the cost vector corresponding to the transport plan, we can prove that it is well approximated by a truly local channel, by truncating to a $\bigO{\Delta}$ radius around $\calC$. 
+
+
+To get some intuition for why the Lindbladian does not disturb the subsystem $\calA$, we describe the much simpler case where the evolution is discrete and truly local.
+Then, for two states $\rho$ and $\sigma$, we can consider the cost vector $r_t$ after $t$ iterations, which corresponds to a transport plan for $\Phi^t(\rho - \sigma)$.
+To analyze its behavior, we can imagine applying $\Phi$, to $\rho$ and $\sigma$ in parallel, with the same randomness on which jumps are chosen. The key insight is that the locality of the evolution ensures that disagreements cannot teleport across the system. In particular,  a disagreement at time $t$ at site $j_t \in \calA$ must have been caused by a disagreement at time $t-1$ at a neighbor of $j$, and so on and so forth, resulting in a path $j_1 \to j_2 \ldots  j_{t-1} \to j_t$. We can then bound the probability that the length of the disagreement (measured via the support of the cost vector) is larger than $t$ by the product of the influences for each edge in the path, i.e.\ $ \prod_{\ell \in [t]} \sum_{i \in [n]} D^{(\Phi)}_{i, j_\ell } < (1-\gamma)^t$, for some constant $\gamma$. Since our channel satisfies the quantum Dobrushin condition, this quantity decays exponentially in $t$ and we can sum this over all starting point $j_1$ in $\calC_{\Delta}$ (we refer the reader to \cref{sec:cmi} for a formal proof). Our analysis can be interpreted as an extension of \emph{disagreement percolation} to the quantum setting~\cite{weitz04}.
+\ewin{this doesn't make sense.. what is a coupling of evolutions? and I think that if $\Phi$ satisfies Dobrushin and is constant-local, then CMI follows without needing a disagreement percolation argument.}
+\ainesh{the coupling argument is how the classical disagreement percolation works,we can change this ify ou want.}
+
+% \newpage
+
+% \aineshdefer{ Old stuff:}
+% Our update dynamics also allows us to prove stronger forms of mixing.
+% In the classical literature, the primary target would be \emph{strong temporal mixing}, which states that local disagreement can be fixed with local dynamics: Glauber dynamics, restricted to a subsystem, still mixes rapidly on the subsystem~\cite{weitz2005combinatorial}.
+% This result is almost immediate in this case, due to the structure of Glauber dynamics, but is far less trivial in the quantum setting.
+
+% In the quantum setting, we have a closely related notion: that of a \emph{recovery map}.
+% Here, we imagine that we are given a copy of a Gibbs state, except with a region of sites corrupted (replaced with an arbitrary state).
+% If we have a local recovery map, then we can repair the corrupted state, by only operating in a ball around the corrupted region.
+% Furthermore, in the same way that strong temporal mixing implies that the Gibbs distribution satisfies strong spatial mixing, the existence of a local recovery map implies that the Gibbs state obeys decay of conditional mutual information.
+% Concretely, if a region $A$ can be recovered to $\delta_r \abs{A}$ error in trace distance with a map which operates on a ball of radius $r$ around $A$, then
+% \ewindefer{fill this in}
+% \begin{align*}
+%     I(A : C \mid B) = \bigO{\abs{A} \abs{C} \delta_{\dist(A, C)}}.
+% \end{align*}
+% We show the existence of a recovery map where the recovery error $\delta_{r}$ is exponentially small in $r$.
+% Our recovery map will be to perform a detailed balanced Lindbladian in a $\bigO{r}$-sized ball around $A$ for $\bigO{r}$ time.
+
+% With our update dynamics, we can describe the behavior of the recovery map in terms of a linear differential equation.
+% We can then directly analyze the behavior of this differential equation to bound the error of the recovery map.
+% Intuitively, that error should exponentially decay with $r$ follows.
+% Our corrupted Gibbs state disagrees from the true Gibbs state in the region $A$.
+% Since our recovery map is a rapidly mixing Lindbladian, it contracts disagreements exponentially fast with time.
+% So, error around $A$ decays at the desired rate.
+% We can only mix for $\bigO{r}$ time because disagreement \emph{propagates} through the system at a linear rate.
+
+% However, because our evolution is not local, but quasi-local, disagreement can \emph{propagates} through the system at a rate faster than we expect.
+% So the recovery map incurs another form of error: disagreement which starts in $A$, but subsequently escapes the reach of the recovery map.
+% To bound this error, we show that this kind of error decays exponentially in the distance traveled through the system, for the same reason that our Dobrushin condition holds: the dynamics propagate disagreement only a small fraction of the time.
+% Accounting for this requires what the Markov chains literature would call a \emph{disagreement percolation} argument.
+
+% \paragraph{Locality of our Lindbladians.}
+% So far, we have described how our arguments proceed for a local evolution.
+% The key source of technical difficulty lies in handling a \emph{quasi-local} evolution.\footnote{
+%     This is currently an inherent issue in the quantum setting: evolutions which satisfy detailed balance do not end up being strictly local.
+% }
+% Because of quasi-locality, an evolution on site $i$ corresponds to an update matrix which is a decaying series of $E_{S}$, summing over sets $S$ which contain $i$ (\cref{thm:wasserstein-growth-from-jump}).
+% Our primary bottleneck for our critical temperature comes from bounding this decay; we anticipate that improved Lindbladian design and analysis will give improved control on the update matrix, which through our framework will improve the critical temperature on all of the aforementioned applications.
+
+\subsection{Formal results and comparison to related work}
+\label{sec:formalresults-relatedwork}
+
+In this section, we formally state our main results.
+We begin by defining the class of Hamiltonians and resulting Lindbladians that we work with.
+
+\subsubsection{Our Hamiltonians and Lindbladians} \label{subsubsec:ham}
+
+\begin{restatable}[Hamiltonian]{defn}{ham}
+    \label{def:hamiltonian}
+    A \emph{Hamiltonian} on $\qubits$ qubits is an operator $H \in \mathbb{C}^{2^\qubits \times 2^\qubits}$ that we consider as a sum of $\terms$ local \emph{terms} $H_a$, with $H = \sum_{a=1}^\terms H_a$.
+    We also refer to these qubits as \emph{sites}.
+    For normalization, we assume that the terms have bounded operator norm, $\opnorm{H_a} \leq 1$.
+\end{restatable}
+
+\begin{definition}[Graphs and distances induced by a Hamiltonian] \label{def:graph-intro}
+    For an $\qubits$-qubit Hamiltonian $H = \sum_{a=1}^\terms H_a$, we define its underlying \emph{interaction hypergraph} $\graf$ to have vertices labeled by sites, $\braces{1,2,\dots,\qubits}$, and hyperedges corresponding to $\supp(H_a)$ for every $a \in \braces{1,2,\dots,\terms}$.
+
+    This interaction graph induces a distance metric on sites, which we denote by $\dist$.
+    For $i, j \in [\qubits]$,
+    \begin{align*}
+        \dist(i, j) = \min \braces{k : \text{some } \cluster{a} = (a_1,\dots,a_k) \in [\terms]^k \text{ is a path on } \graf \text{ connecting } i \text{ and } j}.
+    \end{align*}
+\end{definition}
+
+\begin{definition}[Locality $\locality$, degree $\degree$, and growth parameters $\growth$, $\power$ of a Hamiltonian ]
+    \label{def:ham-params}
+    Let $H = \sum_a H_a$ be a Hamiltonian.
+    The \emph{locality} of $H$, which we denote $\locality$, is the largest support size of any term: $\locality = \max_{a \in [\terms]} \abs{\supp(H_a)}$.
+    The \emph{degree} of $H$, which we denote $\degree$, is the maximum number of terms whose support intersects with some $\supp(H_a)$.
+    The \emph{exponential growth parameter} $\growth$ of $H$ is the smallest $\growth \geq 1$ such that
+    \begin{align*}
+        \abs{\braces{j \in [\qubits] \mid \dist(i, j) \leq r}} &\leq \growth^r
+        \text{ for all $i \in [\qubits]$ and for all $r \geq 0$.}
+    \intertext{Further, the \emph{polynomial growth parameter} $\power$ of $H$ is the smallest $\power \geq 1$ such that}
+        %\sum_{r \geq s} \growth^{-r}\abs{S_r} \leq 2^{1-s}\abs{S}
+        \abs{\braces{j \in [\qubits] \mid \dist(i, j) \leq r}} &\leq (1 + r)^\power
+        \text{ for all $i \in [\qubits]$ and for all $r \geq 0$.}
+    \end{align*}
+    Throughout, we assume that $\degree \geq 2$ and $\locality \geq 1$.
+\end{definition}
+
+Concretely, local Hamiltonians on constant-degree graphs will have bounded $\locality$, $\degree$, and $\growth$ parameters, but if the graph is an expander $\power$ will scale with system size.
+Local Hamiltonians on a constant-degree lattice will have all parameters bounded.
+These are technical parameters which only come into play when stating the critical temperature for our results; for most purposes, they can be thought of as constant.
+
+With this class of Hamiltonians in mind, we define a Lindbladian evolution: for an initial state $\rho$, we consider $e^{t \calL^*}(\rho)$, where
+\begin{align*}
+    \calL^*(\rho) &= \sum_{i = 1}^{\qubits} \calL_i^*(\rho)
+    = \sum_{i = 1}^\qubits \sum_{P \in \jumps{i}}  - \ii [G^P , \rho] + A^P \rho (A^P)^\dagger - \frac12\braces{(A^P)^\dagger A^P, \rho}\, .
+\end{align*}
+In other words, the evolution is a sum of evolutions over each site; each site has three jumps, corresponding to the non-identity Paulis on that site.
+For such a 1-local Pauli, we take the corresponding jump operator to be $A^P = \sigma^{1/4} P \sigma^{-1/4}$.
+We then pick $G^{P}$ such that $\sigma$ is a fixed point of the evolution (see \cref{def:our-l} for a closed form expression). We note that our Lindbladian is a related to the one introduced by~\cite{ckg23}, but easier to analyze.
+
+\subsubsection{Our formal results}
+
+We show that the Markovian evolution corresponding to this Lindbladian mixes rapidly:
+
+% \ewin{Then, we show that this Lindbladian mixes rapidly at high temperature}
+
+\begin{restatable}[Rapid mixing for high temperature Gibbs states]{thm}{rapid}
+    \label{thm:main-rapid}
+    % \ewin{Not correct as written, needs updating.}
+    Let $H$ be a local Hamiltonian as in \cref{def:ham-params}, and let $\sigma$ be its Gibbs state at inverse temperature $\beta < \beta_c= 1/(10000 \locality^3 \growth^2 \degree)$.  From an arbitrary initial state $\rho$, the Lindbladian evolution (\cref{def:our-l}) run for $\bigO{ \log(n/\eps)}$ time, outputs a state $\wh{\rho}$ such that $\trnorm{ \wh{\rho} - \sigma } \leq \eps$.
+    %\ewin{Shouldn't we do $\log(n)$ for the time here? actually idk}
+\end{restatable}
+
+We note that the normalization above is standard in the quantum literature, since the Lindbladian is defined ``extensively'', i.e.\ a $\delta$ time evolution updates the state by $\bigO{n \delta}$. This corresponds to a $\bigO{ n \log(n)} $ running time classically. 
+
+Recent work of Rouz{\'e}, Fran{\c{c}}a, and Alhambra~\cite{rfa24} also proves rapid mixing for a similar Lindbladian. However, our results are flexible enough to allow us to prove rapid mixing for a discretized Lindbladian, where at each time step we evolve for a constant time in a region around a particular site.
+
+% \ewin{Note the normalization: as is standard in the quantum lit, the Lindbladian is defined ``extensively'' (i.e.\ a $\delta$ time evolution updates the state by $\bigO{n \delta}$. So, a $\log(n)$ in the quantum literature corresponds to $n \log n$ in the classical literature}
+% \ewin{We don't focus on gate complexity of our implementations; however, prior work gives a recipe to implement these evolutions in $n \polylog(n/\eps)$ gate complexity}
+
+% \ewin{We will prove Theorem~\ref{thm:main-rapid-mixing} by proving contraction in Wasserstein distance.}
+% \ewin{Our results are flexible enough to allow us to prove mixing for more than just simple Lindbladian evolution}
+% \ewin{We consider a discretization, where at every time step we evolve for constant time in a region around a particular site.}
+% \ewin{We show that this also}
+
+\begin{restatable}[Rapid mixing with a discrete channel]{thm}{discrete}
+    \label{thm:main-discrete}
+    Let $H$ be a local Hamiltonian as in \cref{def:ham-params}, and let $\sigma$ be its Gibbs state at inverse temperature $\beta < \beta_c= 1/(10000 \locality^3 \growth^2 \degree)$.
+    Consider the channel formed by sampling a random site $i \in [\qubits]$ and then performing the constant time Lindbladian evolution $e^{0.1 \calL_i^*}$ (\cref{def:discrete-dynamics}).
+    From an arbitrary initial state $\rho$, iterating this channel $\bigO{ n \log(n/\eps)}$ times outputs a state $\wh{\rho}$ such that $\trnorm{ \wh{\rho} - \sigma } \leq \eps.$
+\end{restatable}
+
+% \begin{remark}[Comparison to prior work]
+%     \ewin{Our constants are comparable to RFA..}
+%     \ewin{It's not clear how to get the discrete thing with RFA}
+%     \ewin{Moreover, we expect our techniques to be more flexible than RFA; see e.g. discussion for more info}
+%     \ainesh{commenting this out for now, not sure what else should be said}
+% \end{remark}
+
+\begin{remark}[Efficient preparation]
+    We do not give formal results about the efficiency of implementing our Lindbladians.
+    However, our Lindbladians should be able to be implemented efficiently through identical arguments to previous works~\cite{ckbg23,ckg23}, giving the same $\qubits \polylog(\qubits / \eps)$ gate complexity for Gibbs state preparation as in prior work~\cite{rfa24a}.
+    Note that these algorithms state their resources used in terms of Hamiltonian simulation time; since we work with geometrically local Hamiltonians, we can simulate them efficiently without incurring additional factors of system size~\cite{hhkl21}.
+\end{remark}
+
+Finally, we use our bounds for rapid mixing of the Lindbladian to construct a recovery map which is accurate enough to obtain clustering of conditioning mutual information, resolving a central question in the theory of open quantum systems:
+
+\begin{restatable}[High-temperature Gibbs states are globally Markovian]{thm}{cmi}
+    \label{thm:cmi-main}
+    Let $A, B, C$ be a tripartition of $[\qubits]$. Let $H$ be a local Hamiltonian as in \cref{def:ham-params}, and let $\sigma$ be its Gibbs state at inverse temperature $\beta < \beta_c = 1/(\const{} e^{16 \power} \growth \locality^2 (\degree + 1))$.
+    Then
+    \begin{align*}
+        I_\sigma(A : C \mid B) = \bigO{\power^{\power} \abs{A} \cdot \abs{C} }  \cdot \exp\Paren{ - \dist(A, C)/\zeta}\,,
+    \end{align*}
+    for a fixed universal constant $\zeta>1$.
+\end{restatable}
+
+
+
+\begin{remark}[Comparison to prior work]
+Kuwahara, Kato and Brandao claimed a similar bound in~\cite{kkb20}, which has since been retracted due to an error in the cluster expansion analysis~\cite{kkb25}. Recent work of Chen and Rouz{\'e}~\cite{cr25} obtains a \emph{local Markov property}, where the dependence on the minimum size of $A$ or $C$ is exponential, limiting it to settings where at least one of the subsystems probed is of constant size. However, their bound continues to hold at low temperature. Another recent work of Kato and Kuwahara~\cite{kk25} obtains a global Markov property in the high temperature regime, but their decay rate is sub-exponential in the distance between $A$ and $C$.   
+\end{remark}
+
+% Writing todos:
+% \begin{itemize}
+%     \item Why is exponential decay important?
+%     \item Compare to prior CMI bounds
+% \end{itemize}
+
+
+\begin{comment}
+\subsection{Discussion}
+
+\ewin{Open questions}
+
+\begin{itemize}
+    \item Contraction if and only if path-coupling
+    \item Testing our claim: external field
+    \item Testing our claim: 
+\end{itemize}
+\end{comment}
+
+% \begin{verbatim}
+% Extending quantum detailed balance through optimal transport https://arxiv.org/abs/2206.15287 
+% On the Clustering of Conditional Mutual Information via Dissipative Dynamics https://arxiv.org/abs/2504.02235
+% Local quantum channels giving rise to quasi-local Gibbs states https://arxiv.org/abs/2408.08672
+% Quantum Gibbs states are locally Markovian https://arxiv.org/abs/2504.02208
+% Thermalization in open many-body systems and KMS detailed balance https://arxiv.org/abs/2505.20064
+% Comparison Theorems for the Mixing Times of Systematic and Random Scan Dynamics https://arxiv.org/abs/2410.11136
+% A very simple algorithm for estimating the number of k-colourings of a low degree graph https://www.math.cmu.edu/~af1p/Teaching/MCC17/Papers/colorJ.pdf
+% Rapidly Mixing Markov Chains: A Comparison of Techniques https://arxiv.org/abs/1603.01512
+% \end{verbatim}
