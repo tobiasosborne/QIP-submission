@@ -26,7 +26,8 @@ which the audition could only certify exhaustively at `n = 2`, I certified exhau
 
 ## 0. What I did
 
-Independent artefacts (in my scratchpad, all re-runnable):
+Independent artefacts (all re-runnable), in
+`/tmp/claude-1000/-home-tobias-Projects-QIP-submission/1aedb8b7-c1b6-45c6-9ce2-931b30a28115/scratchpad/`:
 
 | file | what it does |
 |---|---|
@@ -76,7 +77,9 @@ i^u(1+i)^t`, `(1+i)` the unique prime above 2) is right, and
 `2^{-(a+a')/2}(1+i)^{a+a'-ν} = ζ_8^{a+a'-ν}2^{-ν/2}` checks out.
 
 Independently verified with my own state enumerator: `|⟨s|s'⟩|² ∈ {0, 2^{-1}, 2^{-2}, 2^{-3}}`
-for **all** pairs at `n ≤ 3`, and `ν` integral for all pairs at `n = 4`.
+for **all** pairs at `n ≤ 3`, `ν` integral for all pairs at `n = 4`, and (random-Clifford
+states at `n = 5, 6, 7`) `ν` integral to `4·10^{-15}` with `max ν = n`, and every non-zero
+overlap phase in `(π/4)Z` to `4.4·10^{-16}`. No conditioning or residual-phase artefact.
 
 *Attack that failed:* I looked for a quantifier slip in "`ν = 0` iff `s = s'` up to phase" —
 it is fine (`ν=0 ⟹ |S∩S'| = 2^n ⟹ S = S'`).
@@ -91,14 +94,29 @@ it is fine (`ν=0 ⟹ |S∩S'| = 2^n ⟹ S = S'`).
 and `ν(x̃,ỹ) = h(x,y)` verified exactly. `|1̃⟩ = ζ_8^{-1}|+⟩` is a unit vector, so each
 `|x̃⟩` is a stabilizer state. Every step of the proof is correct.
 
-**Warning the author must act on.** The family `{|x̃⟩}` is *not* new: it is verbatim the
-**definition of `BW_n`** in Kalra–Sinha's own preliminaries
-(`2503.04101/prelims.tex`: "*Define the state `|+̃⟩ = 1/(1+i)(|0⟩+|1⟩)`. For each
-`x ∈ {0,1}^n` define `|x̃⟩ = ⊗ |x̃_i⟩` … `BW_n = {Σ a_x |x̃⟩ : a_x ∈ Z[i]}`*"). So the
-"construction" in Claim 2 is the generating set of the very lattice the audition is
-reasoning about, and the only content is the one-line Gram determinant. §7's phrasing
-("complete proofs of six statements that were not in the literature", "the Barnes–Wall
-tensor basis … That settles it") oversells the discovery component of Claim 3.
+**Two novelty warnings the author must act on** (the note flags literature risk only for
+Claims 7 and 8):
+
+1. The family `{|x̃⟩}` is *not* new: it is verbatim the **definition of `BW_n`** in
+   Kalra–Sinha's own preliminaries (`2503.04101/prelims.tex`: "*Define the state
+   `|+̃⟩ = 1/(1+i)(|0⟩+|1⟩)`. For each `x ∈ {0,1}^n` define `|x̃⟩ = ⊗ |x̃_i⟩` …
+   `BW_n = {Σ a_x |x̃⟩ : a_x ∈ Z[i]}`*"). So the "construction" in Claim 2 is the
+   generating set of the very lattice the audition is reasoning about, and the only content
+   is the one-line Gram determinant.
+2. Worse: `|1̃⟩ = ζ_8^{-1}|+⟩`, so `G^{(m)}` is, up to a diagonal phase gauge (which changes
+   neither `det` nor `spec`), the Gram matrix of **all `2^m` tensor products of `|0⟩` and
+   `|+⟩`** — exactly the family whose Gram matrix Bravyi–Browne–Calpin–Campbell–Gosset–Howard
+   analysed with **ultrametric-matrix machinery**. Mehraban's own survey of the area says so
+   explicitly (`2305.10277/main.tex` l. 382: "*The authors of [Bravyi 2019] established an
+   exponential lower bound in a restricted setting in which we only consider stabilizer
+   states that are tensor products of `|0⟩` and `|+⟩`. They used ultra-metric matrices
+   machinery to characterize the Gram matrix of such stabilizer states*"; see also
+   `2311.17384` l. 79). Before this is written up, the author **must** check whether
+   `det = k^{-k/2}` and `λ_min = k^{-1.7716}` for this family are already in
+   `bravyi2019simulation`. If they are, Claim 3 collapses to a remark.
+
+§7's phrasing ("complete proofs of six statements that were not in the literature", "the
+Barnes–Wall tensor basis … That settles it") oversells the discovery component of Claim 3.
 
 ### Claim 3 (determinant barrier) — **CONFIRMED as stated; the prose around it over-reaches**
 
@@ -185,7 +203,9 @@ Tightness on `G^{(m)}` (via `x ↦ x̄`, `T = km`) is right.
 Independent stress test: ~12 000 random non-singular configurations at `n = 2, 3, 4`,
 `k ∈ [2,8]`, with `T` from `linear_sum_assignment`: **minimum of `det G / 2^{-T/2}` is
 exactly `1.000000`** in all three regimes (i.e. the bound holds and is attained). `det G`
-was a dyadic rational in every case, as the proof requires.
+was a dyadic rational in every case, as the proof requires. Pushed further (`bign.py`,
+random Clifford circuits, 400 states each at `n = 5, 6, 7`, 2 000 random `k`-subsets each):
+**0 violations, `min det G/2^{-T/2} = 1.000000`** at every `n`.
 
 ### Claim 7 (ν-triangle inequality) — **CONFIRMED, and verified far more strongly than claimed**
 
@@ -200,6 +220,15 @@ genuinely exhaustive check. I did:
   (and 168 252 triples where the right side is finite but `⟨s|s''⟩ = 0`, i.e. the exception
   is not vacuous).
 * `n = 4`: all `9 × 36 720 = 183 600` Clifford-class representatives → **0 violations**.
+* Beyond exhaustive range (`bign.py`, 400 random-Clifford-circuit states each):
+  `n = 5, 6, 7`, all `400³ = 64 000 000` ordered triples per `n` → **0 violations** at every
+  `n`. (Max `ν` observed `= n`, as Claim 1 predicts.)
+
+Reporting nit in the other direction: the audition describes `nu_metric.py`'s `n = 3` run as
+"800 000 sampled + all triples through the fixed reference". Reading the script, its
+`for j in range(M)` loop with the outer-sum `np.add.outer(nu[:,j], nu[j,:])` is in fact
+**fully exhaustive over all `1080³` ordered triples**. The note *understates* its own
+evidence here — harmless, but symptomatic of the imprecision documented under Claim 10.
 
 ### Claim 8 (Bargmann-phase parity) — **CONFIRMED, likewise strengthened**
 
@@ -211,6 +240,10 @@ Exhaustive check (pinning `s_1 = |0^n⟩` by Clifford invariance):
 * `n = 3`: 416 973 triples with all overlaps non-zero — modulus mismatches 0, phase outside
   `(π/4)Z` 0, **parity violations 0**.
 * `n = 4`: 98 811 Clifford-class triples — 0, 0, **0**.
+* `n = 5, 6, 7` (400 random-Clifford-circuit states each): 19 789 066 / 19 493 806 /
+  19 048 708 triples with all overlaps non-zero — **0 parity violations**, and the phases
+  were in `(π/4)Z` to `4.4·10^{-16}`. Claim 1's `ν`-integrality also holds to `4·10^{-15}`
+  on the same samples, i.e. no silent conditioning/phase problem lurking at larger `n`.
 
 ### Claim 9 (distance reformulation) — **CONFIRMED**
 
@@ -231,8 +264,13 @@ or improved on the certification of several of them:
   **`n = 3`** too (6 Clifford orbit reps × `C(1078,2)` = 3.5 M tuples): minimum is
   `0.0340741737109`. **The audition's `k = 4` entry is now exhaustively certified at
   `n ≤ 3`, not just `n = 2`.**
-* `k = 5`: my independent search (different algorithm, seed 777, 1424 restarts) matches
-  `0.01746913155` exactly.
+* `k = 5, 6`: my independent search (different algorithm — full-candidate best-improvement
+  with random kicks — different seed 777, 1424 / 734 restarts, 700 s each) reproduces
+  `0.01746913155` and `0.004648472380715` **exactly** (agreement to `5·10^{-15}`) and could
+  not beat either. `k = 7, 8` were still running when this report was written (the host was
+  at load ≈ 80 from concurrent jobs); note however that the author's *own* two scripts
+  already disagree at `k = 7` and `k = 8` (see defect 1 below), so those two rows should be
+  regarded as unsettled in either case.
 * Claim 3(3c)'s band `λ_min/det G ∈ [0.53, 0.66]` reproduces (`0.5359 … 0.6573`), and the
   `det G = 2^{-5},2^{-7},2^{-9},2^{-12}` values for `k = 5..8` reproduce.
 
@@ -266,13 +304,34 @@ appropriately placed.
 
 ### Claim 11 (the Gram route is empirically lossy) — **CONFIRMED (as a statement about these configurations)**
 
-The computation is what it says it is: for the `λ`-extremal `k`-tuples at `n = 3`, the
-minimum-eigenvector state has true stabilizer fidelity `0.62 … 0.85` while `λ*_k/k` falls to
-`2·10^{-5}`. I reproduced the mechanism with my own states, my own configurations and a
-harder span-minimisation (softmax-annealed projected gradient, 20 000 random starts,
-400 steps) and found the same picture: the minimum of `F` over the span stays around
-`0.5`. The "*Does not establish*" paragraph is accurate and necessary — this is a statement
-about the `λ`-extremal tuples, not about `δ_k`.
+The computation is what it says it is. Cross-validation: my Clifford-orbit enumeration and
+the author's normal-form enumeration agree as sets of rays at `n = 3` (every one of the
+author's 1080 states has modulus-1 overlap with one of mine), and recomputing the first
+table with **my** `Stab_3` reproduces it to six digits:
+
+```
+ k          lam        lam/k   F(min-eig) [my Stab_3]     ratio
+ 2     0.292893     0.146447                 0.853553       5.8
+ 3     0.133975    0.0446582                 0.622008      13.9
+ 4    0.0340742   0.00851854                 0.775238      91.0
+ 5    0.0174691   0.00349383                 0.630809     180.5
+ 6   0.00464847  0.000774745                 0.625505     807.4
+ 7   0.00128385  0.000183407                 0.672306    3665.7
+ 8  0.000159619  1.99524e-05                 0.732761   36725.5
+```
+
+The author's own span-minimisation (`fidgap.log`) re-runs and reproduces
+(`min F ≈ 0.52 … 0.79`). My harder independent span-minimisation (softmax-annealed
+projected gradient, 20 000 starts, `fidgap_ind.py`) was **abandoned under machine load and
+did not complete**, so I am not claiming it as corroboration; the qualitative point rests
+on the min-eigenvector table above, which I did reproduce independently. The
+"*Does not establish*" paragraph is accurate and necessary — this is
+a statement about the `λ`-extremal tuples, not about `δ_k`. One over-description in the
+neighbouring text (Claim 10 (iii)): "*`λ_min ≈ 0.6·det G`, i.e. all other eigenvalues are
+`≈ 1`*" — on the `k = 8` extremal tuple the other seven eigenvalues are
+`0.59, 0.76, 0.84, 1.16, 1.24, 1.41, 2.00`, so "`≈ 1`" should be "of product `≈ 1.6`".
+The rest of (iii) ("sparse, many orthogonal pairs, all finite `ν_ij ∈ {2,3}`") checks out
+exactly (40 of 56 off-diagonal entries vanish at `k = 8`).
 
 ### Claim 12 (`λ*_k = 2^{-Θ(k log k)}`; `λ*_k` is the wrong object) — **UNVERIFIABLE (it is a conjecture, correctly labelled)**
 
@@ -402,8 +461,8 @@ nonzero."
 | Claim 4 `k^k·8.5^k` improvement | CONFIRMED |
 | Claim 5 denominator structure | CONFIRMED |
 | Claim 6 `det G ≥ 2^{-T/2}`, sharp | CONFIRMED |
-| Claim 7 `ν`-triangle | CONFIRMED (exhaustive at `n = 3,4`, 0 violations) |
-| Claim 8 Bargmann parity | CONFIRMED (exhaustive at `n = 3,4`, 0 violations) |
+| Claim 7 `ν`-triangle | CONFIRMED (exhaustive at `n = 3,4`; 64 M triples each at `n = 5,6,7`; 0 violations) |
+| Claim 8 Bargmann parity | CONFIRMED (exhaustive at `n = 3,4`; ~19 M triples each at `n = 5,6,7`; 0 violations) |
 | Claim 9 distance reformulation | CONFIRMED |
 | Claim 10 small-`k` numerics | GAP — `k=7` value contradicts the author's own log; non-existent regression test; irreproducible fit constants |
 | Claim 11 fidelity gap | CONFIRMED (for these configurations) |
